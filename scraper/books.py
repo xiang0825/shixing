@@ -1,5 +1,5 @@
 """漫画、小说、书。
-漫画和轻小说：AniList（热度、评分、在哪看正版）＋ Bangumi（中文名）；书：Kinokuniya 马来西亚、大众书局的畅销榜（马币价）、
+漫画和轻小说：AniList（热度、评分、在哪看正版）＋ Bangumi（中文名）；书：大众书局的榜（马币价；Kinokuniya 不给程序读，不用）、
 Open Library（全世界今天、本周、本月、今年最多人看）、古登堡计划（没有版权问题、整本免费的中文书）。"""
 import json, re, time, urllib.parse
 import media
@@ -56,9 +56,13 @@ def 漫画(out):
         out["lists"][k] = ["m%d" % m["id"] for m in L]
 
 
-def 店(域, 类, n=40):
+书榜 = {"cn": "best-sellers-chinese", "lit": "chin-每周畅销榜-文学", "non": "chin-每周畅销榜-非文学", "en": "best-sellers-english", "my": "best-sellers-malay",
+      "fic": "english-department-fiction-hot-picks", "nonf": "english-department-non-fiction-new-arrivals", "manga": "101003-manga"}      # 大众书局的榜
+
+
+def 店(类, n=40):
     out = []
-    for p in get_json("https://%s/collections/%s/products.json?limit=%d" % (域, 类, n))["products"]:
+    for p in get_json("https://www.popularonline.com.my/collections/%s/products.json?limit=%d" % (urllib.parse.quote(类), n))["products"]:
         if not p["variants"]:
             continue
         v = min(p["variants"], key=lambda v: (not v["available"], float(v["price"] or 0)))
@@ -66,32 +70,25 @@ def 店(域, 类, n=40):
         if a <= 0:                                   # 没定价的不放
             continue
         im = p["images"][0]["src"] if p["images"] else ""
-        名 = re.sub(r"\s*\((?:[^()]*#\d+|%s)\)\s*$" % re.escape(p["title"].split(" (")[0]), "", text(p["title"]))
-        out.append({k: v2 for k, v2 in {"n": 名[:110], "a": text(p["vendor"])[:40], "p": a, "o": o if o > a else 0, "x": 0 if v["available"] else 1, "im": im + ("&" if "?" in im else "?") + "width=160" if im else "", "u": "https://%s/products/%s" % (域, p["handle"])}.items() if v2})
-    time.sleep(5)                                    # 读太快会被挡（429）
+        out.append({k: v2 for k, v2 in {"n": text(p["title"])[:110], "a": text(p["vendor"])[:40], "p": a, "o": o if o > a else 0, "x": 0 if v["available"] else 1, "s": "大众书局",
+                                        "im": im + ("&" if "?" in im else "?") + "width=160" if im else "", "u": "https://www.popularonline.com.my/products/" + urllib.parse.quote(p["handle"], safe="%")}.items() if v2})
     return out
 
 
 def 书店(out):
-    旧, 好 = load("books.json", {}).get("shop", {}), 0
-    K, P = "www.kinokuniya.com.my", "www.popularonline.com.my"
-    for 键, 源 in {"kn_cn": ((K, "chinese-books-best-seller"), (P, "best-sellers-chinese")), "kn_en": ((K, "english-books-best-seller"),), "kn_fic": ((K, "international-bestsellers-fiction"),), "kn_non": ((K, "international-bestsellers-nonfiction"),),
-                 "kn_pop": ((P, "best-sellers-english"),), "kn_comic": ((K, "comics-new-releases"),), "kn_ln": ((K, "light-novel-new-arrivals"),)}.items():
-        L = []
-        for 域, 类 in 源:
-            名 = "Kinokuniya" if 域 == K else "大众书局"
-            try:
-                新 = 店(域, 类)
-                好 += 1
-            except Exception as e:                   # 一排抓不到只留那一排上次的，不拖累别的
-                print(名, 类, "没抓到，用上次的：", str(e)[:80])
-                新 = [x for x in 旧.get(键, []) if x.get("s") == 名]
-            for x in 新:
-                x["s"] = 名
-                L.append(x)
-        out["shop"][键] = L
-    if not 好:
-        raise RuntimeError("两家书店都读不到")
+    """一排抓不到只留那一排上次的；全部都抓到才算更新过，网页上的时间才会往前"""
+    旧, 坏 = load("books.json", {}).get("shop", {}), 0
+    for 键, 类 in 书榜.items():
+        try:
+            out["shop"][键] = 店(类)
+        except Exception as e:
+            坏 += 1
+            print("大众书局", 类, "没抓到，用上次的：", str(e)[:80])
+            out["shop"][键] = 旧.get(键, [])
+        time.sleep(6)                                # 读太快会被挡（429）
+    if 坏 == len(书榜):
+        raise RuntimeError("大众书局读不到")
+    return not 坏
 
 
 def 世界(out):
@@ -119,10 +116,12 @@ def 免费(out):
 
 def run():
     旧, out, 新 = load("books.json", {}), {"items": {}, "lists": {}, "shop": {}, "world": {}, "gut": []}, 0
-    时 = 旧.get("times", {})
-    for 名, f, 键 in (("漫画和轻小说", 漫画, ("items", "lists")), ("书店畅销榜", 书店, ("shop",)), ("Open Library", 世界, ("world",)), ("免费中文书", 免费, ("gut",))):
+    时 = {k: v for k, v in 旧.get("times", {}).items() if k != "书店畅销榜"}
+    for 名, f, 键 in (("漫画和轻小说", 漫画, ("items", "lists")), ("大众书局的书榜", 书店, ("shop",)), ("Open Library", 世界, ("world",)), ("免费中文书", 免费, ("gut",))):
         try:
-            f(out); 时[名] = now().strftime("%Y-%m-%d %H:%M"); 新 += 1
+            if f(out) is not False:
+                时[名] = now().strftime("%Y-%m-%d %H:%M")
+            新 += 1
         except Exception as e:
             print(名, "没抓到，用上次的：", str(e)[:140])
             for k in 键:

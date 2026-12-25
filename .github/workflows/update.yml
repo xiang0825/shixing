@@ -7,6 +7,11 @@ on:
     - cron: "20 11 * * *"
     - cron: "47 * * * *"          # 只抓 GitHub 榜和吃瓜
   workflow_dispatch:
+    inputs:
+      only:
+        description: 只抓一样（例如：书、配件、影视），空着就全部抓
+        required: false
+        default: ""
   push:
     branches: [main]
     paths: ["site/**", "scraper/**", ".github/workflows/update.yml"]
@@ -22,6 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
+      ONLY: ${{ inputs.only }}
       HOURLY: ${{ github.event.schedule == '47 * * * *' }}
       ONLY_BUILD: ${{ github.event_name == 'push' }}      # 推上来的改动只重新合成，不重抓，一分钟就上线
     environment:
@@ -74,7 +80,7 @@ jobs:
         run: |
           if [ "$ONLY_BUILD" = true ]; then python3 scraper/build.py && echo "fresh=true" >> "$GITHUB_OUTPUT"
           elif [ "$HOURLY" = true ]; then python3 scraper/run_all.py github
-          else python3 scraper/run_all.py; fi
+          else python3 scraper/run_all.py "$ONLY"; fi
           cp -R site /tmp/site            # 做好的网页另存一份再动仓库，存资料出什么事都照样发布
       - name: 留给下一小时接着用
         if: github.event_name != 'push' && steps.grab.outputs.fresh == 'true'
@@ -85,22 +91,6 @@ jobs:
             data/github.json
             data/gossip.json
           key: live-${{ github.run_id }}
-      - name: 存下今天的资料（才看得出降价）
-        if: github.event_name != 'push' && steps.grab.outputs.fresh == 'true'
-        continue-on-error: true
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ "$HOURLY" = true ]; then
-            # 每小时那次只存新翻译，别的不存：不然仓库一年会多几千次提交
-            git add data/zh.json; 话=新翻译
-          else
-            git add data; 话=资料更新
-          fi
-          git diff --cached --quiet && exit 0
-          git commit -q -m "$话 $(TZ=Asia/Kuala_Lumpur date '+%m-%d %H:%M')"
-          git reset -q --hard                               # 合成时改到的 index.html 不存，不然拉不下来
-          git pull -q --rebase -X theirs && git push        # 撞上别的改动时，以刚抓到的资料为准
       - uses: actions/configure-pages@v6
         if: steps.grab.outputs.fresh == 'true'
       - uses: actions/upload-pages-artifact@v5
@@ -110,3 +100,18 @@ jobs:
       - id: deploy
         if: steps.grab.outputs.fresh == 'true'
         uses: actions/deploy-pages@v5
+      - name: 存下今天的资料（才看得出降价；放最后，存不成会亮红灯，网页已经先发布了）
+        if: github.event_name != 'push' && steps.grab.outputs.fresh == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$HOURLY" = true ]; then
+            # 每小时那次只存新翻译，别的不存：不然仓库一年会多几千次提交
+            git add data/zh.json; MSG=新翻译
+          else
+            git add data; MSG=资料更新
+          fi
+          git diff --cached --quiet && exit 0
+          git commit -q -m "$MSG $(TZ=Asia/Kuala_Lumpur date '+%m-%d %H:%M')"
+          git reset -q --hard                               # 合成时改到的 index.html 不存，不然拉不下来
+          git pull -q --rebase -X theirs && git push        # 撞上别的改动时，以刚抓到的资料为准

@@ -258,9 +258,9 @@
     hot: ["最近最多人看的动漫", function () { return 影们("anime_hot", 名); }], now: ["本季新番", function () { return 影们("anime_now", 名); }], top: ["评分最高的动漫", function () { return 影们("anime_top", 名); }],
     free: ["免费能看的动漫", function () { var 见 = {}; return ["anime_hot", "anime_now", "anime_top"].reduce(function (o, k) { (tv.lists[k] || []).forEach(function (a) { var x = tv.items[a[0]]; if (x && !见[a[0]] && (x.w || []).some(function (w) { return w[2]; })) { 见[a[0]] = 1; o.push(影卡(a[0])); } }); return o; }, []); }],
     nft: ["Netflix 马来西亚前 10", function () { return 影们("nf_my_tv", 周); }, 1], nftg: ["Netflix 全球最多人看", function () { return 影们("nf_tv", 名); }, 1],
-    mh: ["最近最热的漫画", function () { return 书们("manga_hot"); }], mn: ["新开的漫画", function () { return 书们("manga_new"); }], mt: ["评分最高的漫画", function () { return 书们("manga_top"); }], kr: ["韩漫", function () { return 书们("kr"); }], cn: ["国漫", function () { return 书们("cn"); }], mk: ["书店新到的漫画", function () { return 店们("kn_comic"); }],
-    nh: ["最近最热的轻小说", function () { return 书们("novel_hot"); }], nt: ["评分最高的轻小说", function () { return 书们("novel_top"); }], gut: ["整本免费的中文名著", function () { return bk.gut.map(古卡); }], nf: ["英文小说畅销", function () { return 店们("kn_fic"); }], nl: ["书店新到的轻小说", function () { return 店们("kn_ln"); }],
-    bc: ["中文书畅销", function () { return 店们("kn_cn"); }], be: ["英文书畅销", function () { return 店们("kn_en"); }], bn: ["非小说畅销", function () { return 店们("kn_non"); }], bp: ["大众书局畅销", function () { return 店们("kn_pop"); }]
+    mh: ["最近最热的漫画", function () { return 书们("manga_hot"); }], mn: ["新开的漫画", function () { return 书们("manga_new"); }], mt: ["评分最高的漫画", function () { return 书们("manga_top"); }], kr: ["韩漫", function () { return 书们("kr"); }], cn: ["国漫", function () { return 书们("cn"); }], mk: ["书店里的日漫（英文版）", function () { return 店们("manga"); }],
+    nh: ["最近最热的轻小说", function () { return 书们("novel_hot"); }], nt: ["评分最高的轻小说", function () { return 书们("novel_top"); }], gut: ["整本免费的中文名著", function () { return bk.gut.map(古卡); }], nl: ["中文文学，每周畅销", function () { return 店们("lit"); }], nf: ["英文小说，书店热门", function () { return 店们("fic"); }],
+    bc: ["中文书畅销", function () { return 店们("cn"); }], bl: ["中文非文学，每周畅销", function () { return 店们("non"); }], be: ["英文书畅销", function () { return 店们("en"); }], bn: ["英文非小说，新到的", function () { return 店们("nonf"); }], bp: ["马来文书畅销", function () { return 店们("my"); }]
   };
   function 架(签, k, n) { var p = 全部页[k], L = p[1](); return 排(p[0], L.slice(0, n || 15), L.length > 6 ? "#/see/" + 签 + "/" + k : null, p[2]); }
   function 画看(k, 三) {
@@ -275,9 +275,9 @@
     if (k === "movie") return [架(k, "nfm"), 架(k, "apple"), 架(k, "am"), 架(k, "nfg"), 注("Netflix 是官方公布的 " + tv.nf_week + " 那一周。只放正版平台的链接。")];
     if (k === "anime") return [排("今天更新", 番卡(tv.lists.anime_week, 0), "#/see/anime/week"), 架(k, "free"), 架(k, "hot"), 架(k, "now"), 架(k, "top"), 注("分数是 AniList 的（满分 10）。写着免费的平台，有些集数还是要会员；每个国家能看的也不一样。")];
     if (k === "drama") { var 种 = ["", "韩剧", "华语", "欧美", "日剧", "其他"]; return [架(k, "nft"), el("h2", {}, "最近在更新的剧"), 段(种.map(function (z) { return [z, z || "全部"]; }), 剧种, function (v) { 剧种 = v; 画(); }), 墙((tv.lists.tv_new || []).filter(function (a) { return !剧种 || (tv.items[a[0]] || {}).la === 剧种; }).map(function (a) { return 影卡(a[0]); }).filter(Boolean)), 架(k, "nftg"), 注("剧的资料来自 TVmaze（CC BY-SA）。")]; }
-    if (k === "comic") return [架(k, "mh"), 架(k, "mn"), 架(k, "mt"), 架(k, "kr"), 架(k, "cn"), 架(k, "mk"), 注("热度和评分来自 AniList，点开可以去正版平台看。书店的价钱是 Kinokuniya 马来西亚。")];
-    if (k === "novel") return [架(k, "nh"), 架(k, "nt"), 架(k, "gut"), 架(k, "nf"), 架(k, "nl"), 注("名著来自古登堡计划，作者过世很久、没有版权问题，可以整本免费看。")];
-    return [架(k, "bc"), 架(k, "be"), 架(k, "bn"), 架(k, "bp"), el("h2", {}, "全世界在看"), 段([["daily", "今天"], ["weekly", "本周"], ["monthly", "本月"], ["yearly", "今年"]], 世期, function (v) { 世期 = v; 画(); }), 墙((bk.world[世期] || []).map(世卡)), 注("书店价钱来自 Kinokuniya 马来西亚和大众书局；「全世界在看」来自 Open Library。")];
+    if (k === "comic") return [架(k, "mh"), 架(k, "mn"), 架(k, "mt"), 架(k, "kr"), 架(k, "cn"), 架(k, "mk"), 注("热度和评分来自 AniList，点开可以去正版平台看。书店的价钱是大众书局。")];
+    if (k === "novel") return [架(k, "nh"), 架(k, "nt"), 架(k, "gut"), 架(k, "nl"), 架(k, "nf"), 注("名著来自古登堡计划，作者过世很久、没有版权问题，可以整本免费看。")];
+    return [架(k, "bc"), 架(k, "bl"), 架(k, "be"), 架(k, "bn"), 架(k, "bp"), el("h2", {}, "全世界在看"), 段([["daily", "今天"], ["weekly", "本周"], ["monthly", "本月"], ["yearly", "今年"]], 世期, function (v) { 世期 = v; 画(); }), 墙((bk.world[世期] || []).map(世卡)), 注("榜和价钱来自大众书局；「全世界在看」来自 Open Library。")];
   }
 
   /* ---------- 玩 ---------- */
@@ -387,7 +387,7 @@
       el("h2", {}, "资料从哪里来"), el("div", { class: "card" }, el("p", {}, 链("GitHub", "https://github.com/trending"), "、", 链("Hugging Face", "https://huggingface.co/models?sort=trending"), "；模型速度：", 链("LLMCheck", "https://llmcheck.net/blog/best-local-llm-16gb-mac/"), "、", 链("willitrunai", "https://willitrunai.com/best-local-llm-for/m1-16gb")),
         el("p", {}, "价钱：", 链("NB Plaza", "https://www.nbplaza.com.my"), "、", 链("Ideal Tech", "https://idealtech.com.my"), "、", 链("Brightstar", "https://brightstarcomp.com"), "、", 链("DirectD", "https://www.directd.com.my"), "、", 链("苹果", "https://www.apple.com/my"), "。只比价，不卖东西，也不收店家的钱。"),
         el("p", {}, "显卡和处理器成绩：", 链("Tom's Hardware", "https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html"), "（2026 年 11 月）"), el("p", {}, "影视：", 链("GSC", "https://www.gsc.com.my"), "、", 链("Netflix 官方榜", "https://www.netflix.com/tudum/top10/malaysia"), "、", 链("AniList", "https://anilist.co"), "、", 链("Bangumi", "https://bgm.tv"), "、", 链("TVmaze", "https://www.tvmaze.com"), "、Apple、", 链("Wikidata", "https://www.wikidata.org")),
-        el("p", {}, "游戏：", 链("Steam", "https://store.steampowered.com"), "、", 链("Epic", "https://store.epicgames.com"), "、App Store"), el("p", {}, "书：", 链("Kinokuniya", "https://www.kinokuniya.com.my"), "、", 链("大众书局", "https://www.popularonline.com.my"), "、", 链("Open Library", "https://openlibrary.org"), "、", 链("古登堡计划", "https://www.gutenberg.org")), el("p", {}, "影视和书只放正版平台的链接，这里不放片子。"))];
+        el("p", {}, "游戏：", 链("Steam", "https://store.steampowered.com"), "、", 链("Epic", "https://store.epicgames.com"), "、App Store"), el("p", {}, "书：", 链("大众书局", "https://www.popularonline.com.my"), "、", 链("Open Library", "https://openlibrary.org"), "、", 链("古登堡计划", "https://www.gutenberg.org")), el("p", {}, "影视和书只放正版平台的链接，这里不放片子。"))];
   }
 
   /* ---------- 换页 ---------- */
