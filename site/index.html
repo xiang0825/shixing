@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>拾星 · 每天最热、最值、最好看的</title>
+<meta name="description" content="每天自动更新：GitHub 热榜、马来西亚电脑和手机价钱、新番和热门影视、自己电脑跑得动的 AI 模型。">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b2023" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="拾星">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到内容</a>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="logo" href="#/gh/daily"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.7 6.3 6.8.6-5.2 4.5 1.6 6.7-5.9-3.6-5.9 3.6 1.6-6.7L2.5 9.4l6.8-.6z"/></svg>拾星</a>
+    <span class="top-end"><span id="when" class="when"></span><a class="about" href="#/me" aria-label="关于这个网站"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8v.01"/></svg></a></span>
+  </div>
+  <div class="wrap"><nav id="pills" class="pills" aria-label="分榜"></nav></div>
+</header>
+<main id="main" class="wrap" tabindex="-1"><p class="empty">正在打开…</p></main>
+<nav class="nav" aria-label="分区"><div class="wrap nav-row" id="nav"></div></nav>
+<noscript><p class="empty">这个网页要打开 JavaScript 才能看。</p></noscript>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
