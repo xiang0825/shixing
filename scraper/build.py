@@ -209,6 +209,10 @@ def run():
                 大["parts-%s.js" % cc] = 写("parts-%s.js" % cc, "parts_" + cc, v)
         大["parts.js"] = 写("parts.js", "parts", {"updated": 件["updated"], "shops": 件["shops"], "cats": 件["cats"], "list": [{k: v for k, v in x.items() if v} for x in 件["list"]],
                                               "gpu": {k: list(v) for k, v in parts.显卡表.items()}, "cpu": {k: list(v[:2]) for k, v in parts.处理器表.items()}})
+    少 = {"data.js": 15, "d-gh.js": 100, "d-gossip.js": 60, "d-hot-MY.js": 60, "d-xhs.js": 30, "d-cine-MY.js": 25, "d-tv.js": 60, "d-tvp.js": 80, "d-game.js": 120, "d-steam.js": 40, "d-shop.js": 30, "d-xbox.js": 60, "d-mc.js": 40, "d-pc.js": 100, "d-ph.js": 40, "d-gear.js": 100, "parts.js": 120, "d-book.js": 80, "d-used.js": 5, "d-job-MY.js": 60}
+    空 = ["%s 只有 %s KB" % (k, 大.get(k, 0)) for k, n in 少.items() if (大.get(k) or 0) < n]
+    if 空:                                          # 点进去会是空白的，宁可不发布，网站停在上一个好的
+        raise RuntimeError("资料不齐，这次不发布：" + "；".join(空))
     版 = now().strftime("%m%d%H%M%S")                 # 每次合成换一个版号：手机桌面上的网页一比就知道有没有新的
     p = os.path.join(ROOT, "site", "index.html")
     with open(p, encoding="utf-8") as f:

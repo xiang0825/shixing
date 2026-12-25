@@ -581,7 +581,7 @@ var 看着 = [];
 
   /* ---------- 电脑游戏分平台：每个平台点进去看那个平台的 ---------- */
   var 电台 = { steam: ["Steam", "Steam", 画蒸], epic: ["Epic", "Epic", 画Epic], xbox: ["Xbox PC", "Xbox PC（Game Pass）", 画Xbox], gog: ["GOG", "GOG 现在最热", 画GOG], ubi: ["育碧", "育碧正在打折", function () { return 画店折("ubi", "育碧"); }], itch: ["itch.io", "itch.io 独立小游戏", 画itch], key: ["激活码店", "激活码店，常常比 Steam 便宜", 画码店] };
-  function 电台们() { return Object.keys(电台).map(function (k) { return [k, 电台[k][0]]; }); }
+  function 电台们() { return Object.keys(电台).filter(function (k) { return k !== "gog" && k !== "itch" || (gm[k] || []).length; }).map(function (k) { return [k, 电台[k][0]]; }); }
   function 去搜(名, 址) { return el("form", { class: "tools go1", onsubmit: function (e) { e.preventDefault(); var v = e.target.querySelector("input").value.trim(); if (v) window.open(址 + encodeURIComponent(v), "_blank", "noopener"); } }, el("input", { type: "search", placeholder: "到 " + 名 + " 里找…", "aria-label": "到 " + 名 + " 里找" }), el("button", { class: "pill big", type: "submit" }, "去看")); }
   function 外游(x, i) { return el("a", { class: "row g", href: 外(x.u), target: "_blank", rel: "noopener" }, el("span", { class: "rank" + (i < 3 ? " t" : "") }, i + 1), 照(x.im && /gog-statics/.test(x.im) ? x.im.replace(/\.\w+$/, "_product_tile_349.jpg") : x.im, "gimg"), el("span", { class: "mid" }, el("span", { class: "name" }, x.n), el("span", { class: "buy" }, el("span", { class: "num price" }, x.p || "免费"), x.off ? el("span", { class: "tag good" }, "-" + x.off) : null, x.o ? el("span", { class: "sub was" }, x.o) : null), el("span", { class: "meta" }, x.s ? el("span", {}, "★ " + x.s) : null, x.b ? el("span", {}, x.b) : null, (x.g || []).map(function (a) { return el("span", {}, a); })))); }
   function 画蒸() {
@@ -633,13 +633,13 @@ var 看着 = [];
     if (k === "mc") { if (!要(["d-mc.js"]) || !要(["mc.js"])) return 等(); return window.拾星世界(); }
     if (!要(["d-game.js"])) return 等(); gm = D.game; var s = gm.steam || {}, 时 = gm.times || {};
     if (k === "plat") {
-      var 现 = 记台("play", "steam"), 手台 = { ios: 1 }; if (!手台[现] && !电台[现]) 现 = "steam";
+      var 现 = 记台("play", "steam"), 手台 = { ios: 1 }; if (!手台[现] && !电台们().some(function (a) { return a[0] === 现; })) 现 = "steam";
       return [台格([["电脑", 电台们()], ["手机", [["ios", "iPhone"], ["", "Android", 0, "https://play.google.com/store/games?hl=zh_CN"], ["", "TapTap", 0, "https://www.taptap.io/top/download"]]], ["主机（带你过去看）", 站组([["PlayStation", "https://store.playstation.com/en-my/pages/browse"], ["Xbox", "https://www.xbox.com/en-MY/games/browse"], ["Switch", "https://www.nintendo.com/my/games/"]])]], 现, 换台("play")),
         台身(手台[现] ? [el("h2", {}, "iPhone 马来西亚榜"), 块("免费", (gm.ios || {}).free, 机行, 20, "#/play/mobile"), 块("付费", (gm.ios || {}).paid, 机行, 10, "#/play/mobile")] : [el("h2", {}, 电台[现][1])].concat(电台[现][2]()))];
     }
     if (k === "hot") return [排("现在免费领", (gm.epic || []).map(送卡), "#/play/free", 1), 块("Steam 卖得最好", s.hot, 游行, 10, "#/play/pc"), 块("最多人在玩", s.play, 游行, 8, "#/play/pc"), 块("手机免费游戏", (gm.ios || {}).free, 机行, 8, "#/play/mobile"), 块("手机付费游戏", (gm.ios || {}).paid, 机行, 5, "#/play/mobile"), 块("正在打折", s.sale, 游行, 8, "#/play/sale")];
     if (k === "pc") {
-      var 台 = 记台("pc", "steam"); if (!电台[台]) 台 = "steam";
+      var 台 = 记台("pc", "steam"); if (!电台们().some(function (a) { return a[0] === 台; })) 台 = "steam";
       return [台格([["在哪里买、在哪里玩", 电台们()], ["带你过去看", 站组([["EA", "https://www.ea.com/games"], ["暴雪战网", "https://shop.battle.net/"], ["Rockstar", "https://store.rockstargames.com/"], ["微软商店", "https://apps.microsoft.com/games?hl=zh-cn&gl=MY"]])]], 台, 换台("pc")), 台身([el("h2", {}, 电台[台][1])].concat(电台[台][2]()))];
     }
     if (k === "mobile") { var o = gm.ios || {}; return [段([["free", "免费"], ["paid", "付费"], ["gross", "最赚钱"]], 机付, function (v) { 机付 = v; 画(); }), 段([["", "今天"], ["_month", "本月"], ["_year", "今年"]], 机期, function (v) { 机期 = v; 画(); }), 列(o[机付 + 机期] || [], 机行, 25), 注("iPhone 马来西亚的官方榜。苹果只公布当天的，本月和今年是这里从 " + o.since + " 开始每天记、自己加起来的（记了 " + o.days + " 天）。安卓的榜 Google 没有公开资料，两边的热门游戏大致一样。更新：" + (时["iPhone 游戏榜"] || "—"))]; }
