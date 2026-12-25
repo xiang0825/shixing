@@ -47,7 +47,7 @@ def 场次(u):
             continue
         段 = re.split(r"<div>([^<>]+)<br\s*/?>", 块.split("<hr")[0])
         for 名, 内 in zip(段[1::2], 段[2::2]):
-            别 = " ".join(x for x in [正名(text(名))[1], re.sub(r"^.*\)", "", text(名)).strip()] if x and x.lower() not in ("normal", "2d", "standard", "digital"))
+            别 = " ".join(x for x in [正名(text(名))[1], re.sub(r"^.*\)", "", text(名)).strip() if ")" in 名 else ""] if x and x.lower() not in ("normal", "2d", "standard", "digital"))
             for h, mm, p in re.findall(r"(\d{1,2}):(\d{2})\s*([AP]M)", 内):
                 点 = "%02d:%s" % (int(h) % 12 + (12 if p == "PM" else 0), mm)
                 out.setdefault(int(c.group(1)), []).append([点, 别[:14]] if 别 else [点])
@@ -91,6 +91,9 @@ def 影单(页):
 晚 = lambda s: (int(s[:2]) + (24 if int(s[:2]) < 6 else 0), s[3:5])          # 凌晨的场算当天最晚
 
 
+牌子 = {"GSC": r"\bgsc|golden screen", "TGV": r"\btgv", "Mega C'plex": r"\bmega c", "FST": r"\bfst|lotus five|\blfs", "Paragon": r"paragon", "MBO": r"\bmbo", "mm": r"mmcineplex"}
+
+
 def 大马(图上):
     L = 名单()
     if len(L) < 80:
@@ -100,11 +103,14 @@ def 大马(图上):
         我, 好 = 字(c["n"]), None
         for x in 图上:
             近 = abs(x["la"] - c["la"]) + abs(x["lo"] - c["lo"])
+            他 = (x["n"] + " " + x.get("ch", "")).lower()
+            if any(re.search(r, 他) for k, r in 牌子.items() if k != c["ch"]) and not re.search(牌子.get(c["ch"], "$^"), 他):
+                continue                                         # 地图上写明是别家的
             同 = len(我 & 字(x["n"]))
-            if 近 < 0.45 and 我 and 同 >= max(1, len(我) - 1) and (好 is None or (同, -近) > 好[0]):
+            if 近 < 0.2 and 我 and 同 >= (len(我) if len(我) <= 2 else len(我) - 1) and (好 is None or (同, -近) > 好[0]):
                 好 = ((同, -近), x)
         if not 好:                                           # 名字对不上，可是附近刚好只有一家同品牌的，就是它
-            牌 = {"GSC": r"gsc|golden screen", "TGV": r"tgv", "Mega C'plex": r"mega", "FST": r"fst|lotus five|lfs", "Paragon": r"paragon"}.get(c["ch"], re.escape(c["ch"].lower()))
+            牌 = 牌子.get(c["ch"], re.escape(c["ch"].lower()))
             近的 = [x for x in 图上 if abs(x["la"] - c["la"]) + abs(x["lo"] - c["lo"]) < 0.13 and re.search(牌, (x["n"] + " " + x.get("ch", "")).lower())]
             同区 = sum(1 for d in L if d["ch"] == c["ch"] and abs(d["la"] - c["la"]) + abs(d["lo"] - c["lo"]) < 0.13)
             if len(近的) == 1 and 同区 == 1:
@@ -151,14 +157,14 @@ def 地图(cc):
         g = x["tags"]
         n = g.get("name:zh") or g.get("name")
         la, lo = x.get("lat") or (x.get("center") or {}).get("lat"), x.get("lon") or (x.get("center") or {}).get("lon")
-        if not n or not la or g.get("disused") == "yes" or g.get("cinema:adult") or re.search(r"adult|sex", n, re.I):
+        if not n or la is None or lo is None or g.get("disused") == "yes" or g.get("cinema:adult") or re.search(r"adult|sex", n, re.I):
             continue
         k = (n, round(la, 2), round(lo, 2))
         if k in 见:
             continue
         见.add(k)
         w = g.get("website") or g.get("contact:website") or g.get("brand:website") or ""
-        out.append({k2: v for k2, v in {"n": n[:60], "ch": (g.get("brand") or g.get("operator") or "")[:30], "a": (g.get("addr:city") or g.get("addr:suburb") or "")[:30], "la": round(la, 4), "lo": round(lo, 4), "w": w if w.startswith("https://") else w.replace("http://", "https://", 1) if w.startswith("http://") else ""}.items() if v})
+        out.append({k2: v for k2, v in {"n": n[:60], "ch": (g.get("brand") or g.get("operator") or "")[:30], "a": (g.get("addr:city") or g.get("addr:suburb") or "")[:30], "la": round(la, 4), "lo": round(lo, 4), "w": w if w.startswith("https://") else w.replace("http://", "https://", 1) if w.startswith("http://") else ""}.items() if v or k2 in ("la", "lo")})
     return out
 
 

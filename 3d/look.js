@@ -16,7 +16,7 @@ export function 拼(放, 选, 点到) {
   const 画 = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
   画.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); 画.toneMapping = T.ACESFilmicToneMapping; 画.toneMappingExposure = 1.05; 画.shadowMap.enabled = true; 画.shadowMap.type = T.PCFSoftShadowMap;
   放.appendChild(画.domElement); 画.domElement.setAttribute("role", "img"); 画.domElement.setAttribute("aria-label", "电脑成品的立体图，可以用手指转");
-  const 环 = new T.PMREMGenerator(画); 场.environment = 环.fromScene(new RoomEnvironment(), 0.04).texture; 场.environmentIntensity = 0.42; 环.dispose();
+  const 环 = new T.PMREMGenerator(画); 房 = new RoomEnvironment(), 环图 = 环.fromScene(房, 0.04); 场.environment = 环图.texture; 房.dispose(); 场.environmentIntensity = 0.42; 环.dispose();
 
   const 灯们 = [], 转的 = [], 可点 = [], 全 = new T.Group(); 场.add(全);
   const 料 = (色, 粗 = 0.5, 金 = 0.2, 多 = {}) => new T.MeshStandardMaterial(Object.assign({ color: 色, roughness: 粗, metalness: 金 }, 多));
@@ -139,17 +139,18 @@ export function 拼(放, 选, 点到) {
     const 比 = 景.aspect, 视 = 景.fov * Math.PI / 360, 远 = 半 / Math.tan(视) / Math.min(1, 比) * 1.12; 景.position.set(心.x + Math.sin(方位) * 远, 心.y + 远 * 0.2, 心.z + Math.cos(方位) * 远); 控.minDistance = 远 * 0.35; 控.maxDistance = 远 * 1.7; 控.update(); }
 
   let 停 = false, 亮着 = true, 侧开 = false; const 减 = window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches; 控.autoRotate = !减;
-  function 量() { const w = 放.clientWidth || 320, h = 放.clientHeight || 420; 画.setSize(w, h, false); 画.domElement.style.width = w + "px"; 画.domElement.style.height = h + "px"; 景.aspect = w / h; 景.updateProjectionMatrix(); }
+  function 量() { if (!document.contains(放)) return; const w = 放.clientWidth || 320, h = 放.clientHeight || 420; 画.setSize(w, h, false); 画.domElement.style.width = w + "px"; 画.domElement.style.height = h + "px"; 景.aspect = w / h; 景.updateProjectionMatrix(); }
   量(); 站(); const 看 = window.ResizeObserver ? new ResizeObserver(量) : null; if (看) 看.observe(放);
   // 点零件：没拖动才算点
-  let 下 = null; const 线 = new T.Raycaster(); 画.domElement.addEventListener("pointerdown", e => { 下 = [e.clientX, e.clientY]; });
-  画.domElement.addEventListener("pointerup", e => { if (!下 || Math.hypot(e.clientX - 下[0], e.clientY - 下[1]) > 6) return; const r = 画.domElement.getBoundingClientRect(); 线.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), 景); const 中 = 线.intersectObjects(可点, true).filter(h => h.object.material !== 玻); const 里 = 中.find(h => h.object.userData.件 && h.object.userData.件[1] !== 箱) || 中[0]; if (里 && 里.object.userData.件) 点到(里.object.userData.件[0], 里.object.userData.件[1]); });
+  let 下 = null; const 线 = new T.Raycaster(); 画.domElement.addEventListener("pointerdown", e => { 下 = e.isPrimary === false ? null : [e.clientX, e.clientY]; });
+  画.domElement.addEventListener("pointercancel", () => { 下 = null; });
+  画.domElement.addEventListener("pointerup", e => { const 起 = 下; 下 = null; if (!起 || Math.hypot(e.clientX - 起[0], e.clientY - 起[1]) > 6) return; const r = 画.domElement.getBoundingClientRect(); 线.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), 景); const 中 = 线.intersectObjects(可点, true).filter(h => h.object.material !== 玻); const 里 = 中.find(h => h.object.userData.件 && h.object.userData.件[1] !== 箱) || 中[0]; if (里 && 里.object.userData.件) 点到(里.object.userData.件[0], 里.object.userData.件[1]); });
   const 色相 = new T.Color(); let 前 = 0;
   function 走(t) {
     if (停) return; if (!document.contains(画.domElement)) return 收(); requestAnimationFrame(走); if (document.hidden || t - 前 < 15) return; const 差 = Math.min(0.05, (t - 前) / 1000); 前 = t;
     if (!减) { 转的.forEach(f => { f.rotation.z -= 差 * 9; }); } 灯们.forEach(a => { a[0].color.copy(亮着 ? 色相.setHSL((t / 9000 + a[1]) % 1, 1, 0.56) : 色相.setRGB(0.05, 0.055, 0.06)); }); 光们.forEach((l, i) => { l.color.setHSL((t / 9000 + i * 0.17) % 1, 亮着 ? 0.95 : 0, 亮着 ? 0.55 : 0.75); l.intensity = 亮着 ? l.userData.强 : 1.6; }); 控.update(); 画.render(场, 景);
   }
-  function 收() { 停 = true; if (看) 看.disconnect(); 控.dispose(); 场.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); 画.dispose(); }
+  function 收() { if (停) return; 停 = true; if (看) 看.disconnect(); 控.dispose(); 场.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); 环图.dispose(); 画.dispose(); 画.forceContextLoss(); }
   requestAnimationFrame(走);
-  return { 灯: () => (亮着 = !亮着), 侧板: () => { 侧开 = !侧开; 侧玻.visible = !侧开; return 侧开; }, 转: () => (控.autoRotate = !控.autoRotate), 正: () => 站(), 角度: a => 站(a), 有屏: !!屏, 屏幕: () => { 带屏 = !带屏; 站(); return 带屏; }, 收 };
+  return { 灯: () => (亮着 = !亮着), 侧板: () => { 侧开 = !侧开; 侧玻.visible = !侧开; return 侧开; }, 转: () => (控.autoRotate = !控.autoRotate), 正: () => 站(), 角度: a => 站(a), 有屏: !!屏, 带着屏: () => 带屏, 转着: () => 控.autoRotate, 屏幕: () => { 带屏 = !带屏; 站(); return 带屏; }, 收 };
 }

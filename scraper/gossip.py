@@ -86,9 +86,14 @@ Y = "https://%s.news.yahoo.com/rss/%s"
       "world": ("国际", lambda: 多((Y % ("hk", "world"), "国际", False), ("https://feeds.bbci.co.uk/zhongwen/simp/rss.xml", "BBC 中文", False)), 15)}
 
 
+def 热(s):
+    m = re.search(r"\d+(?:\.\d+)?", s)
+    return int(float(m.group(0)) * (1e4 if "万" in s else 1e8 if "亿" in s else 1)) if m else 0
+
+
 def 知乎():
     r = get_json("https://api.zhihu.com/topstory/hot-lists/total?limit=50", 手机)["data"]
-    return [[x["target"]["title"], "https://www.zhihu.com/question/%s" % x["target"]["id"], int(float(re.sub(r"[^\d.]", "", x.get("detail_text") or "") or 0) * 1e4), ""] for x in r]
+    return [[x["target"]["title"], "https://www.zhihu.com/question/%s" % x["target"]["id"], 热(x.get("detail_text") or ""), ""] for x in r]
 
 
 def 贴吧():
@@ -107,7 +112,7 @@ def 长毛象():
     for n in (0, 20, 40):
         for x in get_json("https://mastodon.social/api/v1/trends/statuses?limit=20&offset=%d" % n):
             s = text(x["content"])
-            if s and not x["sensitive"] and x["url"].startswith("https://"):
+            if s and not x["sensitive"] and (x.get("url") or "").startswith("https://"):
                 out.append([s[:160], x["url"], x["reblogs_count"] + x["favourites_count"], "@" + x["account"]["acct"][:40]])
         time.sleep(0.6)
     return out

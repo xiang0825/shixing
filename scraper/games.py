@@ -53,7 +53,7 @@ def 详情(ids):
             if 成人:
                 continue
             out[x["appid"]] = {k: v for k, v in {
-                "n": x["name"], "free": 1 if x.get("is_free") else 0, "p": round(int(p.get("final_price_in_cents") or 0) / 100, 2), "o": round(int(p.get("original_price_in_cents") or 0) / 100, 2), "off": p.get("discount_pct") or 0,
+                "n": x["name"], "free": 1 if x.get("is_free") else 0, "p": round(int(p.get("final_price_in_cents") or 0) / 100, 2), "o": round(int(p.get("original_price_in_cents") or 0) / 100, 2), "off": p.get("discount_pct") or 0, "end": max([int(q.get("discount_end_date") or 0) for q in p.get("active_discounts") or []] or [0]),
                 "r": r.get("percent_positive") or 0, "rc": r.get("review_count") or 0, "y": dt.datetime.fromtimestamp(d, MY).strftime("%Y-%m-%d") if d else "", "soon": 1 if x.get("is_coming_soon") else 0,
                 "d": text((x.get("basic_info") or {}).get("short_description") or "")[:110], "t": [标[t["tagid"]] for t in (x.get("tags") or [])[:4] if t["tagid"] in 标], "im": "https://shared.akamai.steamstatic.com/store_item_assets/" + 图 if 图 else ""}.items() if v}
         time.sleep(1)
@@ -169,8 +169,10 @@ def itch(out):
             if re.search(r"nsfw|adult|18\+|hentai|erotic|lewd|porn", 名 + g("description"), re.I) or not g("link").startswith("https://"):
                 continue
             图 = re.search(r"https://img\.itch\.zone/[^\s\"<>&]+", i)
-            价 = next((x for x in 标 if x.startswith("$")), "")
-            L.append({k: v for k, v in {"n": re.sub(r"\s*\[.*$", "", 名), "p": 价 or "免费", "b": 榜, "im": g("imageurl") or (图.group(0) if 图 else ""), "u": g("link"), "g": [x for x in 标 if not re.search(r"^\$|% Off|Windows|macOS|Linux|Android|Free", x)][:2]}.items() if v})
+            价 = next((x for x in 标 if re.search(r"^[$€£¥]\s?\d|\d\s?[$€£¥]$", x)), "")
+            if any(y["u"] == g("link") for y in L):
+                continue
+            L.append({k: v for k, v in {"n": re.sub(r"(?:\s*\[[^\]]*\])+\s*$", "", 名).strip() or 名, "p": 价 or "免费", "b": 榜, "im": g("imageurl") or (图.group(0) if 图 else ""), "u": g("link"), "g": [x for x in 标 if x != 价 and not re.search(r"% Off|Windows|macOS|Linux|Android|Free", x)][:2]}.items() if v})
         time.sleep(1.5)
     if len(L) < 20:
         raise RuntimeError("itch.io 只有 %d 个" % len(L))

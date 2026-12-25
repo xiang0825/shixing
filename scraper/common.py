@@ -1,5 +1,5 @@
 """抓取程序共用的小工具。只用 Python 自带的库，不用装任何东西。"""
-import datetime as dt, html, json, os, re, time, urllib.request, urllib.error, urllib.parse
+import datetime as dt, html, json, os, re, threading, time, urllib.request, urllib.error, urllib.parse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
@@ -58,9 +58,10 @@ def save(name, obj):
     """先写到旁边再换过去，写到一半断电也不会坏掉旧的。"""
     p = os.path.join(DATA, name)
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    with open(p + ".tmp", "w", encoding="utf-8") as f:
+    临 = "%s.%d.tmp" % (p, threading.get_ident())      # 几样一起抓的时候，各写各的
+    with open(临, "w", encoding="utf-8") as f:
         json.dump(obj, f, ensure_ascii=False, separators=(",", ":"), sort_keys=False)
-    os.replace(p + ".tmp", p)
+    os.replace(临, p)
 
 
 def 记价(L, 文件):

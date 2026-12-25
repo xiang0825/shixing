@@ -235,7 +235,16 @@ def tvmaze(out):
     out["lists"]["tv_new"] = L
 
 
+import threading
+_查名锁 = threading.Lock()
+
+
 def 查中文片名(out):
+    with _查名锁:                                            # 影视、戏院、各平台的剧共用同一份记录，一个一个来
+        _查中文片名(out)
+
+
+def _查中文片名(out):
     """Wikidata（公共领域）查中文名：有 IMDb 编号的按编号查；没有的按英文片名＋近几年的影视查，对不上就留原名。"""
     记 = load("zh_title.json", {})
     I = out["items"]

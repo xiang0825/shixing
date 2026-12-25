@@ -9,8 +9,8 @@ from common import *
 
 
 def 收(s):
-    台 = 平台.get((s.get("webChannel") or s.get("network") or {}).get("name", ""))
-    国 = ((s.get("webChannel") or s.get("network") or {}).get("country") or {}).get("code", "")
+    源 = next((c for c in (s.get("webChannel"), s.get("network")) if c and c.get("name") in 平台), None) or {}
+    台, 国 = 平台.get(源.get("name", "")), (源.get("country") or {}).get("code", "")
     if 台 == "SBS（韩国）" and 国 != "KR" or 台 == "TBS（日本）" and 国 != "JP" or 台 == "MBC（韩国）" and 国 != "KR":
         return None
     if not 台 or s.get("type") in ("News", "Talk Show", "Sports", "Award Show", "Game Show") or not s.get("image") or "Adult" in (s.get("genres") or []):

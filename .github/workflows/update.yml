@@ -25,18 +25,17 @@ concurrency:
   group: update
   cancel-in-progress: false
 jobs:
-  update:
+  grab:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    outputs:
+      fresh: ${{ steps.grab.outputs.fresh }}
     env:
       ONLY: ${{ inputs.only }}
       HOURLY: ${{ github.event.schedule == '47 * * * *' || inputs.only == 'github' }}
       ONLY_BUILD: ${{ github.event_name == 'push' }}      # 推上来的改动只重新合成，不重抓，一分钟就上线
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      NO_BUILD: "1"
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -47,15 +46,25 @@ jobs:
           path: data/live
           key: live2-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: live2-
-      - name: 抓资料、做网页
+      - name: 抓资料
         id: grab
         run: |
           FULL=1; for f in github gossip hot used jobs; do [ -f data/live/$f.json ] || FULL=0; done
           if [ $FULL = 0 ]; then python3 scraper/run_all.py          # 上一轮的不见了：不管是哪一种都全部抓，不发布缺一半的网页
-          elif [ "$ONLY_BUILD" = true ]; then python3 scraper/build.py && echo "fresh=true" >> "$GITHUB_OUTPUT"
+          elif [ "$ONLY_BUILD" = true ]; then echo "fresh=true" >> "$GITHUB_OUTPUT"
           elif [ "$HOURLY" = true ]; then python3 scraper/run_all.py github
           else python3 scraper/run_all.py "$ONLY"; fi
-          cp -R site /tmp/site            # 做好的网页另存一份再动仓库，存资料出什么事都照样发布
+      - name: 拿最新的翻译
+        uses: actions/cache/restore@v6
+        with:
+          path: data/tr
+          key: tr1-none
+          restore-keys: tr1-
+      - name: 做网页
+        if: steps.grab.outputs.fresh == 'true'
+        run: |
+          git fetch -q origin main && git checkout -q FETCH_HEAD -- data/zh.json      # 抓的这段时间翻译可能又存了新的
+          python3 scraper/build.py
       - name: 留给下一轮接着用
         if: steps.grab.outputs.fresh == 'true'
         continue-on-error: true
@@ -63,24 +72,15 @@ jobs:
         with:
           path: data/live
           key: live2-${{ github.run_id }}-${{ github.run_attempt }}
-      - uses: actions/configure-pages@v6
-        if: steps.grab.outputs.fresh == 'true'
       - uses: actions/upload-pages-artifact@v5
         if: steps.grab.outputs.fresh == 'true'
         with:
-          path: /tmp/site
-      - id: deploy
-        if: steps.grab.outputs.fresh == 'true'
-        uses: actions/deploy-pages@v5
-      - name: 叫人翻译，再倒数一小时
-        if: always()
+          path: site
+      - name: 存下今天的资料（才看得出降价）
+        if: github.event_name != 'push' && steps.grab.outputs.fresh == 'true'
         continue-on-error: true
         run: |
-          gh workflow run tick.yml --ref main
-          if [ "$(python3 scraper/translate.py 数 || echo 0)" -gt 0 ]; then gh workflow run translate.yml --ref main; fi
-      - name: 存下今天的资料（才看得出降价；放最后，存不成会亮红灯，网页已经先发布了）
-        if: github.event_name != 'push' && steps.grab.outputs.fresh == 'true'
-        run: |
+          if [ "$HOURLY" = true ] && git diff --quiet HEAD -- data/phone.json; then exit 0; fi      # 每小时那次不存，不然仓库一年多几千笔
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data
@@ -88,3 +88,53 @@ jobs:
           git commit -q -m "资料更新 $(TZ=Asia/Kuala_Lumpur date '+%m-%d %H:%M')"
           git reset -q --hard                               # 合成时改到的 index.html 不存，不然拉不下来
           git pull -q --rebase -X theirs && git push        # 撞上别的改动时，以刚抓到的资料为准
+  publish:
+    needs: grab
+    if: needs.grab.outputs.fresh == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: pages             # 只有发布这一小段要跟翻译排队
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/configure-pages@v6
+      - id: deploy
+        uses: actions/deploy-pages@v5
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/cache/restore@v6
+        with:
+          path: data/push
+          key: push-none
+          restore-keys: push-
+      - name: 送手机通知（早晚各一次，没人开就跳过）
+        id: push
+        continue-on-error: true
+        env:
+          VAPID_KEY: ${{ secrets.VAPID_KEY }}
+          PUSH_SUBS: ${{ secrets.PUSH_SUBS }}
+        run: python3 scraper/push.py
+      - uses: actions/cache/save@v6
+        if: steps.push.outputs.sent == 'true'
+        continue-on-error: true
+        with:
+          path: data/push
+          key: push-${{ github.run_id }}-${{ github.run_attempt }}
+  after:
+    needs: [grab, publish]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: 倒数一小时，再叫人翻译
+        run: |
+          gh workflow run tick.yml -R "$GITHUB_REPOSITORY" --ref main
+          if [ "${{ needs.publish.result }}" = success ] && [ "${{ github.event_name }}" != push ]; then gh workflow run translate.yml -R "$GITHUB_REPOSITORY" --ref main; fi

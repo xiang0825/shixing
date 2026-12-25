@@ -34,6 +34,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-l
 .logo svg{width:24px;height:24px;stroke:var(--price);fill:var(--price);stroke-width:1.5}
 .back{display:flex;align-items:center;gap:4px;min-height:44px;margin-left:-8px;padding-right:12px}
 .back svg{width:26px;height:26px;stroke-width:2.4}
+.bar .logo{flex:1}
 .about{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-right:-10px;color:var(--body)}
 .about svg{width:23px;height:23px}
 .tabs{display:flex;gap:22px;overflow-x:auto;scrollbar-width:none;position:relative}
@@ -120,6 +121,7 @@ main>div:first-child>.list{margin-top:14px}
 .tag{display:inline-block;padding:1px 7px;border-radius:var(--r-tag);background:var(--canvas);font-size:13px;color:var(--ink)}
 .tag.good{background:var(--price-soft);color:var(--price);font-weight:700}
 .tag.warn{background:var(--warn-soft);color:var(--warn);font-weight:700}
+.tag.low{background:var(--hot);color:#fff;font-weight:700}
 .tag.hot{background:none;border:1px solid var(--hot);color:var(--hot);font-weight:700;padding:0 5px}
 .up{color:var(--cold)}.down{color:var(--price);font-weight:700}
 .thumb{flex:none;width:72px;height:60px;border-radius:8px;background:#fff;border:1px solid var(--hairline);object-fit:contain;padding:3px}
@@ -173,6 +175,15 @@ main>div:first-child>.list{margin-top:14px}
 .apps a svg{position:absolute;right:4px;top:4px;width:10px;height:10px;color:var(--body);stroke-width:2.6}
 .apps button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
 .apps button[aria-pressed=true] small{color:inherit;opacity:.75}
+
+/* 搜全部、今天 */
+.finder{margin-top:14px}
+.today-btn{display:grid;grid-template-columns:34px 1fr;column-gap:12px;align-items:center;margin:4px 0 2px;padding:12px 14px;border-radius:var(--r-card);background:var(--price);color:var(--on-price)}
+.today-btn svg{grid-row:1/3;width:32px;height:32px}
+.today-btn b{font-size:17px;line-height:1.3}
+.today-btn span{font-size:13px}
+.today h2{margin:14px 0 4px}
+.sheet>h3{padding-right:44px}
 
 /* 看成品 */
 .stage{position:relative;height:min(68vh,520px);margin:12px calc(var(--pad)*-1) 0;background:radial-gradient(circle at 50% 42%,#4a5157 0,#23282c 58%,#14181b 100%);touch-action:none;overflow:hidden}

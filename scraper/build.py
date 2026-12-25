@@ -50,7 +50,7 @@ def github():
 
 def 热榜们():
     """每个地区一份，手机只读自己那一份。标题翻好了就放第六格。"""
-    热, 瓜, 译 = load("live/hot.json", {}), load("live/gossip.json", {}), load("live/titles.json", {})
+    热, 瓜, 译 = load("live/hot.json", {}), load("live/gossip.json", {}), load("tr/titles.json", {})
     职, 旧 = load("live/jobs.json", {"by": {}, "far": []}), load("live/used.json", {"by": {}}).get("by", {})
     大 = {}
 
@@ -72,7 +72,7 @@ def 热榜们():
 
 
 def 戏院们():
-    c, 译, tv = load("live/cinema.json", {}), load("live/titles.json", {}), load("media.json", {}).get("items", {})
+    c, 译, tv = load("live/cinema.json", {}), load("tr/titles.json", {}), load("media.json", {}).get("items", {})
     大, my = {}, c.get("my") or {}
     if my:
         名 = {re.sub(r"\W", "", (x.get("o") or x["n"]).lower()): x for k, x in tv.items() if k[0] == "c"}      # GSC 那边查到的中文名和海报，补上
@@ -86,7 +86,7 @@ def 戏院们():
         import cinema
         大["d-cine-MY.js"] = 写("d-cine-MY.js", "cine_MY", dict(my, site=cinema.官网, at=c["times"].get("马来西亚场次", "")))
     for cc, L in (c.get("osm") or {}).items():
-        if cc != "MY":
+        if cc != "MY" or not my:                       # 大马的场次没抓到，至少放位置和官网
             大["d-cine-%s.js" % cc] = 写("d-cine-%s.js" % cc, "cine_" + cc, {"cinemas": L})
     return 大
 
@@ -160,6 +160,22 @@ def run():
     for x in load("live/tvplat.json", {}).get("list", []):
         台.setdefault(x["p"], []).append({k: v for k, v in x.items() if k not in ("p", "w")})
     大["d-tvp.js"] = 写("d-tvp.js", "tvp", dict(sorted(台.items(), key=lambda a: -len(a[1]))))
+    蒸 = load("live/steam.json", {})
+    蒸单 = [dict({k: v for k, v in x.items() if k not in ("d", "no")}, a=int(a)) for a, x in sorted(蒸.get("list", {}).items(), key=lambda q: q[1]["no"])]
+    大["d-steam.js"] = 写("d-steam.js", "steam", {"updated": 蒸.get("updated", ""), "list": 蒸单})
+
+    def 小档(名, 物):                                       # 给弹窗和手机通知用的小份：只有编号和价钱
+        with open(os.path.join(ROOT, "site", 名), "w", encoding="utf-8") as f:
+            json.dump(物, f, ensure_ascii=False, separators=(",", ":"))
+    价们 = {x["id"]: x["p"] for x in pc["list"] + 件.get("list", []) + load("live/parts_region.json", {}).get("MY", {}).get("list", []) + 手 + 外.get("gear", []) + 外.get("mob", []) if x.get("p") and not x.get("x")}
+    小档("prices.json", 价们)
+    小档("steam.json", {str(x["a"]): [x["n"], x["p"], x["off"], x.get("low", 0), x["st"]] for x in 蒸单})
+    热我, 译 = load("live/hot.json", {}).get("MY", {}), load("tr/titles.json", {})      # 手机通知用的几句话
+    今 = today()
+    新片 = [f.get("zh") or f["n"] for f in ((load("live/cinema.json", {}).get("my") or {}).get("films") or {}).values() if (f.get("d") or "") > (now() - dt.timedelta(days=7)).strftime("%Y-%m-%d")][:3]
+    句 = [x for x in ("热搜：" + "；".join((译.get(x[3]) or x[3] or x[0])[:26] for x in (热我.get("g") or [])[:2]) if 热我.get("g") else "", "新片：" + "、".join(新片) if 新片 else "",
+                    "Steam 史低：" + "、".join(x["n"][:16] + " RM%g" % x["p"] for x in [y for y in 蒸单 if y.get("low")][:2]) if 蒸单 else "", "降价：" + "、".join("%s RM%g" % (x["n"][:18], x["p"]) for x in 首["drop"][:1]) if 首["drop"] else "") if x]
+    小档("brief.json", {"t": ("早安" if now().hour < 12 else "晚上好") + "，%d 月 %d 日的重点" % (now().month, now().day), "l": 句, "d": 今})
     影大 = 戏院们()
     大.update(影大)
     if 件:

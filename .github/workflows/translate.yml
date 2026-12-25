@@ -2,6 +2,11 @@
 name: 翻译
 on:
   workflow_dispatch:
+    inputs:
+      round:
+        description: 第几轮（最多 12 轮，免得停不下来）
+        required: false
+        default: "1"
 permissions:
   contents: write
   pages: write
@@ -27,14 +32,23 @@ jobs:
           path: data/live
           key: live2-none
           restore-keys: live2-
+      - uses: actions/cache/restore@v6
+        with:
+          path: data/tr
+          key: tr1-none
+          restore-keys: tr1-
+      - name: 还有没有要翻的
+        id: left
+        run: echo "n=$(python3 scraper/translate.py 数)" >> "$GITHUB_OUTPUT"
       - name: 拿翻译模型（存着，不用每次下载）
         id: cache
+        if: steps.left.outputs.n != '0'
         uses: actions/cache@v6
         with:
           path: ~/llama
           key: llama-b13710-hymt3-18b-q4km
       - name: 第一次才下载
-        if: steps.cache.outputs.cache-hit != 'true'
+        if: steps.left.outputs.n != '0' && steps.cache.outputs.cache-hit != 'true'
         run: |
           rm -rf /tmp/l ~/llama && mkdir -p /tmp/l && cd /tmp/l      # 全部好了才搬过去，下载到一半的不会被存起来
           curl -fsSL --retry 3 --connect-timeout 20 --speed-time 30 --speed-limit 10240 --max-time 180 -o l.tgz https://github.com/ggml-org/llama.cpp/releases/download/b13710/llama-b13710-bin-ubuntu-x64.tar.gz
@@ -43,12 +57,14 @@ jobs:
           bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942  model.gguf" | sed 's/^ *//' | sha256sum -c -
           tar xzf l.tgz --strip-components=1 && rm l.tgz && mv /tmp/l ~/llama
       - name: 翻
+        if: steps.left.outputs.n != '0'
         env:
           TRANSLATE_SECONDS: "720"
         run: |
           S=$(find ~/llama -name llama-server -type f | head -1)
           LD_LIBRARY_PATH="$(dirname "$S")" nohup "$S" -m ~/llama/model.gguf -c 6144 -np 4 --jinja --host 127.0.0.1 --port 8080 > /tmp/llama.log 2>&1 &
-          for i in $(seq 60); do curl -fs http://127.0.0.1:8080/health > /dev/null && break; sleep 2; done
+          OK=0; for i in $(seq 60); do curl -fs http://127.0.0.1:8080/health > /dev/null && OK=1 && break; sleep 2; done
+          [ $OK = 1 ] || { tail -5 /tmp/llama.log; exit 1; }
           python3 scraper/translate.py 分 ${{ matrix.n }} 4 /tmp/out-${{ matrix.n }}.json || { tail -5 /tmp/llama.log; exit 1; }
       - uses: actions/upload-artifact@v5
         with:
@@ -61,7 +77,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
-      group: update            # 跟更新排队，不会同时发布
+      group: pages             # 跟更新的发布排队，不会同时发布
       cancel-in-progress: false
     environment:
       name: github-pages
@@ -77,27 +93,42 @@ jobs:
           path: data/live
           key: live2-none
           restore-keys: live2-
+      - uses: actions/cache/restore@v6
+        with:
+          path: data/tr
+          key: tr1-none
+          restore-keys: tr1-
       - uses: actions/download-artifact@v6
         with:
           pattern: tr-*
           path: /tmp/tr
-      - name: 并进来、做网页
+      - name: 并进来
+        id: merge
         run: |
+          mkdir -p /tmp/tr
+          for f in github gossip hot used jobs; do [ -f data/live/$f.json ] || { echo "上一轮的 $f 不见了，不发布缺一半的网页"; exit 1; }; done
           python3 scraper/translate.py 合 /tmp/tr
-          python3 scraper/build.py
-          cp -R site /tmp/site
+      - name: 做网页
+        if: steps.merge.outputs.added != '0'
+        run: python3 scraper/build.py
       - uses: actions/cache/save@v6
-        continue-on-error: true
+        if: steps.merge.outputs.added != '0'
         with:
-          path: data/live
-          key: live2-${{ github.run_id }}-${{ github.run_attempt }}
+          path: data/tr
+          key: tr1-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/configure-pages@v6
+        if: steps.merge.outputs.added != '0'
       - uses: actions/upload-pages-artifact@v5
+        if: steps.merge.outputs.added != '0'
         with:
-          path: /tmp/site
+          path: site
       - id: deploy
+        if: steps.merge.outputs.added != '0'
         uses: actions/deploy-pages@v5
-      - name: 存下翻好的；还剩很多就再来一轮
+      - name: 存下翻好的；还剩很多、这轮又真的有翻到，就再来一轮
+        if: steps.merge.outputs.added != '0'
+        env:
+          ROUND: ${{ inputs.round }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -106,6 +137,6 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -q -m "新翻译 $(TZ=Asia/Kuala_Lumpur date '+%m-%d %H:%M')"
             git reset -q --hard
-            git pull -q --rebase -X theirs && git push
+            git pull -q --rebase -X theirs && git push || true
           fi
-          if [ "$LEFT" -gt 400 ]; then gh workflow run translate.yml --ref main; fi
+          if [ "$LEFT" -gt 400 ] && [ "${ROUND:-1}" -lt 12 ]; then gh workflow run translate.yml --ref main -f round=$((${ROUND:-1} + 1)); fi

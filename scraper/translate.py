@@ -3,7 +3,7 @@
 python3 scraper/translate.py 数               还有几条要翻
 python3 scraper/translate.py 分 0 4 出.json   分成 4 份，翻第 0 份（四台机器同时跑）
 python3 scraper/translate.py 合 文件夹        把各台翻好的并进来
-翻过的记下来不重复翻：简介在 data/zh.json，标题在 data/live/titles.json。"""
+翻过的记下来不重复翻：简介在 data/zh.json，标题在 data/tr/titles.json。"""
 import concurrent.futures as F, glob, json, os, re, sys, time, urllib.request
 from common import load, save
 
@@ -53,7 +53,7 @@ def 排队():
     """要翻的全部，急的在前面。回 [(种类, 记在哪个名下, 原文, 是不是大马的)]。"""
     热, 瓜, 榜 = load("live/hot.json", {}), load("live/gossip.json", {}).get("lists", {}), load("live/github.json", {}).get("lists", {})
     影 = load("live/cinema.json", {}).get("my", {})
-    Z, T = load("zh.json", {}), load("live/titles.json", {})
+    Z, T = load("zh.json", {}), load("tr/titles.json", {})
     出, 见 = [], set()
 
     def 标(L, 马=False, n=None, i=0):
@@ -110,11 +110,13 @@ def 分(i, n, 文件):
                 出[a[0]][a[1]] = z                        # 翻不好的也记一笔空的，下一轮不再浪费时间
     with open(文件, "w", encoding="utf-8") as f:
         json.dump(出, f, ensure_ascii=False)
+    if 活 and 错 and not 出["标题"] and not 出["项目"]:
+        sys.exit("一条都没翻到")
     print("第 %d 台：排到 %d 条，翻了标题 %d、项目 %d，用了 %d 秒" % (i, len(活), len(出["标题"]), len(出["项目"]), time.time() - 起))
 
 
 def 合(夹):
-    Z, T, 数 = load("zh.json", {}), load("live/titles.json", {}), 0
+    Z, T, 数 = load("zh.json", {}), load("tr/titles.json", {}), 0
     原 = {x["n"]: x["d"] for L in load("live/github.json", {}).get("lists", {}).values() for x in L}
     for p in sorted(glob.glob(os.path.join(夹, "**", "*.json"), recursive=True)):
         with open(p, encoding="utf-8") as f:
@@ -127,7 +129,10 @@ def 合(夹):
         T = dict(list(T.items())[-11000:])
     if len(Z) > 20000 and len(原) > 3000:                  # 很久没上榜的清掉，免得越积越大
         Z = {k: v for k, v in Z.items() if k in 原}
-    save("zh.json", Z); save("live/titles.json", T)
+    save("zh.json", Z); save("tr/titles.json", T)
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+            f.write("added=%d\n" % 数)
     print("并进来", 数, "条；一共有标题", len(T), "项目", len(Z), "；还剩", len(排队()), "条")
 
 
