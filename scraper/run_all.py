@@ -4,23 +4,23 @@ python3 scraper/run_all.py github   只更新 GitHub 榜、吃瓜、热榜、二
 python3 scraper/run_all.py 书       只抓一样（名字看下面那张表）"""
 import datetime
 import concurrent.futures as F, os, sys, time, traceback
-import books, build, cinema, games, gear, github_rank, gossip, hot, jobs, mc, media, models_rank, parts, parts_region, pc_price, pcshop, phone_price, steamsale, tvplat, used
+import books, build, cinema, games, gear, github_rank, gossip, hot, jobs, mc, media, models_rank, parts, parts_region, pc_price, pcshop, phone_price, social, steamsale, tvplat, used
 from common import DATA, load, now, save
 
-补 = {"戏院": "cinema.json", "各平台的剧": "tvplat.json", "地区配件": "parts_region.json", "Steam 折扣": "steam.json", "电脑平台": "pcshop.json", "我的世界": "mc.json"}
+补 = {"戏院": "cinema.json", "各平台的剧": "tvplat.json", "地区配件": "parts_region.json", "Steam 折扣": "steam.json", "电脑平台": "pcshop.json", "我的世界": "mc.json", "小红书和 Lemon8": "social.json"}
 
-全部 = (("GitHub", github_rank.run), ("吃瓜", gossip.run), ("热榜", hot.run), ("二手", used.run), ("戏院", cinema.run), ("找工作", jobs.run), ("电脑价格", pc_price.run), ("配件", parts.run), ("地区配件", parts_region.run), ("手机价格", phone_price.run), ("外设", gear.run), ("影视", media.run), ("各平台的剧", tvplat.run), ("游戏", games.run), ("Steam 折扣", steamsale.run), ("电脑平台", pcshop.run), ("我的世界", mc.run), ("书", books.run), ("本地模型", models_rank.run))
+全部 = (("GitHub", github_rank.run), ("吃瓜", gossip.run), ("热榜", hot.run), ("二手", used.run), ("戏院", cinema.run), ("找工作", jobs.run), ("电脑价格", pc_price.run), ("配件", parts.run), ("地区配件", parts_region.run), ("手机价格", phone_price.run), ("外设", gear.run), ("影视", media.run), ("各平台的剧", tvplat.run), ("游戏", games.run), ("Steam 折扣", steamsale.run), ("电脑平台", pcshop.run), ("我的世界", mc.run), ("小红书和 Lemon8", social.run), ("书", books.run), ("本地模型", models_rank.run))
 
 
 # 同一群里的一个接一个（同一家网站不能同时读），群和群之间一起跑
-群 = (("GitHub",), ("吃瓜", "热榜"), ("二手", "找工作"), ("戏院",), ("电脑价格", "配件", "手机价格", "外设", "书"), ("影视", "游戏", "Steam 折扣", "电脑平台", "本地模型"), ("我的世界",), ("各平台的剧",), ("地区配件",))
+群 = (("GitHub",), ("吃瓜", "热榜"), ("二手", "找工作"), ("戏院",), ("电脑价格", "配件", "手机价格", "外设", "书"), ("影视", "游戏", "Steam 折扣", "电脑平台", "本地模型"), ("我的世界",), ("小红书和 Lemon8",), ("各平台的剧",), ("地区配件",))
 
 
 最多秒 = int(os.environ.get("GRAB_SECONDS", "1560"))
 
 
 def 主(只抓=""):
-    做的 = 全部[:2] + (("热榜", lambda: hot.run(False)), 全部[3], ("Steam 折扣", steamsale.run)) if 只抓 == "github" else [a for a in 全部 if a[0] == 只抓] if 只抓 else 全部
+    做的 = 全部[:2] + (("热榜", lambda: hot.run(False)), 全部[3], ("Steam 折扣", steamsale.run), ("小红书和 Lemon8", social.run)) if 只抓 == "github" else [a for a in 全部 if a[0] == 只抓] if 只抓 else 全部
     if 只抓 == "github":                      # 每小时那次顺便看：离上次全部抓超过 11 个半小时，就改成全部抓
         t = load("last_full.json", {}).get("t", "") or load("phone.json", {}).get("updated", "")
         if t < (now() - datetime.timedelta(hours=11, minutes=30)).strftime("%Y-%m-%d %H:%M"):

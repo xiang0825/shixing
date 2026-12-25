@@ -431,7 +431,7 @@ var 看着 = [];
   function 片卡(C, k, 数) { var f = C.films[k]; return { n: f.zh || f.n, im: f.im, sub: (位.la ? "附近 " : "") + 数 + " 家" + (f.lang ? " · " + f.lang : ""), 角: f.d && (Date.now() - new Date(f.d)) < 6048e5 ? "新片" : "", 开: function () { 开片(C, k, 院牌); } }; }
   function 影小卡(x) { return { n: x[1], im: x[2], sub: x[3], 开: function () { 读(["d-cine-MY.js"], function () { var C = D.cine_MY || {}; if (C.films && C.films[x[0]]) 开片(C, x[0]); else location.hash = "#/see/cinema"; }); } }; }
   function 画戏院() {
-    if ((D.cinecc || []).indexOf(位.c) < 0 && 位.c !== "MY") return [位条(), el("p", { class: "card note" }, "这个地区的戏院还没有收进来，可以直接用 Google 找。"), 站排([["Google 地图找戏院", "https://www.google.com/maps/search/" + encodeURIComponent("cinema near " + (位.n || 英国名(位.c)))], ["Google 查场次", "https://www.google.com/search?q=" + encodeURIComponent("movies near " + (位.n || 英国名(位.c)))]], "带着你的地区直接找")];
+    if ((D.cinecc || []).indexOf(位.c) < 0) return [位条(), el("p", { class: "card note" }, "这个地区的戏院还没有收进来，可以直接用 Google 找。"), 站排([["Google 地图找戏院", "https://www.google.com/maps/search/" + encodeURIComponent("cinema near " + (位.n || 英国名(位.c)))], ["Google 查场次", "https://www.google.com/search?q=" + encodeURIComponent("movies near " + (位.n || 英国名(位.c)))]], "带着你的地区直接找")];
     if (!要(["d-cine-" + 位.c + ".js"])) return [位条()].concat(等()); var C = 院料(), 有场 = !!C.show, 页 = 有场 ? 院页 : "near";
     var 圈 = C.cinemas.map(function (c) { return [c, 距离(c)]; }).sort(function (a, b) { return a[1] - b[1] || (院名(a[0]) < 院名(b[0]) ? -1 : 1); }), 近 = 位.la ? 圈.filter(function (a) { return a[1] <= 60; }) : 圈;
     var 头 = [位条("换城市"), 有场 ? 段(院签, 页, function (v) { 院页 = v; 画(); }) : null];
@@ -674,34 +674,51 @@ var 看着 = [];
   function 台身(L) { return el("div", { class: "plat-body" }, L); }
   /* 每个 App：[代号, 名字, 站内搜索的网址, 资料在哪：区＝跟着地区，全＝不分地区，空＝只能带过去搜] */
   var 台们 = [["xhs", "小红书", "https://www.xiaohongshu.com/search_result?keyword=", ""], ["douyin", "抖音", "https://www.douyin.com/search/", "全"], ["tt", "TikTok", "https://www.tiktok.com/search?q=", "区"], ["fb", "Facebook", "https://www.facebook.com/search/posts?q=", "区"], ["ig", "Instagram", "https://www.instagram.com/explore/search/keyword/?q=", "区"], ["th", "Threads", "https://www.threads.com/search?q=", "区"],
-    ["x", "X", "https://x.com/search?f=live&q=", "区"], ["yt", "YouTube", "https://www.youtube.com/results?search_query=", "区"], ["l8", "Lemon8", "https://www.lemon8-app.com/search?q=", "区"], ["weibo", "微博", "https://s.weibo.com/weibo?q=", "全"], ["bili", "B 站", "https://search.bilibili.com/all?keyword=", "全"], ["zhihu", "知乎", "https://www.zhihu.com/search?type=content&q=", "全"],
+    ["x", "X", "https://x.com/search?f=live&q=", "区"], ["yt", "YouTube", "https://www.youtube.com/results?search_query=", "区"], ["l8", "Lemon8", "https://www.lemon8-app.com/discover/", "区"], ["weibo", "微博", "https://s.weibo.com/weibo?q=", "全"], ["bili", "B 站", "https://search.bilibili.com/all?keyword=", "全"], ["zhihu", "知乎", "https://www.zhihu.com/search?type=content&q=", "全"],
     ["tieba", "贴吧", "https://tieba.baidu.com/f/search/res?qw=", "全"], ["ptt", "PTT", "https://www.google.com/search?q=site%3Aptt.cc+", "全"], ["bsky", "Bluesky", "https://bsky.app/search?q=", "全"], ["masto", "Mastodon", "https://mastodon.social/search?q=", "全"], ["rd", "Reddit", "https://www.reddit.com/search/?q=", ""]], 台 = 存.get("app", "xhs");
   function 台的(k) { return 台们.filter(function (a) { return a[0] === k; })[0] || 台们[0]; }
+  /* 没有资料的 App 不给看空白页，改成带过去：各家首页。要登录＝那边的搜索不登录看不到，多给一个 Google 的 */
+  var 台家 = { xhs: "https://www.rednote.com/explore", douyin: "https://www.douyin.com/", tt: "https://www.tiktok.com/explore", fb: "https://www.facebook.com/", ig: "https://www.instagram.com/explore/", th: "https://www.threads.com/", x: "https://x.com/explore", yt: "https://www.youtube.com/", l8: "https://www.lemon8-app.com/", weibo: "https://m.weibo.cn/", bili: "https://www.bilibili.com/", zhihu: "https://www.zhihu.com/explore", tieba: "https://tieba.baidu.com/", ptt: "https://www.ptt.cc/bbs/index.html", bsky: "https://bsky.app/", masto: "https://mastodon.social/explore", rd: "https://www.reddit.com/r/popular/" };
+  var 要登录 = { fb: "facebook.com", ig: "instagram.com", x: "x.com", zhihu: "zhihu.com", bsky: "bsky.app", masto: "mastodon.social", tieba: "tieba.baidu.com", rd: "reddit.com" };
+  function 台数(k) { var n = D.appn || {}; return (n["全"] || {})[k] || (n[热国()] || {})[k] || 0; }
+  var 是手机 = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+  /* 小红书的搜索网址在手机浏览器会显示「页面不见了」。安卓直接开 App（没装就转去 Google），iPhone 先问一下，电脑才开它的网页 */
+  function 红搜(词) {
+    var e = encodeURIComponent, 谷 = "https://www.google.com/search?q=" + e("site:rednote.com OR site:xiaohongshu.com " + 词), 路 = "search/result?keyword=" + e(词);
+    if (/Android/i.test(navigator.userAgent)) { location.href = "intent://" + 路 + "#Intent;scheme=xhsdiscover;package=com.xingin.xhs;S.browser_fallback_url=" + e(谷) + ";end"; return; }
+    if (!是手机) { window.open("https://www.xiaohongshu.com/search_result?keyword=" + e(词), "_blank", "noopener"); return; }
+    弹({ n: "到小红书找「" + 词 + "」", 无图: 1, 副: 1, 类: "小红书", 体: el("div", { class: "mcget" }, el("a", { class: "btn main", href: "xhsdiscover://" + 路 }, "用小红书 App 打开"), el("a", { class: "btn", href: 谷, target: "_blank", rel: "noopener" }, "没有 App，用 Google 找")) });
+  }
+  document.addEventListener("click", function (e) {      // 网站里每一个去小红书搜的链接，手机上都走上面那条路
+    var a = 是手机 && e.target.closest && e.target.closest('a[href^="https://www.xiaohongshu.com/search_result"]'); if (!a) return; e.preventDefault(); if (窗 && 窗.open) 窗.close(); 红搜(decodeURIComponent(a.href.split("keyword=")[1] || "").replace(/\+/g, " "));
+  }, true);
   function 去台(k) {      // 打几个字，直接到那个 App 里看
     var p = 台的(k), 框 = el("input", { type: "search", placeholder: "到" + (/^[A-Z]/.test(p[1]) ? " " + p[1] + " " : p[1]) + "里找…", "aria-label": "到 " + p[1] + " 里找", enterkeyhint: "search" });
-    return el("form", { class: "tools go1", onsubmit: function (e) { e.preventDefault(); if (框.value.trim()) window.open(p[2] + encodeURIComponent(框.value.trim()), "_blank", "noopener"); } }, 框, el("button", { class: "pill big", type: "submit" }, "去看"));
+    var 去 = function () { var v = 框.value.trim(); if (!v) { 框.focus(); return; } if (k === "xhs") 红搜(v); else window.open(p[2] + encodeURIComponent(v), "_blank", "noopener"); };
+    return el("div", {}, el("form", { class: "tools go1", onsubmit: function (e) { e.preventDefault(); 去(); } }, 框, el("button", { class: "pill big", type: "submit" }, "去看")),
+      要登录[k] ? el("p", { class: "lead" }, p[1] + "要登录了才能搜。没登录的话，", el("button", { class: "in inb", type: "button", onclick: function () { var v = 框.value.trim(); if (!v) { 框.focus(); return; } window.open("https://www.google.com/search?q=" + encodeURIComponent("site:" + 要登录[k] + " " + v), "_blank", "noopener"); } }, "用 Google 找")) : null);
   }
   function 词钮(们, 址) { return el("div", { class: "chips" }, 们.map(function (w) { return el("a", { class: "pill", href: 址 + encodeURIComponent(w), target: "_blank", rel: "noopener" }, w); })); }
+  var 红频 = "推荐", 柠频 = "热门";
+  function 贴卡(x) { return { n: x[5] && typeof x[5] === "string" ? x[5] : x[0], im: x[4], 角: x[5] === 1 ? "视频" : "", sub: [x[3], x[2] ? 万(x[2]) + " 赞" : ""].filter(Boolean).join("，"), 开: function () { window.open(外(x[1]), "_blank", "noopener"); } }; }
   function 画台() {
-    var p = 台的(台), 取名 = function (ks) { return ks.split(" ").map(function (k) { return [k, 台的(k)[1]]; }); }, 格 = 台格([["短视频", 取名("douyin tt yt bili")], ["社交", 取名("xhs fb ig th x weibo l8 bsky masto")], ["论坛", 取名("zhihu tieba ptt rd")]], p[0], function (k) { 台 = k; 存.set("app", 台); 画(true); });
+    var 有 = function (k) { return 台数(k) > 0; }; if (!有(台)) 台 = ["xhs", "tt", "yt", "fb", "ig", "x", "bili"].filter(有)[0] || "yt";
+    var p = 台的(台), 取名 = function (ks) { return ks.split(" ").map(function (k) { return 有(k) ? [k, 台的(k)[1], 台数(k)] : null; }).filter(Boolean); }, 没的 = 台们.filter(function (a) { return !有(a[0]); });
+    var 格 = 台格([["短视频", 取名("tt yt douyin bili")], ["社交", 取名("xhs fb ig th x l8 weibo bsky masto")], ["论坛", 取名("ptt zhihu tieba rd")], ["这里看不到，带你过去", 没的.map(function (a) { return ["", a[1], 0, 台家[a[0]]]; })]], p[0], function (k) { 台 = k; 存.set("app", 台); 画(true); });
     var 头 = [格, 去台(p[0])];
     if (p[0] === "xhs") {
-      要(["d-gossip.js"], true);
-      var G = (D.gossip || {}).lists || {}, 城 = 位.z || 位.n || 国字(位.c), 热 = (G.douyin || []).slice(0, 25).concat((G.weibo || []).slice(0, 25)), 见 = {};
-      热 = 热.filter(function (x) { var k = x[0].slice(0, 8); if (见[k]) return false; 见[k] = 1; return true; });
-      return 头.concat([位条("换城市"), el("h2", {}, 城 + "，大家在找"), 词钮(["美食", "好去处", "咖啡", "探店", "拍照", "周末", "亲子", "酒店", "租房", "兼职", "二手", "夜市", "按摩", "剪头发", "美甲", "看医生"].map(function (w) { return 城 + " " + w; }), p[2]),
-        el("h2", {}, "常看的"), 词钮(["穿搭", "护肤", "妆容", "发型", "减肥", "食谱", "家居", "旅行攻略", "数码", "手机壳", "追剧", "猫", "健身", "育儿", "手工", "壁纸"], p[2]),
-        热.length ? el("h2", {}, "今天的热话题，到小红书看") : null, 热.length ? 列(热, function (x, i) { return el("a", { class: "row", href: p[2] + encodeURIComponent(x[0]), target: "_blank", rel: "noopener" }, el("span", { class: "rank" + (i < 3 ? " t" : "") }, i + 1), el("span", { class: "mid" }, el("span", { class: "news" }, x[0]))); }, 25) : null,
-        注("小红书不准别的网站读它的内容，所以这里没办法直接列出笔记，只能帮你选好字、按一下带你过去。热话题来自抖音和微博。手机有装 App 会直接打开，没装的话网页版要先登录。")]);
+      if (!要(["d-xhs.js"])) return 头.concat(等()); var C = (D.xhs || {}).ch || {}, 名 = Object.keys(C), 城 = 位.z || 位.n || 国字(位.c), 字 = function (们) { return el("div", { class: "chips" }, 们.map(function (w) { return el("button", { class: "pill", type: "button", onclick: function () { 红搜(w); } }, w); })); }; if (名.indexOf(红频) < 0) 红频 = 名[0];
+      return 头.concat([段(名.map(function (n) { return [n, n]; }), 红频, function (v) { 红频 = v; 画(true); }, "频道"), 墙((C[红频] || []).map(贴卡), 0, 1), el("h2", {}, 城 + "，大家在找"), 字(["美食", "好去处", "咖啡", "探店", "拍照", "周末", "亲子", "酒店", "租房", "兼职", "二手", "夜市", "剪头发", "美甲"].map(function (w) { return 城 + " " + w; })),
+        注("笔记来自小红书国际版公开的频道页，点了到它那边看，不用登录。每小时更新，上次 " + ((D.xhs || {}).t || "—") + "。按关键字找的话，它只让 App 和登录的人看，所以会打开 App。")]);
     }
-    if (p[0] === "rd") return 头.concat([词钮(["malaysia", "popular", "funny", "todayilearned", "AskReddit", "movies", "gaming", "Damnthatsinteresting"].map(function (w) { return w; }), p[2]), 注("Reddit 不准别的网站读它的内容，只能带你过去看。")]);
     if (p[3] === "全") {
       if (!要(["d-gossip.js"])) return 头.concat(等()); var g = D.gossip || {}, L = (g.lists || {})[p[0]] || [];
       return 头.concat([列(L, p[0] === "ptt" ? 闻行 : 热行, 30), 注("每小时更新，上次 " + ((g.times || {})[p[0]] || g.updated || "—") + "。点一下就到" + p[1] + "看。")]);
     }
     var s = 热料(); if (!s) return 头.concat([位条()], 等()); var M = s[p[0]] || [];
+    if (p[0] === "l8") { var K = Object.keys(M); if (K.indexOf(柠频) < 0) 柠频 = K[0]; return 头.concat([位条(), 段(K.map(function (n) { return [n, n]; }), 柠频, function (v) { 柠频 = v; 画(true); }, "分类"), 墙((M[柠频] || []).map(贴卡), 0, 1), 注("Lemon8 上你这个地区的贴文，点了就能看，不用登录。每小时更新。")]); }
     return 头.concat([位条(), p[0] === "x" ? X词(M, 60) : p[0] === "yt" ? 墙(M.map(视卡), 1) : 列(M, 闻行, 30),
-      注(p[0] === "x" || p[0] === "yt" ? "点一下就到那边看。每小时更新。" : "这些是 Google 收录到的公开贴文，点一下到 " + p[1] + " 里看，有些要先登录。私人账号和朋友圈的不会出现在这里。每小时更新。")]);
+      注(p[0] === "x" || p[0] === "yt" ? "点一下就到那边看。每小时更新。" : "这些是 Google 收录到的公开贴文，点一下到 " + p[1] + " 里看，有些要先登录，有些可能被作者删了。私人账号和朋友圈的不会出现在这里。每小时更新。")]);
   }
   function X词(L, n) { if (!L.length) return el("p", { class: "empty" }, "这个地区没有 X 的热门资料。"); return el("div", { class: "chips" }, L.slice(0, n).map(function (x) { return el("a", { class: "pill", href: 外(x[1]), target: "_blank", rel: "noopener" }, x[0], x[2] ? el("small", {}, 万(x[2])) : null); })); }
   var 瓜签 = [["hot", "热榜"], ["app", "选平台"], ["star", "明星"], ["news", "新闻"], ["case", "社会案件"], ["odd", "奇闻"], ["world", "国际"]], 星源 = "star_my";

@@ -64,6 +64,7 @@ def 排队():
     """要翻的全部，急的在前面。回 [(种类, 记在哪个名下, 原文, 是不是大马的)]。"""
     热, 瓜, 榜 = load("live/hot.json", {}), load("live/gossip.json", {}).get("lists", {}), load("live/github.json", {}).get("lists", {})
     影 = load("live/cinema.json", {}).get("my", {})
+    柠 = load("live/social.json", {}).get("l8", {})
     游 = 游戏简介()
     Z, T = load("zh.json", {}), load("tr/titles.json", {})
     出, 见 = [], set()
@@ -100,6 +101,9 @@ def 排队():
                 标(瓜.get(k), False, None, i)
             项(["daily", "weekly", "monthly", "new_month"]); 游项(0, 900)
     标(我.get("yt"), True)
+    for cc in ["MY", "SG"] + [c for c in 柠 if c not in ("MY", "SG")]:
+        for L in (柠.get(cc) or {}).values():
+            标(L, cc == "MY")
     for n in (12, None):
         for cc in 热:
             if cc != "MY":

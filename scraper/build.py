@@ -52,7 +52,8 @@ def 热榜们():
     """每个地区一份，手机只读自己那一份。标题翻好了就放第六格。"""
     热, 瓜, 译 = load("live/hot.json", {}), load("live/gossip.json", {}), load("tr/titles.json", {})
     职, 旧 = load("live/jobs.json", {"by": {}, "far": []}), load("live/used.json", {"by": {}}).get("by", {})
-    大 = {}
+    社 = load("live/social.json", {})
+    大, 台数 = {}, {}
 
     def 加译(L, i=0):
         出 = []
@@ -62,13 +63,17 @@ def 热榜们():
         return 出
     for cc, h in 热.items():
         份 = {k: 加译(v, 3 if k == "g" else 0) if k in ("g", "news", "vi", "tt", "fb", "ig", "th", "l8", "yt", "mv") else v for k, v in h.items() if k != "t"}
+        份["l8"] = {k: 加译(v) for k, v in (社.get("l8", {}).get(cc) or {}).items()}
         份["t"] = h.get("t", {})
+        台数[cc] = {k: len(份.get(k) or []) for k in ("tt", "fb", "ig", "th", "x", "yt")}; 台数[cc]["l8"] = sum(map(len, 份["l8"].values()))
         份["jb"], 份["us"] = 职["by"].get(cc, [])[:8], 旧.get(cc, [])[:8]
         大["d-hot-%s.js" % cc] = 写("d-hot-%s.js" % cc, "hot_" + cc, 份)
     if 瓜:
         瓜 = dict(瓜, lists={k: 加译(v, 3 if k in ("phunt", "hfs") else 0) for k, v in 瓜["lists"].items()})
     大["d-gossip.js"] = 写("d-gossip.js", "gossip", 瓜)
-    return 大
+    大["d-xhs.js"] = 写("d-xhs.js", "xhs", {"t": 社.get("xhs_t", ""), "ch": 社.get("xhs", {})})
+    台数["全"] = {k: len(v) for k, v in (瓜.get("lists") or {}).items() if k in ("douyin", "weibo", "bili", "zhihu", "tieba", "ptt", "bsky", "masto")}; 台数["全"]["xhs"] = sum(map(len, 社.get("xhs", {}).values()))
+    return 大, 台数
 
 
 def 戏院们():
@@ -155,6 +160,7 @@ def run():
          "nf": [], "steam": S.get("hot", [])[:12], "apps": {str(a): A[str(a)] for a in S.get("hot", [])[:12] if str(a) in A}, "epic": 游.get("epic", []), "drop": 降(pc["list"] + 手, 8)}
     职大, 职况 = 职缺()
     玩大, 玩时 = 电玩()
+    热大, 台数 = 热榜们()                                    # 每个 App 有几条：没有的就不给点进去看空白页
     二 = load("live/used.json", {"by": {}, "times": {}})
     my, 几 = load("live/cinema.json", {}).get("my") or {}, {}
     for S in (my.get("show") or {}).values():
@@ -164,11 +170,11 @@ def run():
     游["awards"] = load("game_awards.json", {})
     时 = {"GitHub 榜": 主["updated"], "吃瓜和热榜": load("live/gossip.json", {}).get("updated", ""), "找工作": 职况.get("updated", ""), **{k + "（二手）": v for k, v in 二["times"].items()}, **pc["shops"], **{k + "（配件）": v for k, v in 件.get("shops", {}).items()}, **{k + "（手机）": v for k, v in ph.get("shops", {}).items()}, **{k + "（外设）": v for k, v in 外.get("shops", {}).items()},
          **tv.get("times", {}), **游.get("times", {}), **玩时, **书.get("times", {}), "本地模型": m.get("updated", "")}
-    大 = {"data.js": 写("data.js", None, {"built": now().strftime("%Y-%m-%d %H:%M"), "gh": 小, "ai": {"updated": m.get("updated", ""), "list": m.get("list", []), "picks": load("model_picks.json", [])}, "home": 首, "times": 时, "jobs": 职况, "cinecc": [c for c, L in (load("live/cinema.json", {}).get("osm") or {}).items() if L], "partcc": [c for c, v in load("live/parts_region.json", {}).items() if c != "MY" and len(v["list"]) > 150]}),
+    大 = {"data.js": 写("data.js", None, {"built": now().strftime("%Y-%m-%d %H:%M"), "gh": 小, "ai": {"updated": m.get("updated", ""), "list": m.get("list", []), "picks": load("model_picks.json", [])}, "home": 首, "appn": 台数, "times": 时, "jobs": 职况, "cinecc": sorted({c for c, L in (load("live/cinema.json", {}).get("osm") or {}).items() if L} | ({"MY"} if load("live/cinema.json", {}).get("my") else set())), "partcc": [c for c, v in load("live/parts_region.json", {}).items() if c != "MY" and len(v["list"]) > 150]}),
          "d-gh.js": 写("d-gh.js", "ghm", 主), "d-ghc.js": 写("d-ghc.js", "ghc", 分), "d-used.js": 写("d-used.js", "used", 二),
          "d-pc.js": 写("d-pc.js", "pc", pc), "d-ph.js": 写("d-ph.js", "ph", {"updated": ph.get("updated", ""), "shops": ph.get("shops", {}), "list": 手, "best": ph.get("best", []), "brands": ph.get("brands", [])}),
          "d-tv.js": 写("d-tv.js", "tv", {k: tv.get(k, {}) for k in ("items", "lists", "times", "nf_week")}), "d-game.js": 写("d-game.js", "game", 游), "d-book.js": 写("d-book.js", "book", 书), "d-gear.js": 写("d-gear.js", "gear", 外)}
-    大.update(热榜们()); 大.update(职大); 大.update(玩大)
+    大.update(热大); 大.update(职大); 大.update(玩大)
     台 = {}
     for x in load("live/tvplat.json", {}).get("list", []):
         台.setdefault(x["p"], []).append({k: v for k, v in x.items() if k not in ("p", "w")})
