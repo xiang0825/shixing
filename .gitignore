@@ -6,6 +6,7 @@ data/live/
 data/tr/
 data/push/
 site/d-*.js
+site/car/
 site/parts.js
 site/parts-*.js
 site/version.json

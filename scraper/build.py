@@ -171,6 +171,117 @@ def 电玩():
     return 大, {**店.get("times", {}), "我的世界": m.get("updated", "")}
 
 
+缺写 = "来源没写"
+
+
+def _修规格(s, 年):
+    """来源没填的资料它也画叉。二〇一七年后的车不会没有安全气囊：整组都是叉的，写「来源没写」，不写「没有」。"""
+    出, 全空 = [], False
+    for 大, 行 in s or []:
+        if 年 >= 2017 and 大 == "Safety" and ["Airbags", "没有"] in 行:
+            全空 = not any(v == "有" for _, v in 行)
+            行 = [[k, 缺写 if v == "没有" and (全空 or k == "Airbags") else v] for k, v in 行]
+        elif 年 >= 2017 and 大 == "Convenience" and 全空 and not any(v == "有" for _, v in 行):
+            行 = [[k, 缺写 if v == "没有" else v] for k, v in 行]
+        行 = [[k, "没有" if v in ("No", "None") else v] for k, v in 行 if not v.startswith("View Full Report")]
+        if 行:
+            出.append([大, 行])
+    return 出
+
+
+def 车们():
+    """新车按牌子分份；历代的款式每一款一份，点到才读；二手车一份；登记和油价一份。"""
+    import cars, ucars
+    总, 统 = load("cars/index.json", {}), load("car_stat.json", {})
+    手, 名册 = load("live/ucars.json", {}), load("car_names.json", {}).get("brands", {})
+    售 = {}
+    for i, x in enumerate(sorted(统.get("list", []), key=lambda x: -x[5][-1]), 1):
+        if x[2] and x[3]:
+            前 = 售.get((x[2], x[3]))                              # 同一款有两种写法（Chery Jaecoo J7、Jaecoo J7）就加起来
+            月 = [a + b for a, b in zip(前[3], x[5])] if 前 else x[5]
+            售[(x[2], x[3])] = [月[-1], sum(月[-12:]), 前[2] if 前 else i, 月, 前[4] if 前 else x[6]]
+    二手数 = {}
+    for x in 手.get("list", []):
+        if x.get("k"):
+            二手数[(x["b"], x["k"])] = 二手数.get((x["b"], x["k"]), 0) + 1
+    大, 牌们, 款们 = {}, [], []
+    文夹 = os.path.join(ROOT, "site", "car")
+    os.makedirs(文夹, exist_ok=True)
+    去头 = lambda n, *头: re.sub(r"^\W+", "", re.sub(r"^(?:%s)\s+" % "|".join(re.escape(h) for h in 头 if h), "", n, flags=re.I)) or n
+    for b in sorted(总.get("brands", {})):
+        d = load("cars/%s.json" % b, {})
+        if not d.get("models"):
+            continue
+        名 = (名册.get(b) or {}).get("n") or d["n"]
+        份 = {}
+        for m, x in d["models"].items():
+            式 = [v for v in x.get("v") or [] if v.get("n")]
+            for v in 式:
+                v["n"] = re.sub(r"\s*\(20\d\d\)$", "", v["n"])
+                v["y"] = v.get("y") or int((re.findall(r"20\d\d", v["v"]) or [0])[-1])
+            款名 = 去头(x["n"], 名, d["n"], b.replace("-", " "))
+            k = ucars.基(m)
+            销 = 售.get((b, k)) or [0, 0, 0, [], []]
+            末 = max([v["y"] for v in 式] or [0])
+            卖 = 末 >= now().year - 1 or (末 >= now().year - 4 and 销[0] >= 20)           # 跟 car.js 的 在卖 一样
+            晚 = {}
+            for v in 式:
+                晚[v["n"]] = max(晚.get(v["n"], 0), v["y"])
+            for v in 式:
+                v["现"] = 1 if 卖 and v["y"] >= 末 - 1 and 晚[v["n"]] == v["y"] else 0
+            式.sort(key=lambda v: (-v["现"], 0 if v["现"] else -v["y"], v["p"] or 9e9))
+            主 = [v for v in 式 if v["现"]] or [v for v in 式 if v["y"] == 末]
+            主号, 现 = {id(v) for v in 主}, [v["p"] for v in 主 if v["p"]] or [x["p"]]
+            规 = [_修规格(v.get("s"), v["y"]) for v in 式]
+            找 = lambda s, 大, 小: next((v for a, 行 in s for k, v in 行 if a == 大 and k == 小), "")
+            能 = ""
+            for v, s in zip(式, 规):
+                if id(v) in 主号:
+                    f = 找(s, "Powertrain", "Fuel").lower() or ("electric" if 找(s, "Powertrain", "Motor Horsepower") else "")
+                    c = "插" if "plug" in f else "混" if "hybrid" in f else "柴" if "diesel" in f else "电" if "electric" in f else "油" if f else ""
+                    能 += c if c not in 能 else ""
+            座 = max([int(a) for v, s in zip(式, 规) if id(v) in 主号 for a in re.findall(r"^\d+", 找(s, "Dimensions", "Seats"))] or [0])
+            色 = []
+            for v in 式:
+                for c in v.get("c") or []:
+                    if id(v) in 主号 and c not in 色:
+                        色.append(c)
+            旧 = load("cars_old/%s/%s.json" % (b, m), {"v": [], "t": []})
+            老, 老规 = [], []
+            有 = {v["v"] for v in 式}
+            for v, r in zip(旧["v"], cars.拆表(旧["t"], len(旧["v"]))):
+                if v[1] and v[0] not in 有 and r:
+                    年 = int((re.findall(r"(?:19|20)\d\d$", v[0]) or re.findall(r"(?:19|20)\d\d", v[1]) or [0])[-1])
+                    老.append([v[0], re.sub(r"\s+\(?20\d\d\)?$", "", 去头(去头(v[1], 名, d["n"], b.replace("-", " ")), 款名)), v[2], 年, v[3]]); 老规.append(_修规格(r, 年))
+            if 老:
+                f = "car/%s~%s.js" % (b, m)
+                大[f] = 写(f, "caro_%s" % re.sub(r"\W", "_", b + "~" + m), {"v": 老, "t": cars.合表(老规)})
+            份[m] = {"n": 款名, "im": x.get("im2") or x.get("im") or "", "r": x.get("r") or [], "at": x.get("at", ""), "ty": x.get("t", ""), "k": k, "v": [[v["v"], 去头(去头(v["n"], 名, d["n"], b.replace("-", " ")), 款名), v["p"], v["y"], v["现"]] for v in 式], "t": cars.合表(规), "c": 色[:24], "s": 销, "u": 二手数.get((b, k), 0),
+                     "o": sorted({v[3] for v in 老 if v[3]}, reverse=True)}
+            款们.append([b, m, 款名, min(现), max(现), x.get("t", ""), 能, x.get("im", ""), 末, len(主), 销[0], 销[1], 二手数.get((b, k), 0), 座])
+        大["d-car-%s.js" % b] = 写("d-car-%s.js" % b, "car_" + b.replace("-", "_"), 份)
+        牌们.append([b, 名, len(份), sum(r[11] for r in {(q[0], ucars.基(q[1])): q for q in 款们 if q[0] == b}.values())])
+    大["d-car.js"] = 写("d-car.js", "car", {"at": 总.get("updated", ""), "b": 牌们, "m": 款们, "mon": 统.get("months", [])})
+    # 二手车：一辆一行，牌子车款另外放一张表
+    牌号, 款号, 牌表, 款表, 行 = {}, {}, [], [], []
+    for x in 手.get("list", []):
+        if not x.get("p") and x["s"] != "l":
+            continue
+        b, k = x["b"], x.get("k", "")
+        if b not in 牌号:
+            牌号[b] = len(牌表); 牌表.append([b, (名册.get(b) or {}).get("n") or b])
+        if (b, k) not in 款号:
+            款号[(b, k)] = len(款表); 款表.append([牌号[b], k, x.get("m", "")])
+        r = [x["n"], 款号[(b, k)], x.get("y", 0), x.get("km", 0), x.get("p", 0), x.get("l", ""), x["s"], x["u"][1:], x.get("im", "")[1:], x.get("t", 0), x.get("own", 0), x.get("o", 0), x.get("tr", ""), x.get("cc", 0), x.get("f", ""), x.get("co", ""), x.get("r", 0)]
+        while r and not r[-1]:
+            r.pop()
+        行.append(r)
+    大["d-ucar.js"] = 写("d-ucar.js", "ucar", {"times": 手.get("times", {}), "b": 牌表, "k": 款表, "L": 行, "kc": (手.get("carro") or {}).get("by", {}), "ka": (手.get("carro") or {}).get("all", 0)})
+    油 = load("fuel.json", {})
+    大["d-carstat.js"] = 写("d-carstat.js", "carstat", dict(统, oil=油.get("list", [])[:53], oilat=油.get("updated", "")))
+    return 大, {"新车": 总.get("updated", ""), **{k + "（二手车）": v for k, v in 手.get("times", {}).items()}, "汽车登记（政府）": (统.get("months") or [""])[-1], "油价": 油.get("updated", "")}
+
+
 def 看的():
     """漫画小说每天更新的。日文、英文书名有翻好的就附上。"""
     r, 译 = load("live/reads.json", {}), load("tr/titles.json", {})
@@ -206,6 +317,7 @@ def run():
     职大, 职况 = 职缺()
     玩大, 玩时 = 电玩()
     读大, 读时 = 看的()
+    车大, 车时 = 车们()
     热大, 台数 = 热榜们()                                    # 每个 App 有几条：没有的就不给点进去看空白页
     二 = load("live/used.json", {"by": {}, "times": {}})
     my, 几 = load("live/cinema.json", {}).get("my") or {}, {}
@@ -217,12 +329,12 @@ def run():
     首["cine"] = [[k, my["films"][k].get("zh") or my["films"][k]["n"], my["films"][k].get("im", ""), "%d 家戏院在放" % n] for k, n in sorted(几.items(), key=lambda a: -a[1])[:16]]
     游["awards"] = load("game_awards.json", {})
     时 = {"GitHub 榜": 主["updated"], "吃瓜和热榜": load("live/gossip.json", {}).get("updated", ""), "找工作": 职况.get("updated", ""), **{k + "（二手）": v for k, v in 二["times"].items()}, **pc["shops"], **{k + "（配件）": v for k, v in 件.get("shops", {}).items()}, **{k + "（手机）": v for k, v in ph.get("shops", {}).items()}, **{k + "（外设）": v for k, v in 外.get("shops", {}).items()},
-         **tv.get("times", {}), **游.get("times", {}), **玩时, **读时, **书.get("times", {}), "本地模型": m.get("updated", "")}
+         **tv.get("times", {}), **游.get("times", {}), **玩时, **读时, **车时, **书.get("times", {}), "本地模型": m.get("updated", "")}
     大 = {"data.js": 写("data.js", None, {"built": now().strftime("%Y-%m-%d %H:%M"), "gh": 小, "ai": {"updated": m.get("updated", ""), "list": m.get("list", []), "picks": load("model_picks.json", [])}, "home": 首, "appn": 台数, "papern": {cc: sum(1 for x in L if (load("live/papers.json", {}).get("by", {}).get(cc) or {}).get(x[0])) for cc, L in load("papers.json", {}).items() if not cc.startswith("STAR")}, "times": 时, "jobs": 职况, "cinecc": sorted({c for c, L in (load("live/cinema.json", {}).get("osm") or {}).items() if L} | ({"MY"} if load("live/cinema.json", {}).get("my") else set())), "partcc": [c for c, v in load("live/parts_region.json", {}).items() if c != "MY" and len(v["list"]) > 150]}),
          "d-gh.js": 写("d-gh.js", "ghm", 主), "d-ghc.js": 写("d-ghc.js", "ghc", 分), "d-used.js": 写("d-used.js", "used", 二),
          "d-pc.js": 写("d-pc.js", "pc", pc), "d-ph.js": 写("d-ph.js", "ph", {"updated": ph.get("updated", ""), "shops": ph.get("shops", {}), "list": 手, "best": ph.get("best", []), "brands": ph.get("brands", [])}),
          "d-tv.js": 写("d-tv.js", "tv", {k: tv.get(k, {}) for k in ("items", "lists", "times", "nf_week")}), "d-game.js": 写("d-game.js", "game", 游), "d-book.js": 写("d-book.js", "book", 书), "d-gear.js": 写("d-gear.js", "gear", 外)}
-    大.update(热大); 大.update(职大); 大.update(玩大); 大.update(读大)
+    大.update(热大); 大.update(职大); 大.update(玩大); 大.update(读大); 大.update(车大)
     台 = {}
     for x in load("live/tvplat.json", {}).get("list", []):
         台.setdefault(x["p"], []).append({k: v for k, v in x.items() if k not in ("p", "w")})
@@ -256,7 +368,7 @@ def run():
                 大["parts-%s.js" % cc] = 写("parts-%s.js" % cc, "parts_" + cc, v)
         大["parts.js"] = 写("parts.js", "parts", {"updated": 件["updated"], "shops": 件["shops"], "cats": 件["cats"], "list": [{k: v for k, v in x.items() if v} for x in 件["list"]],
                                               "gpu": {k: list(v) for k, v in parts.显卡表.items()}, "cpu": {k: list(v[:2]) for k, v in parts.处理器表.items()}})
-    少 = {"data.js": 15, "d-gh.js": 100, "d-gossip.js": 60, "d-news-MY.js": 60, "d-news-WW.js": 40, "d-hot-MY.js": 60, "d-xhs.js": 30, "d-cine-MY.js": 25, "d-tv.js": 60, "d-tvp.js": 80, "d-game.js": 120, "d-steam.js": 40, "d-shop.js": 30, "d-xbox.js": 60, "d-mc.js": 40, "d-read.js": 40, "d-pc.js": 100, "d-ph.js": 40, "d-gear.js": 100, "parts.js": 120, "d-book.js": 80, "d-used.js": 5, "d-job-MY.js": 60}
+    少 = {"data.js": 15, "d-gh.js": 100, "d-gossip.js": 60, "d-news-MY.js": 60, "d-news-WW.js": 40, "d-hot-MY.js": 60, "d-xhs.js": 30, "d-cine-MY.js": 25, "d-tv.js": 60, "d-tvp.js": 80, "d-game.js": 120, "d-steam.js": 40, "d-shop.js": 30, "d-xbox.js": 60, "d-mc.js": 40, "d-read.js": 40, "d-pc.js": 100, "d-ph.js": 40, "d-gear.js": 100, "parts.js": 120, "d-book.js": 80, "d-used.js": 5, "d-job-MY.js": 60, "d-car.js": 12, "d-car-perodua.js": 30, "d-ucar.js": 150, "d-carstat.js": 25}
     空 = ["%s 只有 %s KB" % (k, 大.get(k, 0)) for k, n in 少.items() if (大.get(k) or 0) < n]
     if 空:                                          # 点进去会是空白的，宁可不发布，网站停在上一个好的
         raise RuntimeError("资料不齐，这次不发布：" + "；".join(空))
