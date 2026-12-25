@@ -5,6 +5,7 @@ import collections, html, re, sys, time, urllib.parse
 from papers import 订阅, 准读
 from common import *
 
+版 = 2                                                              # 读法改了就加一
 季 = lambda 开始月: now().year if now().month >= 开始月 else now().year - 1
 # (编号, 运动, 中文名, 网址里的名字, 新季几月开始, 是不是算积分榜)
 联赛 = [("epl", "足球", "英超", "epl", 7, 1), ("ucl", "足球", "欧冠", "champions-league", 7, 1), ("laliga", "足球", "西甲", "la-liga", 7, 1), ("seriea", "足球", "意甲", "serie-a", 7, 1), ("bund", "足球", "德甲", "bundesliga", 7, 1), ("ligue1", "足球", "法甲", "ligue-1", 7, 1), ("uel", "足球", "欧联", "europa-league", 7, 1), ("uecl", "足球", "欧协联", "conference-league", 7, 1),
@@ -363,7 +364,7 @@ def 赛车():
             出[编] = 一
     if len(出) < 6:
         raise ValueError("赛车只有 %d 个系列" % len(出))
-    save("live/races.json", {"updated": now().strftime("%Y-%m-%d %H:%M"), "s": 出})
+    save("live/races.json", {"v": 版, "updated": now().strftime("%Y-%m-%d %H:%M"), "s": 出})
     print("赛车：", {v["n"]: [len(v.get("cal") or []), len(v.get("next") or []), len(v.get("pt") or v.get("drv") or [])] for v in 出.values()})
 
 
@@ -395,7 +396,11 @@ def 两年羽球(旧):
 
 def run(全部=True):
     旧 = load("live/sports.json", {}) or {}
-    out, 好, 现 = {"lg": dict(旧.get("lg", {})), "times": dict(旧.get("times", {})), **{k: 旧[k] for k in ("cal", "bwf", "msl", "news") if k in 旧}}, 0, time.time()
+    if 旧.get("v") != 版:                                           # 读法改过，旧读法存下来的不要，换成仓库里那份
+        旧 = load("keep/sports.json", {}) or {}
+    if (load("live/races.json", {}) or {}).get("v") != 版 and (load("keep/races.json", {}) or {}).get("v") == 版:
+        save("live/races.json", load("keep/races.json", {}))
+    out, 好, 现 = {"v": 版, "lg": dict(旧.get("lg", {})), "times": dict(旧.get("times", {})), **{k: 旧[k] for k in ("cal", "bwf", "msl", "news") if k in 旧}}, 0, time.time()
     # 每小时那次只看：刚打完还没有比分的联赛
     for 编, 动, 名, 址, 开, 榜 in 联赛:
         前 = out["lg"].get(编)
