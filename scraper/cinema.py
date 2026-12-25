@@ -396,8 +396,8 @@ def 大马():
 
 
 def 地图(cc):
-    q = '[out:json][timeout:170];area["ISO3166-1"="%s"][admin_level=2]->.a;nwr["amenity"="cinema"](area.a);out center tags;' % cc
-    E = json.loads(get("https://overpass-api.de/api/interpreter", {"Accept": "application/json"}, tries=2, timeout=200, data=urllib.parse.urlencode({"data": q}).encode()))["elements"]
+    q = '[out:json][timeout:90];area["ISO3166-1"="%s"][admin_level=2]->.a;nwr["amenity"="cinema"](area.a);out center tags;' % cc
+    E = json.loads(get("https://overpass-api.de/api/interpreter", {"Accept": "application/json"}, tries=1, timeout=100, data=urllib.parse.urlencode({"data": q}).encode()))["elements"]
     out, 见 = [], set()
     for x in E:
         g = x["tags"]
@@ -444,7 +444,10 @@ def run():
         print("戏院 马来西亚场次没抓到，用上次的：", str(e)[:120])
     if 好:
         save("live/cinema.json", out)                        # 场次最要紧，先存；地图慢慢查
+    起 = time.time()
     for cc in 国们:
+        if time.time() - 起 > 150:                            # 别的国家的地图一星期才要一次，查不完下次再接着查
+            break
         t = out["times"].get(cc, "")
         if out["osm"].get(cc) and t > (now() - dt.timedelta(days=7)).strftime("%Y-%m-%d"):
             continue
