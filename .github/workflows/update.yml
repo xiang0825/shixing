@@ -23,6 +23,7 @@ jobs:
     timeout-minutes: 45
     env:
       HOURLY: ${{ github.event.schedule == '47 * * * *' }}
+      ONLY_BUILD: ${{ github.event_name == 'push' }}      # 推上来的改动只重新合成，不重抓，一分钟就上线
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -32,12 +33,13 @@ jobs:
           ref: main            # 排队等到的那一次也要拿最新的，不然存资料会撞在一起
       - name: 拿翻译用的小模型（存着，不用每次下载）
         id: cache
+        if: github.event_name != 'push'
         uses: actions/cache@v6
         with:
           path: ~/llama
           key: llama-b13710-qwen35-4b-q4km
       - name: 第一次才下载
-        if: steps.cache.outputs.cache-hit != 'true'
+        if: github.event_name != 'push' && steps.cache.outputs.cache-hit != 'true'
         continue-on-error: true
         run: |
           rm -rf /tmp/l ~/llama && mkdir -p /tmp/l && cd /tmp/l      # 全部好了才搬过去，下载到一半的不会被存起来
@@ -47,6 +49,7 @@ jobs:
           00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4  model.gguf" | sed 's/^ *//' | sha256sum -c -
           tar xzf l.tgz --strip-components=1 && rm l.tgz && mv /tmp/l ~/llama
       - name: 开翻译
+        if: github.event_name != 'push'
         continue-on-error: true
         run: |
           cd ~/llama || exit 0
@@ -60,8 +63,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LLAMA_URL: http://127.0.0.1:8080
           TRANSLATE_SECONDS: ${{ github.event.schedule == '47 * * * *' && '240' || '900' }}
-        run: if [ "$HOURLY" = true ]; then python3 scraper/run_all.py github; else python3 scraper/run_all.py; fi
+        run: |
+          if [ "$ONLY_BUILD" = true ]; then python3 scraper/build.py && echo "fresh=true" >> "$GITHUB_OUTPUT"
+          elif [ "$HOURLY" = true ]; then python3 scraper/run_all.py github
+          else python3 scraper/run_all.py; fi
       - name: 存下今天的资料（才看得出降价）
+        if: github.event_name != 'push'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
