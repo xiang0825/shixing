@@ -78,7 +78,7 @@ main>.lead:first-child{margin-top:14px}
 @keyframes up{from{transform:translateY(40px);opacity:.4}}
 @media (prefers-reduced-motion:reduce){.sheet[open]{animation:none}}
 .grab{width:40px;height:4px;border-radius:4px;background:var(--hairline);margin:2px auto 12px}
-.x{position:absolute;right:8px;top:8px;width:44px;height:44px;border:0;background:none;color:var(--body);display:flex;align-items:center;justify-content:center}
+.x{position:absolute;z-index:1;right:8px;top:8px;width:44px;height:44px;border:0;border-radius:50%;background:var(--surface);color:var(--body);display:flex;align-items:center;justify-content:center}
 .x svg{width:24px;height:24px;stroke-width:2.2}
 .sheet .top{position:static;display:flex;gap:16px;border:0;padding:0;background:none}
 .sheet .top.h{display:block}
@@ -326,3 +326,24 @@ main>.btns{max-width:320px;margin:0 auto}
 .steps a[aria-current=step]::before{background:var(--ink)}
 .steps+.row-h{margin-top:4px}
 span.bad{display:inline-block}
+
+/* 我的世界 */
+.thumb.mcicon{width:56px;height:56px;padding:0;object-fit:cover;background:var(--canvas)}
+.sub-h{margin:18px 0 8px;font-size:16px}
+.mcget{display:grid;gap:10px;margin-top:14px}
+.mcget .lead{margin:0}
+.mcget>div:not(.tools):not(.watch){display:grid;gap:10px}
+.mcget .btn:disabled{opacity:.7}
+.mclist{margin:0;font-size:14px;line-height:1.7;color:var(--body);overflow-wrap:anywhere}
+.tools.mcsel{flex-wrap:nowrap;margin:0}
+.tools.mcf{display:grid;grid-template-columns:1fr 1fr}
+.tools.mcf select{width:100%;min-width:0}
+.tools.mcsel select{flex:1 1 0;min-width:0}
+.mchow{padding:0 16px}
+.mchow summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer;list-style:none}
+.mchow summary::-webkit-details-marker{display:none}
+.mchow summary::after{content:"";width:9px;height:9px;margin-left:auto;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);transition:transform .15s}
+.mchow[open] summary::after{transform:rotate(225deg)}
+.mchow ol{margin:0 0 12px;padding-left:20px;font-size:15px}
+.mchow li{margin:0 0 10px}
+.mchow .watch{margin-top:8px}

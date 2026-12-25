@@ -49,10 +49,22 @@ def 要翻吗(s):
     return len(字) >= 6 and len(re.findall(r"[\u4e00-\u9fff]", 字)) / len(字) < 0.25
 
 
+def 游戏简介():
+    """我的世界和 Xbox 的英文简介：{mc:编号 或 xb:编号: 原文}，热门的在前面，各种轮流排。"""
+    m, 出 = load("live/mc.json", {}), {}
+    排 = [[("mc:" + k, d) for k, d in (m.get("desc") or {}).items()], [("mc:" + x["r"], x["d"]) for x in m.get("be") or []], [("xb:" + x["i"], x.get("d", "")) for x in (load("live/pcshop.json", {}).get("xbox") or {}).get("list", [])]]
+    for i in range(max(map(len, 排), default=0)):
+        for L in 排:
+            if i < len(L):
+                出[L[i][0]] = L[i][1]
+    return 出
+
+
 def 排队():
     """要翻的全部，急的在前面。回 [(种类, 记在哪个名下, 原文, 是不是大马的)]。"""
     热, 瓜, 榜 = load("live/hot.json", {}), load("live/gossip.json", {}).get("lists", {}), load("live/github.json", {}).get("lists", {})
     影 = load("live/cinema.json", {}).get("my", {})
+    游 = 游戏简介()
     Z, T = load("zh.json", {}), load("tr/titles.json", {})
     出, 见 = [], set()
 
@@ -69,6 +81,11 @@ def 排队():
                 if x["n"] in 见 or x["n"] in Z or not d or len(re.findall(r"[\u4e00-\u9fff]", d)) >= 4:
                     continue
                 见.add(x["n"]); 出.append(("项目", x["n"], d, False))
+
+    def 游项(从, 到):
+        for k, d in list(游.items())[从:到]:
+            if k not in Z and k not in 见 and len(d) >= 6 and 要翻吗(d):
+                见.add(k); 出.append(("项目", k, d, False))
     我 = 热.get("MY", {})
     标(我.get("g"), True, 20, 3)
     for n in (25, None):                                   # 先每排前 25 条，再剩下的
@@ -81,7 +98,7 @@ def 排队():
             标([[f.get("s", "")] for f in list(影.get("films", {}).values()) + 影.get("soon", [])[:40]])
             for k, i in (("hn", 0), ("phunt", 3), ("hfs", 3), ("lobs", 0), ("devto", 0)):
                 标(瓜.get(k), False, None, i)
-            项(["daily", "weekly", "monthly", "new_month"])
+            项(["daily", "weekly", "monthly", "new_month"]); 游项(0, 900)
     标(我.get("yt"), True)
     for n in (12, None):
         for cc in 热:
@@ -92,7 +109,7 @@ def 排队():
         if n:
             项(["new_year", "top"]); 标(瓜.get("masto"))
             项([k for k in 榜 if k.startswith(("daily_l", "weekly_l", "monthly_l"))])
-    项(list(榜))
+    游项(900, None); 项(list(榜))
     return 出
 
 
@@ -118,6 +135,7 @@ def 分(i, n, 文件):
 def 合(夹):
     Z, T, 数 = load("zh.json", {}), load("tr/titles.json", {}), 0
     原 = {x["n"]: x["d"] for L in load("live/github.json", {}).get("lists", {}).values() for x in L}
+    原.update(游戏简介())
     for p in sorted(glob.glob(os.path.join(夹, "**", "*.json"), recursive=True)):
         with open(p, encoding="utf-8") as f:
             r = json.load(f)

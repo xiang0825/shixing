@@ -134,10 +134,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           LEFT=$(python3 scraper/translate.py 数 || echo 0)
-          git add data/zh.json
+          OK=1; git add data/zh.json
           if ! git diff --cached --quiet; then
             git commit -q -m "新翻译 $(TZ=Asia/Kuala_Lumpur date '+%m-%d %H:%M')"
             git reset -q --hard
-            for i in 1 2 3; do git pull -q --rebase -X theirs && git push && break; git rebase --abort 2>/dev/null || true; sleep 5; done
+            OK=0
+            for i in 1 2 3; do git pull -q --rebase -X theirs && git push && { OK=1; break; }; git rebase --abort 2>/dev/null || true; sleep 5; done
           fi
+          [ $OK = 1 ] || { echo "翻好的没推上去"; exit 1; }      # 没存到就不接下一轮，免得一直翻同一批
           if [ "$LEFT" -gt 400 ] && [ "${ROUND:-1}" -lt 12 ]; then gh workflow run translate.yml --ref main -f round=$((${ROUND:-1} + 1)); fi

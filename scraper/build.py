@@ -120,6 +120,18 @@ def 电脑():
     return {"updated": pc.get("updated", ""), "shops": pc.get("shops", {}), "list": 出, "best": pc.get("best", {})}
 
 
+def 电玩():
+    """电脑游戏分平台、我的世界。简介有中文就用中文。"""
+    Z, 店, m = load("zh.json", {}), load("live/pcshop.json", {}), load("live/mc.json", {})
+    中 = lambda k: (Z.get(k) or {}).get("z") or ""
+    x = 店.get("xbox") or {}
+    L = [dict(a, d=中("xb:" + a["i"]) or a.get("d", "")) for a in x.get("list", [])]
+    大 = {"d-shop.js": 写("d-shop.js", "shop", {"times": 店.get("times", {}), "deals": 店.get("deals", {})}), "d-xbox.js": 写("d-xbox.js", "xbox", {"times": 店.get("times", {}), "list": L, "new": x.get("new", [])})}
+    大["d-mc.js"] = 写("d-mc.js", "mc", {"updated": m.get("updated", ""), "ver": m.get("ver", []), "load": m.get("load", {}), "app": m.get("app", []), "name": m.get("name", {}), "zh": {k: 中("mc:" + k) for k in m.get("desc", {}) if 中("mc:" + k)},
+                                         "be": [dict(a, d=中("mc:" + a["r"]) or a["d"]) for a in m.get("be", [])]})
+    return 大, {**店.get("times", {}), "我的世界": m.get("updated", "")}
+
+
 def 降(L, n):
     def 幅(x):
         真 = (x["b"] - x["p"]) / x["b"] if x.get("b", 0) > x["p"] else 0
@@ -142,6 +154,7 @@ def run():
     首 = {"cinema": 影.get("cinema", [])[:14], "week": 番, "items": 取([a[0] for a in 影.get("cinema", [])[:14]] + [a[0] for a in 番]),
          "nf": [], "steam": S.get("hot", [])[:12], "apps": {str(a): A[str(a)] for a in S.get("hot", [])[:12] if str(a) in A}, "epic": 游.get("epic", []), "drop": 降(pc["list"] + 手, 8)}
     职大, 职况 = 职缺()
+    玩大, 玩时 = 电玩()
     二 = load("live/used.json", {"by": {}, "times": {}})
     my, 几 = load("live/cinema.json", {}).get("my") or {}, {}
     for S in (my.get("show") or {}).values():
@@ -150,12 +163,12 @@ def run():
     首["cine"] = [[k, my["films"][k].get("zh") or my["films"][k]["n"], my["films"][k].get("im", ""), "%d 家戏院在放" % n] for k, n in sorted(几.items(), key=lambda a: -a[1])[:16]]
     游["awards"] = load("game_awards.json", {})
     时 = {"GitHub 榜": 主["updated"], "吃瓜和热榜": load("live/gossip.json", {}).get("updated", ""), "找工作": 职况.get("updated", ""), **{k + "（二手）": v for k, v in 二["times"].items()}, **pc["shops"], **{k + "（配件）": v for k, v in 件.get("shops", {}).items()}, **{k + "（手机）": v for k, v in ph.get("shops", {}).items()}, **{k + "（外设）": v for k, v in 外.get("shops", {}).items()},
-         **tv.get("times", {}), **游.get("times", {}), **书.get("times", {}), "本地模型": m.get("updated", "")}
+         **tv.get("times", {}), **游.get("times", {}), **玩时, **书.get("times", {}), "本地模型": m.get("updated", "")}
     大 = {"data.js": 写("data.js", None, {"built": now().strftime("%Y-%m-%d %H:%M"), "gh": 小, "ai": {"updated": m.get("updated", ""), "list": m.get("list", []), "picks": load("model_picks.json", [])}, "home": 首, "times": 时, "jobs": 职况, "cinecc": [c for c, L in (load("live/cinema.json", {}).get("osm") or {}).items() if L], "partcc": [c for c, v in load("live/parts_region.json", {}).items() if c != "MY" and len(v["list"]) > 150]}),
          "d-gh.js": 写("d-gh.js", "ghm", 主), "d-ghc.js": 写("d-ghc.js", "ghc", 分), "d-used.js": 写("d-used.js", "used", 二),
          "d-pc.js": 写("d-pc.js", "pc", pc), "d-ph.js": 写("d-ph.js", "ph", {"updated": ph.get("updated", ""), "shops": ph.get("shops", {}), "list": 手, "best": ph.get("best", []), "brands": ph.get("brands", [])}),
          "d-tv.js": 写("d-tv.js", "tv", {k: tv.get(k, {}) for k in ("items", "lists", "times", "nf_week")}), "d-game.js": 写("d-game.js", "game", 游), "d-book.js": 写("d-book.js", "book", 书), "d-gear.js": 写("d-gear.js", "gear", 外)}
-    大.update(热榜们()); 大.update(职大)
+    大.update(热榜们()); 大.update(职大); 大.update(玩大)
     台 = {}
     for x in load("live/tvplat.json", {}).get("list", []):
         台.setdefault(x["p"], []).append({k: v for k, v in x.items() if k not in ("p", "w")})
