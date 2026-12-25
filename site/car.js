@@ -56,8 +56,9 @@
   function 大图(u, 名) { if (!u) return 照("", "carhero", 名); var i = el("img", { class: "carhero", src: 外(换图(u, "s19")), alt: 名, decoding: "async", referrerpolicy: "no-referrer" }), 试 = 0; i.addEventListener("error", function () { 试++; if (试 === 1) i.src = 外(换图(u, "s1x2")); else if (试 === 2) i.src = 外(u); else i.replaceWith(照("", "carhero", 名)); }); return i; }
   function 在卖(r) { var y = new Date().getFullYear(); return r[8] >= y - 1 || r[8] >= y - 4 && r[10] >= 20; }      // 两年内有新款式，或者年份旧一点但上个月还有人买
   function 价段(a, b) { return !a ? "价钱没写" : a === b || !b ? rm(a) : rm(a) + " ～ " + b.toLocaleString("en"); }
+  function 车图(u, 类) { if (!u) return 照("", 类, "", S.图标.car); var i = el("img", { class: 类, src: 外(换图(u, "s1x2")), alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer" }), 试 = 0; i.addEventListener("error", function () { 试++; if (试 === 1 && i.src !== 外(u)) i.src = 外(u); else i.replaceWith(照("", 类, "", S.图标.car)); }); return i; }
   function 款行(r, i) {
-    return el("a", { class: "row", href: "#/car/new/" + r[0] + "~" + r[1] }, 照(换图(r[7], "s1x2"), "nimg"), el("span", { class: "mid" }, el("span", { class: "name" }, 牌名(r[0]) + " " + r[2]), el("span", { class: "buy" }, el("span", { class: "num price" }, 价段(r[3], r[4]))),
+    return el("a", { class: "row", href: "#/car/new/" + r[0] + "~" + r[1] }, 车图(r[7], "nimg"), el("span", { class: "mid" }, el("span", { class: "name" }, 牌名(r[0]) + " " + r[2]), el("span", { class: "buy" }, el("span", { class: "num price" }, 价段(r[3], r[4]))),
       el("span", { class: "meta" }, [型(r[5]), 能字(r[6]), r[13] ? r[13] + " 座" : "", r[9] > 1 ? r[9] + " 个款式" : "", !在卖(r) && r[8] ? "最后是 " + r[8] + " 年款" : ""].filter(Boolean).map(function (t) { return el("span", {}, t); }), r[10] ? el("span", { class: "tag good" }, "上月卖 " + r[10].toLocaleString("en") + " 辆") : null)));
   }
   function 合字(r) { return (牌名(r[0]) + " " + r[0] + " " + r[2] + " " + (中牌[r[0]] || "") + " " + (中款[r[1].replace(/-/g, "")] || "") + " " + 型(r[5]) + " " + 能字(r[6])).toLowerCase(); }
@@ -79,7 +80,7 @@
     if (三.indexOf("~") > 0) return 画款(三.split("~")[0], 三.split("~")[1]);
     if (三) { var L = 总().m.filter(function (r) { return r[0] === 三; }); if (!L.length) return [el("p", { class: "empty" }, "没有这个牌子的新车资料。")]; return [比条()].concat(找车(L, { q: "", ty: "", f: "", p: "", z: "", s: "hot", 停: L.some(在卖) ? "" : "1" }, 牌名(三)), [注尾()]); }
     var B = 总().b.slice().sort(function (a, b) { return b[3] - a[3] || b[2] - a[2]; }), 格 = el("div", { class: "cbs" });
-    function 摆() { 格.textContent = ""; B.slice(0, 全牌 ? 99 : 11).forEach(function (a) { 格.appendChild(el("a", { href: "#/car/new/" + a[0] }, 照(牌标(a[0]), "clogo", a[1].slice(0, 2)), el("span", {}, a[1]))); }); if (!全牌 && B.length > 11) 格.appendChild(el("button", { type: "button", onclick: function () { 全牌 = true; 摆(); } }, el("b", {}, "+" + (B.length - 11)), el("span", {}, "全部牌子"))); }
+    function 摆() { 格.textContent = ""; B.slice(0, 全牌 ? 99 : 11).forEach(function (a) { var 短 = a[1].replace(/-Benz$/, ""); 格.appendChild(el("a", { href: "#/car/new/" + a[0] }, 照(牌标(a[0]), "clogo", 短.slice(0, 2).toUpperCase()), el("span", {}, 短))); }); if (!全牌 && B.length > 11) 格.appendChild(el("button", { type: "button", onclick: function () { 全牌 = true; 摆(); } }, el("b", {}, "+" + (B.length - 11)), el("span", {}, "全部牌子"))); }
     摆(); return [外国(), 比条(), 格].concat(找车(总().m, 新, ""), [注尾()]);
   }
   function 注尾() { return 注("新车资料来自 CarBase.my，一个星期更新一次，上次 " + (总().at || "—") + "。价钱是半岛上路价，没有算保险。卖几辆是政府公开的新登记资料。规格写「来源没写」就是那边没填，买之前问清楚经销商。"); }
@@ -163,7 +164,7 @@
   function 里(n) { return n ? (n >= 1e4 ? (n / 1e4).toFixed(n % 1e4 ? 1 : 0).replace(/\.0$/, "") + " 万" : n.toLocaleString("en")) + " 公里" : ""; }
   function 差签(d) { return d <= -35 ? el("span", { class: "tag warn" }, "便宜得太多，小心") : d <= -8 ? el("span", { class: "tag good" }, "比同年的便宜 " + -d + "%") : d >= 15 ? el("span", { class: "tag" }, "比同年的贵 " + d + "%") : null; }
   function 手行(r) {
-    var b = el("button", { class: "row", type: "button", onclick: function () { 手详(r); } }, 照(手图(r), "nimg"), el("span", { class: "mid" }, el("span", { class: "name" }, r[0]), el("span", { class: "buy" }, r[4] ? el("span", { class: "num price" }, rm(r[4])) : el("span", { class: "sub" }, "价钱要问"), r[11] ? el("span", { class: "sub was" }, rm(r[11])) : null),
+    var b = el("button", { class: "row", type: "button", onclick: function () { 手详(r); } }, 照(手图(r), "nimg", "", S.图标.car), el("span", { class: "mid" }, el("span", { class: "name" }, r[0]), el("span", { class: "buy" }, r[4] ? el("span", { class: "num price" }, rm(r[4])) : el("span", { class: "sub" }, "价钱要问"), r[11] ? el("span", { class: "sub was" }, rm(r[11])) : null),
       el("span", { class: "meta" }, [r[2] ? r[2] + " 年" : "", 里(r[3]), r[10] ? r[10] + " 手" : "", r[5], 源名[r[6]]].filter(Boolean).map(function (t) { return el("span", {}, t); }), 差签(差多少(r)))));
     b.东 = { k: "buy", t: "二手车", n: r[0], im: 手图(r), u: 手网(r), p: r[4] || 0 }; return b;
   }
@@ -222,7 +223,7 @@
       el("p", { class: "lead" }, (全年 ? "最近十二个月" : 月字(月们[i])) + "全国新登记 " + 共.toLocaleString("en") + " 辆" + (全年 ? "" : "，纯电 " + Math.round(电 / 共 * 100) + "%，混动 " + Math.round(混 / 共 * 100) + "%") + "。"), el("div", { class: "card" }, 柱(T.total, 月们)),
       列(L, function (x, n) {
         var 新款 = x.牌 ? null : 新车有(x.b, x.k), 址 = x.牌 ? 总().b.some(function (a) { return a[0] === x.b; }) ? "#/car/new/" + x.b : "" : 新款 ? "#/car/new/" + 新款[0] + "~" + 新款[1] : "", 变 = x.o > 20 ? Math.round((x.c / x.o - 1) * 100) : 0;
-        return el(址 ? "a" : "div", { class: "row", href: 址 || null }, el("span", { class: "rank" + (n < 3 ? " t" : "") }, n + 1), 新款 ? 照(换图(新款[7], "s1x2"), "nimg s") : x.牌 && 址 ? 照(牌标(x.b), "clogo") : null, el("span", { class: "mid" }, el("span", { class: "name" }, x.n), el("span", { class: "meter" }, el("i", { style: "width:" + Math.max(1, x.c / 大 * 100) + "%" })), el("span", { class: "meta" }, 新款 && 新款[3] ? el("span", {}, rm(新款[3]) + " 起") : null, 变 ? el("span", { class: 变 > 0 ? "down" : "" }, "比上个月" + (变 > 0 ? "多 " : "少 ") + Math.abs(变) + "%") : null, x.色 && x.色[0] ? el("span", {}, "最多人选" + 色字(x.色[0][0])) : null)), el("span", { class: "end" }, el("span", { class: "num" }, x.c.toLocaleString("en"))));
+        return el(址 ? "a" : "div", { class: "row", href: 址 || null }, el("span", { class: "rank" + (n < 3 ? " t" : "") }, n + 1), 新款 ? 车图(新款[7], "nimg s") : x.牌 && 址 ? 照(牌标(x.b), "clogo") : null, el("span", { class: "mid" }, el("span", { class: "name" }, x.n), el("span", { class: "meter" }, el("i", { style: "width:" + Math.max(1, x.c / 大 * 100) + "%" })), el("span", { class: "meta" }, 新款 && 新款[3] ? el("span", {}, rm(新款[3]) + " 起") : null, 变 ? el("span", { class: 变 > 0 ? "down" : "" }, "比上个月" + (变 > 0 ? "多 " : "少 ") + Math.abs(变) + "%") : null, x.色 && x.色[0] ? el("span", {}, "最多人选" + 色字(x.色[0][0])) : null)), el("span", { class: "end" }, el("span", { class: "num" }, x.c.toLocaleString("en"))));
       }, 40), 注("来自马来西亚政府公开资料 data.gov.my（陆路交通局每一辆新登记的车，CC BY 4.0），一个月更新一次。全新的和进口翻新的都算在里面。")];
   }
 
