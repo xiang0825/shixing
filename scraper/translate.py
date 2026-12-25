@@ -149,8 +149,10 @@ def 合(夹):
             Z[k] = {"d": 原.get(k, ""), "z": str(z)[:200]}; 数 += bool(z)      # 空的也记，不再重翻
     if len(T) > 16000:
         T = dict(list(T.items())[-11000:])
-    if len(Z) > 20000 and len(原) > 3000:                  # 很久没上榜的清掉，免得越积越大
-        Z = {k: v for k, v in Z.items() if k in 原}
+    类 = lambda k: k[:3] if k[:3] in ("mc:", "xb:") else "gh"
+    够 = {t for t, 少 in (("gh", 3000), ("mc:", 1500), ("xb:", 200)) if sum(类(k) == t for k in 原) >= 少}      # 那一类的资料真的有读到，才清那一类
+    if len(Z) > 20000:                                     # 很久没上榜的清掉，免得越积越大
+        Z = {k: v for k, v in Z.items() if k in 原 or 类(k) not in 够}
     save("zh.json", Z); save("tr/titles.json", T)
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:

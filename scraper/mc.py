@@ -72,7 +72,10 @@ def 启动器():
     r = get_json("https://api.github.com/repos/PrismLauncher/PrismLauncher/releases/latest", 钥())
     找 = lambda 式: next((a["browser_download_url"] for a in r["assets"] if re.search(式, a["name"])), "")
     L.append(["Prism Launcher", "开源，有中文，可以同时装很多个整合包", {"win": 找(r"Windows-MSVC-Setup-[\d.]+\.exe$"), "mac": 找(r"macOS-[\d.]+\.dmg$")}, r["tag_name"]])
-    return [x for x in L if x[2]["win"] and x[2]["mac"]]
+    L = [x for x in L if x[2]["win"] and x[2]["mac"]]
+    if not L:
+        raise RuntimeError("启动器的安装档名字改了")
+    return L
 
 
 def 钥():
@@ -90,9 +93,8 @@ def 基岩():
     for 词 in ("topic:minecraft-bedrock-addon", "topic:bedrock-addon", "topic:mcpe-addon", "topic:minecraft-bedrock", "topic:minecraft-addon", "topic:bedrock-edition", "topic:mcpe", "topic:bedrock-resource-pack", "mcaddon in:name,description,readme stars:>3", "minecraft bedrock addon in:name,description stars:>2", "minecraft bedrock texture pack in:name,description stars:>2"):
         后 = None
         for _ in range(3):
-            q = urllib.request.Request("https://api.github.com/graphql", json.dumps({"query": 问, "variables": {"q": 词 + " sort:stars", "a": 后}}).encode(), {"User-Agent": UA, "Content-Type": "application/json", **钥()})
-            with urllib.request.urlopen(q, timeout=60) as r:
-                d = json.load(r)
+            d = get_json("https://api.github.com/graphql", {"Content-Type": "application/json", **钥()}, timeout=60, data=json.dumps({"query": 问, "variables": {"q": 词 + " sort:stars", "a": 后}}).encode())
+            time.sleep(1.5)
             if not (d.get("data") or {}).get("search"):
                 print("  GitHub：", str(d.get("errors"))[:120]); break
             for x in d["data"]["search"]["nodes"]:
@@ -106,7 +108,7 @@ def 基岩():
             页 = d["data"]["search"]["pageInfo"]
             if not 页["hasNextPage"]:
                 break
-            后 = 页["endCursor"]; time.sleep(0.5)
+            后 = 页["endCursor"]
     if len(出) < 30:
         raise RuntimeError("手机版附加包只有 %d 个" % len(出))
     return sorted(出.values(), key=lambda x: -(x["dl"] + x["s"] * 50))

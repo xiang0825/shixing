@@ -21,7 +21,9 @@ def xbox(out):
     L = {}
     for i in range(0, len(全), 20):
         for p in get_json("https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds=%s&market=MY&languages=zh-hans,zh-hant,en-my,en-us&MS-CV=abc.1" % ",".join(全[i:i + 20]), timeout=60).get("Products", []):
-            名 = p["LocalizedProperties"][0]
+            名 = (p.get("LocalizedProperties") or [None])[0]
+            if not 名 or not 名.get("ProductTitle"):
+                continue
             图 = {}
             for m in 名.get("Images") or []:
                 图.setdefault(m["ImagePurpose"], m["Uri"])
@@ -29,6 +31,8 @@ def xbox(out):
             for s in p.get("DisplaySkuAvailabilities") or []:
                 for a in s.get("Availabilities") or []:
                     q = (a.get("OrderManagementData") or {}).get("Price") or {}
+                    if a.get("RemediationRequired") or a.get("Remediations"):      # 要有会员才有的价钱，不算
+                        continue
                     if "Purchase" in (a.get("Actions") or []) and q.get("CurrencyCode") == "MYR" and q.get("ListPrice") and (not 价 or q["ListPrice"] < 价):
                         价, 原 = q["ListPrice"], q.get("MSRP") or 0
             评 = next((u for u in (p.get("MarketProperties") or [{}])[0].get("UsageData") or [] if u.get("AggregateTimeSpan") == "AllTime"), {})
@@ -61,10 +65,10 @@ def 折(out):
             s = S.get(a) or {}
             if x["title"] in 见 or (a and not s) or not (s or int(x.get("metacriticScore") or 0)):      # Steam 查不到或没人评过的不列（多半是 DLC、下架或成人的）
                 continue
-            if s.get("rc", 0) < 100 and not int(x.get("metacriticScore") or 0):
+            if float(x["normalPrice"]) <= 0 or s.get("rc", 0) < 100 and not int(x.get("metacriticScore") or 0):
                 continue
             见.add(x["title"])
-            出[键].append({k: v for k, v in {"n": s.get("n") or x["title"], "e": x["title"], "u": x["dealID"], "us": 美, "uo": float(x["normalPrice"]), "off": round(float(x["savings"])), "p": round(美 * 率, 2), "sp": s.get("p", 0), "a": a, "im": s.get("im") or x.get("thumb", "").replace("http://", "https://"), "t": s.get("t"), "r": s.get("r"), "rc": s.get("rc")}.items() if v or k == "us"})
+            出[键].append({k: v for k, v in {"n": s.get("n") or x["title"], "e": x["title"], "u": x["dealID"], "us": 美, "uo": float(x["normalPrice"]), "off": round(float(x["savings"])), "p": round(美 * 率, 2), "sp": s.get("p", 0), "a": a, "im": s.get("im") or (x.get("thumb") or "").replace("http://", "https://"), "t": s.get("t"), "r": s.get("r"), "rc": s.get("rc")}.items() if v or k in ("us", "uo", "off")})
     if len(出["epic"]) < 20:
         raise RuntimeError("Epic 折扣只有 %d 个" % len(出["epic"]))
     out["deals"], out["rate"] = 出, 率

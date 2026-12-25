@@ -3,7 +3,7 @@ python3 scraper/run_all.py          全部（每天早晚各一次）
 python3 scraper/run_all.py github   只更新 GitHub 榜、吃瓜、热榜、二手（每小时一次）
 python3 scraper/run_all.py 书       只抓一样（名字看下面那张表）"""
 import datetime
-import concurrent.futures as F, os, sys, time, traceback
+import concurrent.futures as F, os, sys, threading, time, traceback
 import books, build, cinema, games, gear, github_rank, gossip, hot, jobs, mc, media, models_rank, parts, parts_region, pc_price, pcshop, phone_price, social, steamsale, tvplat, used
 from common import DATA, load, now, save
 
@@ -29,15 +29,17 @@ def 主(只抓=""):
         sys.exit("没有「%s」，可以写：%s" % (只抓, "、".join(a[0] for a in 全部)))
     全抓 = 做的 is 全部
     做的 = tuple(做的) + tuple(a for a in 全部 if a[0] in 补 and a not in 做的 and not os.path.exists(os.path.join(DATA, "live", 补[a[0]])))      # 哪一份还没有过，顺便补上
-    表, 坏 = dict(做的), []
+    表, 坏, 好, 停 = dict(做的), [], [], threading.Event()
 
     def 一群(名们):
         for 名 in 名们:
             if 名 not in 表:
                 continue
+            if 停.is_set():
+                return
             起 = time.time()
             try:
-                表[名]()
+                表[名](); 好.append(名)
                 print("【%s】好了，%d 秒" % (名, time.time() - 起), flush=True)
             except Exception:
                 坏.append(名)
@@ -46,8 +48,10 @@ def 主(只抓=""):
     活 = {p.submit(一群, g): g for g in 群}
     没完 = F.wait(活, timeout=最多秒).not_done                      # 有一样特别慢也不拖住全部：到时间就先发布别的
     p.shutdown(wait=False)
+    停.set()
+    坏 = [a for a in 表 if a not in list(好)]                           # 失败的和没等完的都算
     if 没完:
-        print("到时间了，先不等：", "；".join("、".join(活[f]) for f in 没完), flush=True); 坏.append("没等完的")
+        print("到时间了，这几样留着上次的：", "、".join(坏), flush=True)
     if 全抓 and len(坏) < 5:                      # 坏太多多半是网络的问题，不算抓过，下一小时再来
         save("last_full.json", {"t": now().strftime("%Y-%m-%d %H:%M"), "bad": 坏})
     if not os.environ.get("NO_BUILD"):              # 自动流程里先拿最新的翻译，再另外合成
@@ -56,8 +60,14 @@ def 主(只抓=""):
 
 
 if __name__ == "__main__":
-    有新的, 全抓的 = 主((sys.argv[1:] or [""])[0])
-    if os.environ.get("GITHUB_OUTPUT"):       # 告诉后面的步骤：没有新东西就不用发布，网页停在上一次好的
-        with open(os.environ["GITHUB_OUTPUT"], "a") as f:
-            f.write("fresh=%s\nfull=%s\n" % ("true" if 有新的 else "false", "true" if 全抓的 else "false"))
-    sys.stdout.flush(); sys.stderr.flush(); os._exit(0)            # 还没跑完的那几样直接停掉
+    try:
+        有新的, 全抓的 = 主((sys.argv[1:] or [""])[0])
+        if os.environ.get("GITHUB_OUTPUT"):       # 告诉后面的步骤：没有新东西就不用发布，网页停在上一次好的
+            with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+                f.write("fresh=%s\nfull=%s\n" % ("true" if 有新的 else "false", "true" if 全抓的 else "false"))
+        码 = 0
+    except SystemExit as e:
+        print(e.code); 码 = 1
+    except BaseException:
+        traceback.print_exc(); 码 = 1
+    sys.stdout.flush(); sys.stderr.flush(); os._exit(码)            # 还没跑完的那几样直接停掉，不等
