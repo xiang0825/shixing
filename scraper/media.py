@@ -254,8 +254,12 @@ def _查中文片名(out):
           "S": set("Q5398426 Q1259759 Q526877 Q63952888 Q581714 Q117467246 Q15416 Q21191270 Q3464665 Q1366112 Q113687694 Q98807719 Q7725310".split())}
     名 = sorted({键(k, x) for k, x in I.items() if k[0] in "nic" and 键(k, x) not in 记})
 
+    止 = time.time() + 240                                     # Wikidata 有时很慢：最多查四分钟，没查完的下次接着查
+
     def 问(q):
-        r = json.loads(get("https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(q), {"Accept": "application/sparql-results+json"}, timeout=70))
+        if time.time() > 止:
+            raise TimeoutError("查了四分钟，剩下的下次再查")
+        r = json.loads(get("https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(q), {"Accept": "application/sparql-results+json"}, timeout=40, tries=2))
         time.sleep(1.5)
         return [{k: v["value"] for k, v in b.items()} for b in r["results"]["bindings"]]
     选 = 'OPTIONAL{?i rdfs:label ?a FILTER(LANG(?a)="zh-hans")} OPTIONAL{?i rdfs:label ?b FILTER(LANG(?b)="zh-cn")} OPTIONAL{?i rdfs:label ?c FILTER(LANG(?c)="zh")} BIND(COALESCE(?a,?b,?c) AS ?z)'

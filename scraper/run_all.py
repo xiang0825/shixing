@@ -16,6 +16,9 @@ from common import DATA, load, now, save
 群 = (("GitHub",), ("吃瓜", "热榜"), ("二手", "找工作"), ("戏院",), ("电脑价格", "配件", "手机价格", "外设", "书"), ("影视", "游戏", "Steam 折扣", "电脑平台", "本地模型"), ("我的世界",), ("各平台的剧",), ("地区配件",))
 
 
+最多秒 = int(os.environ.get("GRAB_SECONDS", "1560"))
+
+
 def 主(只抓=""):
     做的 = 全部[:2] + (("热榜", lambda: hot.run(False)), 全部[3], ("Steam 折扣", steamsale.run)) if 只抓 == "github" else [a for a in 全部 if a[0] == 只抓] if 只抓 else 全部
     if 只抓 == "github":                      # 每小时那次顺便看：离上次全部抓超过 11 个半小时，就改成全部抓
@@ -39,8 +42,12 @@ def 主(只抓=""):
             except Exception:
                 坏.append(名)
                 print("【%s】这次没更新，网页继续用上次的资料\n%s" % (名, traceback.format_exc()), flush=True)
-    with F.ThreadPoolExecutor(len(群)) as p:
-        list(p.map(一群, 群))
+    p = F.ThreadPoolExecutor(len(群))
+    活 = {p.submit(一群, g): g for g in 群}
+    没完 = F.wait(活, timeout=最多秒).not_done                      # 有一样特别慢也不拖住全部：到时间就先发布别的
+    p.shutdown(wait=False)
+    if 没完:
+        print("到时间了，先不等：", "；".join("、".join(活[f]) for f in 没完), flush=True); 坏.append("没等完的")
     if 全抓 and len(坏) < 5:                      # 坏太多多半是网络的问题，不算抓过，下一小时再来
         save("last_full.json", {"t": now().strftime("%Y-%m-%d %H:%M"), "bad": 坏})
     if not os.environ.get("NO_BUILD"):              # 自动流程里先拿最新的翻译，再另外合成
@@ -53,3 +60,4 @@ if __name__ == "__main__":
     if os.environ.get("GITHUB_OUTPUT"):       # 告诉后面的步骤：没有新东西就不用发布，网页停在上一次好的
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
             f.write("fresh=%s\nfull=%s\n" % ("true" if 有新的 else "false", "true" if 全抓的 else "false"))
+    sys.stdout.flush(); sys.stderr.flush(); os._exit(0)            # 还没跑完的那几样直接停掉
