@@ -134,7 +134,12 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - name: 倒数一小时，再叫人翻译
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: 倒数一小时，再叫人翻译；附近的资料超过 30 天就更新
         run: |
+          D=$(python3 -c "import json;print(json.load(open('site/near/index.json'))['updated'])" 2>/dev/null || echo 2000-01-01)
+          if [ "$(( ($(date +%s) - $(date -d "$D" +%s)) / 86400 ))" -gt 30 ]; then gh workflow run near.yml -R "$GITHUB_REPOSITORY" --ref main; fi
           gh workflow run tick.yml -R "$GITHUB_REPOSITORY" --ref main
           if [ "${{ needs.publish.result }}" = success ] && [ "${{ github.event_name }}" != push ]; then gh workflow run translate.yml -R "$GITHUB_REPOSITORY" --ref main; fi
