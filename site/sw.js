@@ -11,7 +11,7 @@ self.addEventListener("push", function (e) {
     var 想 = R[0] || [], 响 = R[1] || {}, 送过 = R[2] || {}, 价 = R[3], 蒸 = R[4], 报 = R[5], 盯 = 响.g || {}, 行 = [], 标 = "", 址 = "./";
     想.forEach(function (x) { var n = 价[x[0]], 前 = 送过[x[0]] || x[2]; if (n && 前 && n < 前) { 行.push(x[1].slice(0, 30) + " " + (x[3] || "RM ") + n + "，原来 " + 前); 送过[x[0]] = n; } });
     if (行.length) { 标 = "你想买的降价了"; 址 = "./#/box/buy"; }
-    var 游 = []; Object.keys(盯).forEach(function (a) { var x = 蒸[a], 前 = 送过["s" + a] || 盯[a]; if (x && (x[1] < 前 - 0.01 || x[4] > Math.max(响.s || 0, 送过["t" + a] || 0))) { 送过["t" + a] = x[4]; 游.push(x[0].slice(0, 26) + " RM " + x[1] + "，-" + x[2] + "%" + (x[3] ? "，史上最低" : "")); 送过["s" + a] = x[1]; } });
+    var 游 = []; Object.keys(盯).forEach(function (a) { var x = 蒸[a], 前 = 送过["s" + a] || 盯[a]; if (x && (x[1] < 前 - 0.01 || 响.s && x[4] > Math.max(响.s, 送过["t" + a] || 0))) { 送过["t" + a] = x[4]; 游.push(x[0].slice(0, 26) + " RM " + x[1] + "，-" + x[2] + "%" + (x[3] ? "，史上最低" : "")); 送过["s" + a] = x[1]; } });
     if (游.length) { 标 = 标 ? "降价和游戏折扣" : "你盯着的游戏打折了"; if (址 === "./") 址 = "./#/play/sale"; 行 = 行.concat(游); }
     if (!行.length) { 标 = 报.t || "拾星更新了"; 行 = 报.l && 报.l.length ? 报.l : ["打开看看今天有什么。"]; 址 = "./#/today"; }
     return 放("sent", 送过).then(function () { return self.registration.showNotification(标, { body: 行.slice(0, 4).join("\n"), icon: "icon-180.png", badge: "icon-180.png", tag: "shixing", data: 址 }); });
