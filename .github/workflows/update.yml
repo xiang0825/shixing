@@ -74,7 +74,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LLAMA_URL: http://127.0.0.1:8080
-          TRANSLATE_SECONDS: ${{ github.event.schedule == '47 * * * *' && '600' || '1500' }}
+          TRANSLATE_SECONDS: '600'
         run: |
           if [ "$ONLY_BUILD" = true ] && [ -f data/live/jobs.json ]; then python3 scraper/build.py && echo "fresh=true" >> "$GITHUB_OUTPUT"
           elif [ "$HOURLY" = true ]; then python3 scraper/run_all.py github
