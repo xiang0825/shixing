@@ -3,7 +3,7 @@
   "use strict";
   var S = window.拾星, el = S.el, 段 = S.段, 注 = S.注, 外 = S.外, 存 = S.存, 照 = S.照, 要 = S.要, 列 = S.列, 站排 = S.站排, 多久前 = S.多久前, E = encodeURIComponent;
   var 等 = function () { return [el("p", { class: "empty" }, "正在读…")]; };
-  var T = function () { return window.D.sport || { lg: {}, cal: [], bwf: {}, news: {}, loc: {}, times: {} }; }, R = function () { return window.D.race || { s: {}, cal: [], news: {}, loc: {} }; };
+  var T = function () { return window.D.sport || { lg: {}, cal: [], bwf: {}, msl: {}, news: {}, loc: {}, times: {} }; }, R = function () { return window.D.race || { s: {}, cal: [], news: {}, loc: {} }; };
 
   /* ---------- 名字 ---------- */
   var 队 = { "Arsenal": "阿森纳", "Liverpool": "利物浦", "Man City": "曼城", "Manchester City": "曼城", "Man Utd": "曼联", "Manchester United": "曼联", "Chelsea": "切尔西", "Spurs": "热刺", "Tottenham": "热刺", "Newcastle": "纽卡斯尔", "Aston Villa": "维拉", "Everton": "埃弗顿", "West Ham": "西汉姆", "Brighton": "布莱顿", "Fulham": "富勒姆", "Brentford": "布伦特福德", "Crystal Palace": "水晶宫", "Bournemouth": "伯恩茅斯", "Wolves": "狼队", "Nott'm Forest": "诺丁汉森林", "Leeds": "利兹联", "Burnley": "伯恩利", "Sunderland": "桑德兰", "Leicester": "莱斯特城", "Southampton": "南安普顿", "Coventry": "考文垂", "Ipswich": "伊普斯维奇", "Hull": "赫尔城", "Middlesbrough": "米德尔斯堡",
@@ -81,7 +81,7 @@
       来.length ? el("section", {}, el("h2", {}, "快要开始"), 列(来, function (x) { return 大赛行(x, 1); }, 12)) : null, 站排([["Google 即时比分", "https://www.google.com/search?q=" + E("live scores today")], ["Astro 赛事表", "https://www.stadiumastro.com/"], ["RTM Sukan", "https://www.youtube.com/@sukanrtm"], ["奥运频道", "https://www.olympics.com/"]], "去哪里看"), 尾(D)];
   }
   function 联块(k, 们, D) {
-    var 盒 = el("div"); if (们.indexOf(态.联[k]) < 0 && 态.联[k] !== "msl") 态.联[k] = 们[0]; var 有马 = k === "足球" && (D.msl.t || []).length;
+    var 盒 = el("div"); var 有马 = k === "足球" && ((D.msl || {}).t || []).length; if (们.indexOf(态.联[k]) < 0 && !(有马 && 态.联[k] === "msl")) 态.联[k] = 们[0];
     function 摆() {
       盒.textContent = ""; var 编 = 态.联[k]; 盒.appendChild(段((有马 ? [["msl", "马超"]] : []).concat(们.map(function (a) { return [a, D.lg[a].n]; })), 编, function (v) { 态.联[k] = v; 摆(); }, "哪个联赛"));
       if (编 === "msl") { 盒.appendChild(积分表(D.msl.t, 1)); 盒.appendChild(el("p", { class: "lead" }, "马来西亚超级联赛积分榜。JDT 之后的排名和赛程看官网。".replace("JDT 之后的排名和赛程看官网", "赛程看官网"))); return; }
@@ -124,7 +124,7 @@
   }
   function 车尾(D) { return 注("F1 的赛程和积分来自 Jolpica（开放接口）；其他系列来自维基百科（CC BY-SA 4.0），两三天看一次，上次 " + (D.at || "—") + "。新闻来自 motorsport.com、paultan 和本地媒体。有写几点的是你手机的时间，没写的以官网为准。"); }
   function 一系(k, s, D, 选) {
-    var 年 = new Date().getFullYear(), 有 = [(s.next || []).length ? ["next", (年 + 1) + " 年"] : 0, (s.cal || []).length ? ["cal", (s.y || 年) + " 年"] : 0].filter(Boolean), x = 下站(s), 现 = 车年[k] || ((s.cal || []).some(function (a) { return 站末(a) > Date.now(); }) ? "cal" : 有.length ? 有[0][0] : ""); if (!有.some(function (a) { return a[0] === 现; }) && 有.length) 现 = 有[0][0];
+    var 年 = new Date().getFullYear(), 有 = [(s.next || []).length ? ["next", ((s.y || 年) + 1) + " 年"] : 0, (s.cal || []).length ? ["cal", (s.y || 年) + " 年"] : 0].filter(Boolean), x = 下站(s), 现 = 车年[k] || ((s.cal || []).some(function (a) { return 站末(a) > Date.now(); }) ? "cal" : 有.length ? 有[0][0] : ""); if (!有.some(function (a) { return a[0] === 现; }) && 有.length) 现 = 有[0][0];
     var 分 = s.drv || s.pt || [], z = x && 站名(赛名(x)), 历 = s[现] || [];
     return [选, el("h2", { class: "cart" }, s.n), x ? el("div", { class: "nxt" }, el("small", {}, "下一站"), el("b", {}, z || 赛名(x)), z ? el("span", {}, 赛名(x)) : null, el("span", {}, 站日(x) + "，" + 场名(x)), el("em", {}, 倒数(站始(x)) || "正在比"), x[4] && x[4].length ? el("div", { class: "ses" }, x[4].map(function (a) { var d = new Date(a[1] * 1000); return el("span", {}, a[0] + " " + 日文(d) + " " + 时文(d)); })) : null) : el("p", { class: "lead" }, "这一季比完了，新赛历出来会自动放上来。"),
       历.length ? el("section", {}, el("h2", {}, "赛历"), 有.length > 1 ? 段(有, 现, function (v) { 车年[k] = v; S.重画(); }) : null, el("ol", { class: "list" }, 历.map(function (a, i) { var 过 = 站末(a) < Date.now(), 中 = 站名(赛名(a)); return el("li", {}, el("div", { class: "row" + (过 ? " past" : "") }, el("span", { class: "rank" }, i + 1), el("span", { class: "mid" }, el("span", { class: "name" }, 中 || 赛名(a)), 中 ? el("span", { class: "orig2" }, 赛名(a)) : null, el("span", { class: "meta" }, el("span", {}, 站日(a)), 场名(a) ? el("span", {}, 场名(a)) : null, 大马站(a) ? el("span", { class: "tag good" }, "在大马") : null, a[6] ? el("span", {}, "冠军 " + a[6]) : null)))); }))) : null,

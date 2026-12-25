@@ -12,10 +12,10 @@ from common import *
       ("nba", "篮球", "NBA", "nba", 9, 2), ("wnbl", "篮球", "澳洲女篮", "wnbl", 9, 2), ("nfl", "美式足球", "NFL", "nfl", 8, 2), ("mlb", "棒球", "MLB", "mlb", 2, 2), ("nhl", "冰球", "NHL", "nhl", 9, 2), ("six", "橄榄球", "六国赛", "6-nations", 1, 0), ("prem", "橄榄球", "英格兰橄榄球超级联赛", "premiership-rugby", 8, 0), ("srp", "橄榄球", "超级橄榄球", "super-rugby-pacific", 1, 0), ("rwc", "橄榄球", "橄榄球世界杯", "rugby-world-cup", 0, 0), ("nrl", "橄榄球", "澳洲橄榄球联赛", "nrl", 2, 0), ("afl", "澳式足球", "AFL", "afl", 2, 0), ("ipl", "板球", "IPL", "ipl", 2, 0)]
 
 运动名 = {"Football": "足球", "Association football": "足球", "Soccer": "足球", "Badminton": "羽球", "Basketball": "篮球", "3x3 basketball": "篮球", "Tennis": "网球", "Golf": "高尔夫", "Cricket": "板球", "Rugby union": "橄榄球", "Rugby league": "橄榄球", "Rugby sevens": "橄榄球", "American football": "美式足球", "Canadian football": "美式足球", "Australian rules football": "澳式足球", "Baseball": "棒球", "Softball": "棒球", "Ice hockey": "冰球", "Field hockey": "曲棍球", "Indoor hockey": "曲棍球", "Volleyball": "排球", "Beach volleyball": "排球", "Table tennis": "乒乓球", "Squash": "壁球", "Athletics": "田径", "Cross country running": "田径", "Marathon": "田径", "Swimming": "游泳", "Aquatics": "游泳", "Diving": "跳水", "Water polo": "水球", "Artistic swimming": "游泳",
-       "Cycling": "自行车", "Road cycling": "自行车", "Track cycling": "自行车", "Road bicycle racing": "自行车", "Mountain bike racing": "自行车", "Mountain biking": "自行车", "Cyclo-cross": "自行车", "BMX": "自行车", "Boxing": "拳击", "Mixed martial arts": "综合格斗", "Judo": "柔道", "Karate": "空手道", "Taekwondo": "跆拳道", "Wrestling": "摔跤", "Fencing": "击剑", "Muay Thai": "泰拳", "Wushu": "武术", "Sumo": "相扑", "Kickboxing": "拳击", "Darts": "飞镖", "Snooker": "桌球", "Cue sports": "桌球", "Pool": "桌球", "Nine-ball": "桌球", "Gymnastics": "体操", "Artistic gymnastics": "体操", "Rhythmic gymnastics": "体操", "Trampoline gymnastics": "体操", "Weightlifting": "举重", "Powerlifting": "举重", "Archery": "射箭", "Shooting": "射击", "Shooting sports": "射击", "Rowing": "赛艇", "Canoeing": "皮划艇", "Canoe sprint": "皮划艇", "Canoe slalom": "皮划艇", "Sailing": "帆船", "Surfing": "冲浪", "Handball": "手球", "Futsal": "五人足球", "Beach soccer": "五人足球", "Netball": "无板篮球", "Sepak takraw": "藤球",
+       "Cycling": "自行车", "Road cycling": "自行车", "Track cycling": "自行车", "Road bicycle racing": "自行车", "Mountain bike racing": "自行车", "Mountain biking": "自行车", "Cyclo-cross": "自行车", "BMX": "自行车", "BMX racing": "自行车", "BMX Racing": "自行车", "Beach handball": "手球", "Beach Handball": "手球", "Bicycle racing": "自行车", "Track bicycle racing": "自行车", "Cycle racing": "自行车", "Sled dog racing": "雪橇犬", "Harness racing": "赛马", "Boxing": "拳击", "Mixed martial arts": "综合格斗", "Judo": "柔道", "Karate": "空手道", "Taekwondo": "跆拳道", "Wrestling": "摔跤", "Fencing": "击剑", "Muay Thai": "泰拳", "Wushu": "武术", "Sumo": "相扑", "Kickboxing": "拳击", "Darts": "飞镖", "Snooker": "桌球", "Cue sports": "桌球", "Pool": "桌球", "Nine-ball": "桌球", "Gymnastics": "体操", "Artistic gymnastics": "体操", "Rhythmic gymnastics": "体操", "Trampoline gymnastics": "体操", "Weightlifting": "举重", "Powerlifting": "举重", "Archery": "射箭", "Shooting": "射击", "Shooting sports": "射击", "Rowing": "赛艇", "Canoeing": "皮划艇", "Canoe sprint": "皮划艇", "Canoe slalom": "皮划艇", "Sailing": "帆船", "Surfing": "冲浪", "Handball": "手球", "Futsal": "五人足球", "Beach soccer": "五人足球", "Netball": "无板篮球", "Sepak takraw": "藤球",
        "Alpine skiing": "滑雪", "Cross-country skiing": "滑雪", "Freestyle skiing": "滑雪", "Ski jumping": "滑雪", "Nordic combined": "滑雪", "Nordic skiing": "滑雪", "Snowboarding": "滑雪", "Biathlon": "滑雪", "Ski mountaineering": "滑雪", "Figure skating": "滑冰", "Speed skating": "滑冰", "Short track speed skating": "滑冰", "Short-track speed skating": "滑冰", "Bobsleigh & Skeleton": "雪车", "Bobsleigh and skeleton": "雪车", "Bobsleigh": "雪车", "Skeleton": "雪车", "Luge": "雪车", "Curling": "冰壶", "Bandy": "冰球", "Chess": "棋", "Esports": "电竞", "ESports": "电竞", "eSports": "电竞", "Horse racing": "赛马", "Equestrian": "马术", "Equestrianism": "马术", "Skateboarding": "滑板", "Sport climbing": "攀岩", "Climbing": "攀岩", "Triathlon": "铁人三项", "Modern pentathlon": "现代五项", "Orienteering": "定向", "Lacrosse": "长曲棍球", "Floorball": "软式曲棍球", "Padel": "板式网球", "Pickleball": "匹克球", "Multi-sport": "综合运动会", "Multi-sports": "综合运动会", "Multi-sport event": "综合运动会", "Bowls": "保龄球", "Bowling": "保龄球", "Ten-pin bowling": "保龄球", "Poker": "牌",
        "Amateur boxing": "拳击", "Baseball5": "棒球", "CP Football": "足球", "Amputee football": "足球", "Football tennis": "足球", "Sport shooting": "射击", "Bobsleigh / Skeleton": "雪车", "Paddlesport": "皮划艇", "Alpine Ski": "滑雪", "Soft tennis": "网球", "Urban Cycling": "自行车", "Para cycling": "自行车", "Trampoline": "体操", "Finswimming": "游泳", "Road running": "田径", "Ultra running": "田径", "Trail running": "田径", "Winter sports": "滑雪", "Telemark skiing": "滑雪", "Freestyle skiing / Snowboarding": "滑雪", "Synchronized skating": "滑冰", "Wakesurfing": "滑水", "Wakeboarding": "滑水", "Water skiing": "滑水", "Racquetball": "壁球", "Indoor rowing": "赛艇", "Competition Ice climbing": "攀岩", "Horse Polo": "马术", "Polo": "马术", "Dodgeball": "躲避球", "Croquet": "槌球", "Arm wrestling": "掰手腕", "Basque pelota": "回力球", "Roller sports": "轮滑", "Roller speed skating": "轮滑", "Inline speed skating": "轮滑", "Dragon boat": "龙舟", "Tug of war": "拔河", "Parachuting": "跳伞", "Teqball": "足球", "Kabaddi": "卡巴迪", "Korfball": "合球", "Dance": "舞蹈", "DanceSport": "舞蹈", "Breaking": "舞蹈", "Sambo": "桑博", "Bodybuilding": "健美"}
-赛车词 = re.compile(r"formula|motogp|grand prix motorcycle|motorsport|auto racing|motorcycl|rally|touring car|sports ?car|endurance racing|nascar|indycar|kart|speedway|superbike|motocross|supercross|trials|drag racing|racing$", re.I)
+赛车词 = re.compile(r"formula|motogp|grand prix motorcycle|motorsport|auto racing|motorcycl|rally|touring car|sports ?car|endurance racing|nascar|indycar|\bkart|speedway|superbike|motocross|supercross|motorcycle trials|(?:motor|drag|stock car|truck|air|powerboat|speedboat|touring car|sports car) racing", re.I)
 
 
 # ---------- 维基百科：读表格 ----------
@@ -88,7 +88,10 @@ def 日期(s, 年, 月=0):
     m1 = a[1] or (月 if 月 and b[1] else m2)                      # 十一月那张表里的「28–6 December」＝十一月二十八到十二月六日
     if b[0] and b[0] < a[0] and m1 == m2 and not b[1]:
         m2 = m1 % 12 + 1
-    y2 = b[2] or 年; y1 = a[2] or (y2 - 1 if m1 > m2 else y2)
+    if b[2] or a[2]:
+        y2 = b[2] or a[2] + (m1 > m2); y1 = a[2] or y2 - (m1 > m2)
+    else:                                                          # 没写年份又跨年：一月那张表是从去年来的，其他的是到明年
+        y1 = 年 - 1 if m1 > m2 and 月 == 1 else 年; y2 = y1 + (m1 > m2)
     try:
         d1, d2 = dt.date(y1, m1, a[0]), dt.date(y2, m2, b[0] or a[0])
         return (d1.isoformat(), max(d1, d2).isoformat())
@@ -186,7 +189,7 @@ def 一联(编, 名, 开月, 榜):
         if 榜:
             分 = {}
             for t, a, b, p, q, g, _ in 场:
-                if p is None or q is None or (编 in ("ucl", "uel", "uecl") and str(g).isdigit() and int(g) > 8):
+                if p is None or q is None or (编 in ("ucl", "uel", "uecl") and not (str(g).isdigit() and int(g) <= (6 if 编 == "uecl" else 8))):      # 只算联赛阶段
                     continue
                 for 队, 得, 失 in ((a, p, q), (b, q, p)):
                     r = 分.setdefault(队, [0] * 7); r[0] += 1; r[1 if 得 > 失 else 2 if 得 == 失 else 3] += 1; r[4] += 得; r[5] += 失; r[6] += 3 if 得 > 失 else 1 if 得 == 失 else 0
@@ -237,7 +240,7 @@ def f1():
         R = get_json(J + "%d.json?limit=40" % y, timeout=30)["MRData"]["RaceTable"]["Races"]
         z = lambda s: int(dt.datetime.strptime(s["date"] + "T" + (s.get("time") or "12:00:00Z"), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc).timestamp())
         节 = (("FirstPractice", "练习 1"), ("SecondPractice", "练习 2"), ("ThirdPractice", "练习 3"), ("SprintQualifying", "冲刺排位"), ("Sprint", "冲刺赛"), ("Qualifying", "排位赛"))
-        return [[z(r), r["raceName"], r["Circuit"]["circuitName"], r["Circuit"]["Location"]["country"], [[b, z(r[a])] for a, b in 节 if r.get(a)], 1 if r.get("time") else 0] for r in R]
+        return [[r["date"], r["date"], r["raceName"], r["Circuit"]["circuitName"] + ", " + r["Circuit"]["Location"]["country"]] if not r.get("time") else [z(r), r["raceName"], r["Circuit"]["circuitName"], r["Circuit"]["Location"]["country"], [[b, z(r[a])] for a, b in 节 if r.get(a)], 1 if r.get("time") else 0] for r in R]
     出["cal"] = 年历(y); time.sleep(.6)
     try:
         出["next"] = 年历(y + 1)
@@ -248,7 +251,8 @@ def f1():
     for r in get_json(J + "%d/results/1.json?limit=40" % y, timeout=30)["MRData"]["RaceTable"]["Races"]:
         d = r["Results"][0]; 赢[r["raceName"]] = d["Driver"]["givenName"] + " " + d["Driver"]["familyName"]
     for r in 出["cal"]:
-        r.append(赢.get(r[1], ""))
+        if not isinstance(r[0], str):
+            r.append(赢.get(r[1], ""))
     time.sleep(.6)
     S = get_json(J + "%d/driverstandings.json?limit=40" % y, timeout=30)["MRData"]["StandingsTable"]["StandingsLists"]
     出["drv"] = [[d["Driver"]["givenName"] + " " + d["Driver"]["familyName"], (d.get("Constructors") or [{}])[-1].get("name", ""), float(d["points"]), int(d["wins"])] for d in S[0]["DriverStandings"]] if S else []
@@ -264,7 +268,7 @@ def f1():
       ("f2", "F2", "{y} Formula 2 Championship", "汽车"), ("f3", "F3", "{y} FIA Formula 3 Championship", "汽车"), ("fe", "电动方程式", "{s} Formula E World Championship", "汽车"), ("wrc", "世界拉力赛 WRC", "{y} World Rally Championship", "汽车"), ("dakar", "达喀尔拉力赛", "{y} Dakar Rally", "汽车"), ("wec", "世界耐力赛 WEC（勒芒）", "{y} FIA World Endurance Championship", "汽车"), ("indy", "IndyCar", "{y} IndyCar Series", "汽车"), ("nascar", "NASCAR", "{y} NASCAR Cup Series", "汽车"), ("sgt", "日本 Super GT", "{y} Super GT Series", "汽车"), ("gtwa", "亚洲 GT", "{y} GT World Challenge Asia", "汽车"), ("dtm", "德国 DTM", "{y} Deutsche Tourenwagen Masters", "汽车"), ("btcc", "英国房车赛", "{y} British Touring Car Championship", "汽车")]
 
 
-def 赛历(T们, 年):
+def 赛历(T们, 年, 跨年=False):
     """找赛历那张表：有日期、有比赛名字或赛道，十行上下。跨年的系列年份由表里的月份顺序推。"""
     好 = []
     for T in T们:
@@ -280,6 +284,13 @@ def 赛历(T们, 年):
                 if len(r) <= max(日, 名) or len(set(r)) == 1:
                     continue
                 文 = r[日] if not re.fullmatch(r"(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day", r[日]) or len(r) <= 日 + 1 else r[日 + 1]
+                本月 = next((月号[w[:3].lower()] for w in re.findall(r"[A-Za-z]{3,}", 文) if w[:3].lower() in 月号), 0)
+                if not re.search(r"20\d\d", 文) and 本月:                # 跨年的系列（电动方程式十二月开赛）：第一站在年底，就从前一年算起，过了年再加一
+                    if not 前月 and 本月 >= 9 and 跨年:
+                        y = 年 - 1
+                    elif 前月 and 本月 < 前月 - 3 and y < 年:
+                        y = 年
+                    前月 = 本月
                 d = 日期(文, y)
                 if not d or r[名].lower() in ("", "tba"):
                     continue
@@ -314,22 +325,31 @@ def 赛车():
     出, 旧 = {}, (load("live/races.json", {}) or {}).get("s", {})
     y = now().year
     try:
-        出["f1"] = dict(f1(), n="F1", k="汽车")
-        if not 出["f1"]["next"]:                                      # 接口还没有明年的，先用维基的
-            出["f1"]["next"] = [[int(dt.datetime.fromisoformat(a[1] + "T12:00:00+00:00").timestamp()), a[2], a[3], "", [], 0] for a in 赛历(表们(维("%d Formula One World Championship" % (y + 1))), y + 1)]
+        F, 前 = dict(f1(), n="F1", k="汽车"), 旧.get("f1") or {}
+        维历 = lambda y: 赛历(表们(维("%d Formula One World Championship" % y)), y)      # 只有日期没有几点的，存日期就好，不假装知道时间
+        if not F["cal"]:                                              # 一月到开季前，接口常常还没有今年的赛历：先用维基的
+            F["cal"] = 维历(y) or (前.get("next") if 前.get("y") == y - 1 else 前.get("cal")) or []
+        if not F["next"] and now().month >= 9:
+            F["next"] = 维历(y + 1)
+        F["py"] = y
+        if not F["drv"]:                                              # 还没开季，积分榜留去年的
+            F["drv"], F["team"], F["py"] = 前.get("drv") or [], 前.get("team") or [], 前.get("py") or 前.get("y") or y - 1
+        出["f1"] = F
     except Exception as e:
         print("  F1 没读到：", str(e)[:80])
         if 旧.get("f1"):
             出["f1"] = 旧["f1"]
     for 编, 名, 页, 种 in 系列:
         一 = dict(旧.get(编) or {}, n=名, k=种)
-        for 哪, yy in (("next", y + 1), ("cal", y)):
+        if 一.get("y") and 一["y"] != y:                               # 跨年了：去年的「明年」变成今年
+            一["cal"], 一["next"], 一["y"] = 一.get("next") or [], [], y
+        for 哪, yy in (("cal", y), ("next", y + 1)):
             if 哪 == "cal" and 一.get("cal") and 一.get("y") == y and now().month in (1, 12) and 一.get("pt"):
                 continue                                               # 赛季结束了，不用再读
             页名 = 页.format(y=yy, s="%d–%02d" % (yy - 1, yy % 100))
             try:
                 T = 表们(维(页名))
-                L = 赛历(T, yy)
+                L = 赛历(T, yy, "{s}" in 页)
                 if 哪 == "next":
                     一["next"] = L or 一.get("next", [])
                 else:
@@ -345,6 +365,32 @@ def 赛车():
         raise ValueError("赛车只有 %d 个系列" % len(出))
     save("live/races.json", {"updated": now().strftime("%Y-%m-%d %H:%M"), "s": 出})
     print("赛车：", {v["n"]: [len(v.get("cal") or []), len(v.get("next") or []), len(v.get("pt") or v.get("drv") or [])] for v in 出.values()})
+
+
+def 两年大赛(旧):
+    """今年的一定要有；十一月起顺便看明年，明年的页还没写好也不影响今年。刚过去七十五天的留着，元旦那天才不会忽然全不见。"""
+    出 = 大赛(now().year)
+    if now().month >= 11:
+        try:
+            出 += 大赛(now().year + 1)
+        except Exception as e:
+            print("  明年的大赛还没有：", str(e)[:60]); 出 += [x for x in 旧 if x[0] >= "%d" % (now().year + 1)]
+    界, 有 = (now() - dt.timedelta(days=75)).strftime("%Y-%m-%d"), {(x[0], x[4]) for x in 出}
+    return [x for x in 旧 if 界 <= x[1] and x[0] < "%d" % now().year and (x[0], x[4]) not in 有] + 出
+
+
+def 两年羽球(旧):
+    出 = {str(now().year): 羽球(now().year)}
+    if now().month >= 11:
+        try:
+            出[str(now().year + 1)] = 羽球(now().year + 1)
+        except Exception as e:
+            print("  明年的羽球还没有：", str(e)[:60])
+            if 旧.get(str(now().year + 1)):
+                出[str(now().year + 1)] = 旧[str(now().year + 1)]
+    elif now().month <= 2 and 旧.get(str(now().year - 1)):
+        出[str(now().year - 1)] = 旧[str(now().year - 1)]
+    return 出
 
 
 def run(全部=True):
@@ -365,7 +411,7 @@ def run(全部=True):
     if 好:
         out["times"]["赛程比分"] = now().strftime("%Y-%m-%d %H:%M")
     if 全部:
-        for 键, 名, 做 in (("cal", "大赛日历", lambda: 大赛(now().year)[-400:] + 大赛(now().year + 1) if now().month >= 11 else 大赛(now().year)), ("bwf", "羽球巡回赛", lambda: {str(y): 羽球(y) for y in ((now().year, now().year + 1) if now().month >= 11 else (now().year,))}), ("msl", "马超", 马超), ("news", "运动新闻", 新闻)):
+        for 键, 名, 做 in (("cal", "大赛日历", lambda: 两年大赛(旧.get("cal") or [])), ("bwf", "羽球巡回赛", lambda: 两年羽球(旧.get("bwf") or {})), ("msl", "马超", 马超), ("news", "运动新闻", 新闻)):
             if 键 in ("cal", "bwf", "msl") and out["times"].get(名, "") > (now() - dt.timedelta(hours=60)).strftime("%Y-%m-%d %H:%M") and out.get(键):
                 continue                                               # 维基的三天看一次就够
             try:

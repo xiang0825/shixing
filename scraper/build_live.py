@@ -36,7 +36,7 @@ def 天灾们(写):
     球 = []
     for x in 灾.get("gdacs") or []:
         数 = re.search(r"([\d.]+) (ha|km/h|km2)", x[4])
-        球.append([{"FL": "水灾", "TC": "风暴", "VO": "火山", "WF": "火灾", "DR": "旱灾", "TS": "地震"}[x[0]], x[1], 三.get(x[10], ""), re.sub(r"-(?:20)?\d\d$", "", x[3]), round(float(数.group(1))) if 数 else 0, x[5], x[6], x[7], x[8], x[9].replace("http://", "https://"), x[2] if x[0] == "DR" else ""])
+        球.append([{"FL": "水灾", "TC": "风暴", "VO": "火山", "WF": "火灾", "DR": "旱灾", "TS": "海啸"}[x[0]], x[1], 三.get(x[10], ""), re.sub(r"-(?:20)?\d\d$", "", x[3]), round(float(数.group(1))) if 数 else 0, x[5], x[6], x[7], x[8], x[9].replace("http://", "https://"), x[2] if x[0] == "DR" else ""])
     火 = sorted([x for x in 球 if x[0] == "火灾"], key=lambda x: (-x[1], -x[4]))[:90]
     老 = (now() - dt.timedelta(hours=10)).strftime("%Y-%m-%d %H:%M")          # 太久没更新的宁可不放，不要把旧的当成现在的
     if (灾.get("water") or {}).get("t", "") < 老:
@@ -48,14 +48,14 @@ def 天灾们(写):
     急 = {}                                                         # 首页那一条红的：哪几州现在要留意
     for x in 份["water"].get("L", []):
         if x[3] == 3:
-            急.setdefault(x[2], [0, 0, ""])[0] += 1
+            急.setdefault(x[2], [0, 0, "", ""])[0] += 1
     for x in 份["pps"]:
-        急.setdefault(x[2], [0, 0, ""])[1] += 1
+        急.setdefault(x[2], [0, 0, "", ""])[1] += 1
     for w in 份["warn"]:
         if w[0] in ("连续大雨警报", "热带气旋警报", "地震海啸通知"):
             for z in w[3]:
-                急.setdefault(z, [0, 0, ""])[2] = w[0]
-    天灾们.急 = {"t": 灾.get("water_t", ""), "z": 急}
+                急.setdefault(z, [0, 0, "", ""])[2:] = [w[0], w[2]]
+    天灾们.急 = {"t": 份["water"].get("t", ""), "p": 灾.get("pps_t", ""), "z": 急}
     return {"d-disaster.js": 写("d-disaster.js", "disaster", 份)}, {"天灾": 灾.get("water_t", ""), "撤离中心": 灾.get("pps_t", "")}
 
 
@@ -88,9 +88,14 @@ def 运动们(写):
             本.setdefault(k, []).append([a[0], a[1], a[2], a[4], 译.get(a[0]) or "", a[3], "MY" if a[4] not in ("CNA", "海峡时报") else "SG"])
     for k, L in 本.items():
         本[k] = sorted(L, key=lambda a: (a[6] != "MY", -a[2]))[:14]
-    日 = [[x[0], x[1], "赛车" if sports.赛车词.search(x[2]) else sports.运动名.get(x[2], sports.运动名.get(x[2].capitalize(), x[2])), x[3], x[4], x[6], 译.get(x[4]) or ""] for x in 动.get("cal") or []]
+    日 = [[x[0], x[1], sports.运动名.get(x[2]) or sports.运动名.get(x[2].capitalize()) or ("赛车" if sports.赛车词.search(x[2]) else x[2]), x[3], x[4], x[6], 译.get(x[4]) or ""] for x in 动.get("cal") or []]
     界 = (now() - dt.timedelta(days=75)).strftime("%Y-%m-%d")
-    日 = sorted([x for x in 日 if x[1] >= 界], key=lambda x: (x[0], x[1]))
+    一 = {}
+    for x in 日:                                                    # 跨年的比赛两年的页都会写，留有写地点的那一条
+        k = (re.sub(r"\W", "", x[4].lower()), x[1])
+        if x[1] >= 界 and (k not in 一 or not 一[k][3] and x[3]):
+            一[k] = x
+    日 = sorted(一.values(), key=lambda x: (x[0], x[1]))
     大 = {"d-sport.js": 写("d-sport.js", "sport", {"times": 动.get("times", {}), "lg": 动.get("lg", {}), "bwf": 动.get("bwf", {}), "msl": 动.get("msl", {}), "cal": [x for x in 日 if x[2] != "赛车"], "news": {k: v for k, v in 闻.items() if k not in 车类}, "loc": {k: v for k, v in 本.items() if k not in 车类}}),
          "d-race.js": 写("d-race.js", "race", {"at": 车.get("updated", ""), "s": 车.get("s", {}), "cal": [x for x in 日 if x[2] == "赛车"], "news": {k: 闻.get(k, []) for k in 车类}, "loc": {k: 本.get(k, []) for k in 车类}})}
     金 = load("live/gold.json", {})

@@ -179,6 +179,11 @@ def _修规格(s, 年):
     """来源没填的资料它也画叉。二〇一七年后的车不会没有安全气囊：整组都是叉的，写「来源没写」，不写「没有」。"""
     出, 全空 = [], False
     for 大, 行 in s or []:
+        if not 行:                                                     # 并表时别的款式才有的大项，这一款是空的
+            continue
+        if len(大) > 60 and "over 5 years" in 大:                       # 来源估的五年养车费，标题里混着一大段说明
+            共 = re.search(r"RM ([\d,.]+)", 大)
+            大, 行 = "Five Years", ([["Five Total", "RM " + 共.group(1).rstrip(".")]] if 共 else []) + [[k, "RM " + v if v[:1].isdigit() else v] for k, v in 行 if v != "0.00" and k not in ("Road Tax", "Insurance")]      # 表里是第一年的，标题里是五年的
         if 年 >= 2017 and 大 == "Safety" and ["Airbags", "没有"] in 行:
             全空 = not any(v == "有" for _, v in 行)
             行 = [[k, 缺写 if v == "没有" and (全空 or k == "Airbags") else v] for k, v in 行]

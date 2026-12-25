@@ -990,8 +990,9 @@ var 看着 = [];
   /* ---------- 首页 ---------- */
   function 灾条(z) {      // 有州属要留意才出现；选了城市就只说你那一州
     if (位.c !== "MY" || !z || !z.z) return null; var 名 = { "Kuala Lumpur": "吉隆坡", "Johor": "柔佛", "Selangor": "雪兰莪", "Perak": "霹雳", "Melaka": "马六甲", "Penang": "槟城", "Pulau Pinang": "槟城", "Sabah": "沙巴", "Sarawak": "砂拉越", "Kedah": "吉打", "Perlis": "玻璃市", "Kelantan": "吉兰丹", "Terengganu": "登嘉楼", "Pahang": "彭亨", "Negeri Sembilan": "森美兰", "Putrajaya": "布城", "Labuan": "纳闽" }, 我 = 名[位.s], L = Object.keys(z.z), a;
-    if ((Date.now() - new Date((z.t || "2000-01-01 00:00").replace(" ", "T") + ":00+08:00")) / 36e5 > 10 || !L.length || 我 && !z.z[我]) return null;
-    a = 我 ? z.z[我] : null; return el("a", { class: "dzbar", href: "#/disaster" }, svg(图标.alert), el("span", {}, 我 ? 我 + "：" + [a[2], a[0] ? a[0] + " 个河流站超过危险线" : "", a[1] ? a[1] + " 个撤离中心开着" : ""].filter(Boolean).join("，") : L.slice(0, 4).join("、") + (L.length > 4 ? "等 " + L.length + " 州" : "") + "现在要留意水灾"));
+    var 新 = function (t) { return t && (Date.now() - new Date(t.replace(" ", "T") + ":00+08:00")) / 36e5 < 10; }, 水 = 新(z.t), 撤 = 新(z.p), 有 = {};      // 三样各看各的有没有过期
+    L.forEach(function (k) { var x = z.z[k], y = [水 ? x[0] : 0, 撤 ? x[1] : 0, x[3] && new Date(x[3] + "+08:00") > Date.now() ? x[2] : ""]; if (y[0] || y[1] || y[2]) 有[k] = y; }); L = Object.keys(有);
+    if (!L.length || 我 && !有[我]) return null; a = 我 ? 有[我] : null; return el("a", { class: "dzbar", href: "#/disaster" }, svg(图标.alert), el("span", {}, 我 ? 我 + "：" + [a[2], a[0] ? a[0] + " 个河流站超过危险线" : "", a[1] ? a[1] + " 个撤离中心开着" : ""].filter(Boolean).join("，") : L.slice(0, 4).join("、") + (L.length > 4 ? "等 " + L.length + " 州" : "") + "现在有天灾要留意"));
   }
   function 首页() {
     var h = D.home || {}, r = 热料(true) || {}, 送 = (h.epic || []).map(送卡); tv = D.tv || tv;

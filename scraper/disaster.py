@@ -25,14 +25,17 @@ def 水位():
         try:
             t = get(水站 % k, timeout=40, tries=2)
         except Exception as e:
-            print("  水位", 名, "没读到：", str(e)[:50]); continue
+            print("  水位", 名, "没读到：", str(e)[:50]); 州况[名] = [-1, 0, 0, 0]; continue          # -1＝没读到，网页不会说这一州没事
         数, 警 = 0, [0, 0, 0]
         for r in re.findall(r"<tr.*?</tr>", t, re.S):
             c = [text(x) for x in re.findall(r"<td[^>]*>(.*?)</td>", r, re.S)]
             if len(c) < 12:
                 continue
             m = re.match(r"(\d\d)/(\d\d)/(\d{4}) (\d\d):(\d\d)", c[6])
-            刻 = dt.datetime(int(m[3]), int(m[2]), int(m[1]), int(m[4]), int(m[5]), tzinfo=MY) if m else None
+            try:
+                刻 = dt.datetime(int(m[3]), int(m[2]), int(m[1]), int(m[4]), int(m[5]), tzinfo=MY) if m else None
+            except ValueError:
+                刻 = None
             位高, 界 = 小数(c[7]), [小数(x) for x in c[8:12]]
             if not 刻 or not dt.timedelta(hours=-1) < 今 - 刻 < dt.timedelta(hours=6) or 位高 is None or None in 界[1:] or not 界[1] <= 界[2] <= 界[3] or 界[3] <= 0 or 位高 > 界[3] + 12:
                 continue
@@ -44,13 +47,14 @@ def 水位():
                 出.append([c[2][:60], c[3], 名, 级, 位高, 界[1], 界[2], 界[3], int(刻.timestamp()), p[0], p[1]])
         州况[名] = [数] + 警
         time.sleep(1)
-    if sum(v[0] for v in 州况.values()) < 100:
-        raise ValueError("水位只读到 %d 站" % sum(v[0] for v in 州况.values()))
+    共 = sum(max(0, v[0]) for v in 州况.values())
+    if 共 < 100:
+        raise ValueError("水位只读到 %d 站" % 共)
     return {"t": 最新, "州": 州况, "L": sorted(出, key=lambda x: (-x[3], -(x[4] - x[5])))}
 
 
 def 撤离():
-    L = (get_json("https://infobencanajkmv2.jkm.gov.my/api/pusat-buka.php?a=0&b=0", timeout=30) or {}).get("points") or []
+    L = (get_json("https://infobencanajkmv2.jkm.gov.my/api/pusat-buka.php?a=0&b=0", timeout=20, tries=1) or {}).get("points") or []
     洲 = {"pulau pinang": "槟城", "melaka": "马六甲", "negeri sembilan": "森美兰", "johor": "柔佛", "kedah": "吉打", "kelantan": "吉兰丹", "pahang": "彭亨", "perak": "霹雳", "perlis": "玻璃市", "sabah": "沙巴", "sarawak": "砂拉越", "selangor": "雪兰莪", "terengganu": "登嘉楼"}
     出 = []
     for x in L:
@@ -75,11 +79,16 @@ def 警报():
     合 = {}
     for x in 出:                                                      # 同一次发的同一种警报分几段时间，并成一条
         y = 合.setdefault((x[0], x[5]), x)
-        y[1], y[2] = min(y[1], x[1]), max(y[2], x[2])
-    最近 = {}
-    for x in sorted(合.values(), key=lambda x: x[5], reverse=True):
-        最近.setdefault((x[0], x[1][:10], x[2][:10]), x)
-    return list(最近.values())
+        if y is not x:
+            y[1], y[2] = min([a for a in (y[1], x[1]) if a] or [""]), max(y[2], x[2])
+            y[3] += [z for z in x[3] if z not in y[3]]
+            if x[4] not in y[4]:
+                y[4] = (y[4] + "\n" + x[4])[:1800]
+    果 = []
+    for x in sorted(合.values(), key=lambda x: x[5], reverse=True):       # 后来又发的，要连地方都包得住前一次，才用新的盖掉旧的
+        if not any(y[0] == x[0] and y[2][:10] >= x[2][:10] and set(x[3]) <= set(y[3]) for y in 果):
+            果.append(x)
+    return 果
 
 
 def 全球(t=None):
@@ -110,6 +119,9 @@ def email_ts(s):
 def run():
     旧, 好 = load("live/disaster.json", {}), 0
     out = dict(旧)
+    if not out.get("gdacs"):                                        # 一天只能读一次，还没轮到就先用仓库里那份（里面有日期，过期的自己会去掉）
+        out.update({k: v for k, v in (load("keep/gdacs.json", {}) or {}).items() if k.startswith("gdacs")})
+    out["gdacs"] = [x for x in out.get("gdacs") or [] if x[6] > time.time() - 7 * 86400]
     for k, 名, f in (("water", "水位", 水位), ("pps", "撤离中心", 撤离), ("warn", "气象警报", 警报)):
         try:
             out[k] = f(); out[k + "_t"] = now().strftime("%Y-%m-%d %H:%M"); 好 += 1

@@ -480,6 +480,8 @@ body:has(#tabs[hidden]) .cmpbar{top:58px}
 .call{display:flex;flex-wrap:wrap;gap:10px}
 .call a{flex:1 1 130px;display:flex;flex-direction:column;padding:10px 14px;border:1px solid var(--edge);border-radius:var(--r-card)}
 .call b{font-size:24px;line-height:1.2;color:var(--hot)}.call span{font-size:13px;color:var(--body)}
+.goldnow,.calc .big{overflow-wrap:anywhere}
+.dplace .row-h{gap:4px 10px;flex-wrap:wrap}
 .goldnow{margin:0!important;font-size:32px!important;font-weight:700;line-height:1.25;color:var(--price);transition:color .4s}
 .goldnow.up1{color:var(--hot)}.goldnow.dn1{color:var(--price)}
 .gold .tools{margin:12px 0 0}

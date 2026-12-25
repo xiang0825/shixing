@@ -41,7 +41,7 @@ Facebook、Instagram、TikTok、LinkedIn、Mudah、Carousell、JobStreet、Indee
 - 登记和油价：data.gov.my（CC BY 4.0）。州属不用，因为八成多登记在代理公司名下
 
 ## 天灾、运动、金价的资料
-- 水位 publicinfobanjir.water.gov.my、撤离中心 infobencanajkmv2.jkm.gov.my、警报 data.gov.my；超过十小时没更新的不显示，免得把旧的当成现在的（data.gov.my 自己的水位接口停在 2024 年，不能用）
+- 水位 publicinfobanjir.water.gov.my、撤离中心 infobencanajkmv2.jkm.gov.my（GitHub 的机器在国外，常常连不上；读不到就只放官网按钮，不写「没有」）、警报 data.gov.my；超过十小时没更新的不显示，免得把旧的当成现在的（data.gov.my 自己的水位接口停在 2024 年，不能用）
 - 全球灾害 GDACS：它的 robots.txt 写明只在格林威治 4:00～6:45 来、一分钟最多一次，程序照做，一天一次；地震由网页直接问 USGS
 - 新闻分地点和灾种：`scraper/newsplace.py`；底图 `site/map.js` 来自 Natural Earth（公有领域）
 - 赛程比分 fixturedownload.com；F1 用 Jolpica；羽球、马超、其他赛车和「全部运动大赛日历」来自维基百科（CC BY-SA 4.0，三天看一次，一页一页慢慢读）
