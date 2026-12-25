@@ -37,8 +37,8 @@ def github():
                 L = sorted(合.values(), key=lambda x: -(x.get("u") or 0))
             for x in L[:多 or None]:
                 r, z = 库.setdefault(x["n"], {}), zh.get(x["n"])
-                r.update({"s": x["s"], "l": x.get("l") or r.get("l", "")})
-                r["d"] = z["z"] if z else x["d"]
+                r.update({"s": x["s"] or r.get("s", 0), "l": x.get("l") or r.get("l", "")})
+                r["d"] = z["z"] if z else x["d"] or r.get("d", "")
                 if x.get("c"):
                     r["c"] = x["c"]
                 榜[k].append([x["n"], x.get("u") or 0])
@@ -126,13 +126,19 @@ def run():
     游["awards"] = load("game_awards.json", {})
     时 = {"GitHub 榜": 主["updated"], "吃瓜和热榜": load("live/gossip.json", {}).get("updated", ""), "找工作": 职况.get("updated", ""), **{k + "（二手）": v for k, v in 二["times"].items()}, **pc["shops"], **{k + "（配件）": v for k, v in 件.get("shops", {}).items()}, **{k + "（手机）": v for k, v in ph.get("shops", {}).items()}, **{k + "（外设）": v for k, v in 外.get("shops", {}).items()},
          **tv.get("times", {}), **游.get("times", {}), **书.get("times", {}), "本地模型": m.get("updated", "")}
-    大 = {"data.js": 写("data.js", None, {"built": now().strftime("%Y-%m-%d %H:%M"), "gh": 小, "ai": {"updated": m.get("updated", ""), "list": m.get("list", []), "picks": load("model_picks.json", [])}, "home": 首, "times": 时, "jobs": 职况}),
+    大 = {"data.js": 写("data.js", None, {"built": now().strftime("%Y-%m-%d %H:%M"), "gh": 小, "ai": {"updated": m.get("updated", ""), "list": m.get("list", []), "picks": load("model_picks.json", [])}, "home": 首, "times": 时, "jobs": 职况, "partcc": [c for c, v in load("live/parts_region.json", {}).items() if c != "MY" and len(v["list"]) > 150]}),
          "d-gh.js": 写("d-gh.js", "ghm", 主), "d-ghc.js": 写("d-ghc.js", "ghc", 分), "d-used.js": 写("d-used.js", "used", 二),
          "d-pc.js": 写("d-pc.js", "pc", pc), "d-ph.js": 写("d-ph.js", "ph", {"updated": ph.get("updated", ""), "shops": ph.get("shops", {}), "list": 手, "best": ph.get("best", []), "brands": ph.get("brands", [])}),
          "d-tv.js": 写("d-tv.js", "tv", {k: tv.get(k, {}) for k in ("items", "lists", "times", "nf_week")}), "d-game.js": 写("d-game.js", "game", 游), "d-book.js": 写("d-book.js", "book", 书), "d-gear.js": 写("d-gear.js", "gear", 外)}
     大.update(热榜们()); 大.update(职大)
     if 件:
         import parts
+        区件 = load("live/parts_region.json", {})
+        多 = 区件.get("MY", {})                                 # 马来西亚多的那一家，并进同一份
+        件 = dict(件, list=件["list"] + 多.get("list", []), shops={**件["shops"], **多.get("shops", {})})
+        for cc, v in 区件.items():
+            if cc != "MY" and len(v["list"]) > 150:
+                大["parts-%s.js" % cc] = 写("parts-%s.js" % cc, "parts_" + cc, v)
         大["parts.js"] = 写("parts.js", "parts", {"updated": 件["updated"], "shops": 件["shops"], "cats": 件["cats"], "list": [{k: v for k, v in x.items() if v} for x in 件["list"]],
                                               "gpu": {k: list(v) for k, v in parts.显卡表.items()}, "cpu": {k: list(v[:2]) for k, v in parts.处理器表.items()}})
     版 = now().strftime("%m%d%H%M%S")                 # 每次合成换一个版号：手机桌面上的网页一比就知道有没有新的

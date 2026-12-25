@@ -3,13 +3,13 @@ python3 scraper/run_all.py          全部（每天早晚各一次）
 python3 scraper/run_all.py github   只更新 GitHub 榜、吃瓜、热榜、二手（每小时一次）
 python3 scraper/run_all.py 书       只抓一样（名字看下面那张表）"""
 import concurrent.futures as F, os, sys, time, traceback
-import books, build, games, gear, github_rank, gossip, hot, jobs, media, models_rank, parts, pc_price, phone_price, translate, used
+import books, build, games, gear, github_rank, gossip, hot, jobs, media, models_rank, parts, parts_region, pc_price, phone_price, translate, used
 
-全部 = (("GitHub", github_rank.run), ("吃瓜", gossip.run), ("热榜", hot.run), ("二手", used.run), ("找工作", jobs.run), ("电脑价格", pc_price.run), ("配件", parts.run), ("手机价格", phone_price.run), ("外设", gear.run), ("影视", media.run), ("游戏", games.run), ("书", books.run), ("本地模型", models_rank.run))
+全部 = (("GitHub", github_rank.run), ("吃瓜", gossip.run), ("热榜", hot.run), ("二手", used.run), ("找工作", jobs.run), ("电脑价格", pc_price.run), ("配件", parts.run), ("地区配件", parts_region.run), ("手机价格", phone_price.run), ("外设", gear.run), ("影视", media.run), ("游戏", games.run), ("书", books.run), ("本地模型", models_rank.run))
 
 
 # 同一群里的一个接一个（同一家网站不能同时读），群和群之间一起跑
-群 = (("GitHub",), ("吃瓜", "热榜"), ("二手", "找工作"), ("电脑价格", "配件", "手机价格", "外设", "书"), ("影视", "游戏", "本地模型"))
+群 = (("GitHub",), ("吃瓜", "热榜"), ("二手", "找工作"), ("电脑价格", "配件", "手机价格", "外设", "书"), ("影视", "游戏", "本地模型"), ("地区配件",))
 
 
 def 主(只抓=""):

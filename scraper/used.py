@@ -42,14 +42,14 @@ def lowyat(页=8):
 
 
 def ptt():
-    out = []
+    out, 旧 = [], load("live/used.json", {}).get("by", {}).get("TW", [])
     for b, 类 in 板.items():
         if not 类:
             continue
         try:
             t = get("https://www.ptt.cc/atom/%s.xml" % b)
         except Exception as e:
-            print("  PTT", b, "没抓到：", str(e)[:50]); continue
+            print("  PTT", b, "没抓到，用上次的：", str(e)[:50]); out += [x for x in 旧 if x.get("g") == [类]]; continue
         for e in re.findall(r"<entry>(.*?)</entry>", t, re.S):
             g = lambda k: (re.search(r"<%s[^>]*>(.*?)</%s>" % (k, k), e, re.S) or [0, ""])[1]
             名 = text(g("title"))
@@ -63,7 +63,7 @@ def ptt():
                 刻 = 0
             out.append({"n": 简(re.sub(r"^\[[^\]]*\]\s*", "", 名))[:110], "p": 0, "u": u.group(1), "s": "PTT", "t": 刻, "a": 简(地.group(1)) if 地 else "", "g": [类]})
         time.sleep(1.2)
-    return out
+    return sorted(out, key=lambda x: -x["t"])
 
 
 def run():

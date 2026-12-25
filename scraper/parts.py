@@ -101,7 +101,7 @@ def 硬盘(t, v, d):
     s = t + " " + v
     if re.search(r"external|portable|enclosure|flash|usb|XS1000|find my|memory card", s, re.I):
         return None
-    种 = "HDD" if re.search(r"hard drive|hard disk|HDD", s, re.I) and not re.search(r"SSD|solid state", s, re.I) else "NVMe" if re.search(r"nvme|m\.2|pcie", s, re.I) else "SATA"
+    种 = "HDD" if re.search(r"hard drive|hard disk|HDD", s, re.I) and not re.search(r"SSD|solid state", s, re.I) else "NVMe" if re.search(r"nvme|pcie", s, re.I) or re.search(r"m\.2", s, re.I) and not re.search(r"\bsata", s, re.I) else "SATA"
     c = 容量们(v) or 容量们(t)
     if len(set(c)) != 1 or c[0] < 200:
         return None
@@ -130,7 +130,7 @@ def 机箱(t, v, d):
 
 
 def 散热(t, v, d):
-    if re.search(r"thermal paste|bracket|upgrade kit|fan hub|controller", t, re.I):
+    if re.search(r"thermal paste|bracket|upgrade kit|fan hub|controller|notepal|notebook|laptop|cooling pad|\bpad\b", t, re.I):
         return None
     水 = bool(re.search(r"liquid|aio|water", t, re.I))
     r = 数(r"\b(120|240|280|360|420)\b", t) if 水 else 0
@@ -164,9 +164,9 @@ def 屏幕(t, v, d):
 
 牌子 = ["ASUS", "MSI", "GIGABYTE", "ASRock", "Colorful", "AMD", "Intel", "Zotac", "Gainward", "Sapphire", "XFX", "PowerColor", "Leadtek", "Palit", "Galax", "Inno3D", "Corsair", "Kingston", "XPG", "ADATA", "G.Skill", "Lexar", "Apacer", "T-Force", "Team", "Crucial", "Patriot", "Samsung", "WD", "Western Digital",
       "Seagate", "Toshiba", "HIKSEMI", "Hikvision", "Addlink", "Acer", "Cooler Master", "DeepCool", "GamerStorm", "Thermalright", "Thermaltake", "NZXT", "Lian Li", "Tecware", "Invasion", "Gamdias", "1st Player", "Acegeek", "FSP", "Seasonic", "Silverstone", "be quiet", "ID-COOLING", "Arctic", "Noctua", "Montech", "HYTE", "Fractal", "Slevcase",
-      "TRYX", "Ocypus", "GameMax", "darkFlash", "Aigo", "Jonsbo", "Phanteks", "TCOMAS", "EVGA", "Antec", "InWin", "Valkyrie", "AOC", "BenQ", "Philips", "LG", "Dell", "Alienware", "HP", "Lenovo", "ViewSonic", "Xiaomi", "Titan Army", "KTC", "Redmi", "Huawei", "Prism+", "JOI"]
+      "TRYX", "Ocypus", "GameMax", "darkFlash", "Aigo", "Jonsbo", "Phanteks", "TCOMAS", "EVGA", "Antec", "InWin", "Valkyrie", "AOC", "BenQ", "Philips", "LG", "Dell", "Alienware", "HP", "Lenovo", "ViewSonic", "Xiaomi", "Titan Army", "KTC", "Redmi", "Huawei", "Prism+", "JOI", "TeamGroup", "ID Cooling", "Biostar", "KIOXIA", "Dahua", "Okinos", "Ant Esports", "DAWG", "Origin Code", "PNY", "PCcooler", "Nvision", "Keytech", "Verbatim"]
 _牌 = [(b, re.compile(r"(?<![A-Za-z0-9])" + re.escape(b) + r"(?![A-Za-z0-9])", re.I)) for b in 牌子]
-归 = {"T-Force": "Team Group", "Team": "Team Group", "Western Digital": "WD", "Hikvision": "HIKSEMI", "GamerStorm": "DeepCool", "Aigo": "darkFlash", "Alienware": "Dell", "XPG": "ADATA", "Redmi": "Xiaomi", "AORUS": "GIGABYTE"}
+归 = {"TeamGroup": "Team Group", "ID Cooling": "ID-COOLING", "T-Force": "Team Group", "Team": "Team Group", "Western Digital": "WD", "Hikvision": "HIKSEMI", "GamerStorm": "DeepCool", "Aigo": "darkFlash", "Alienware": "Dell", "XPG": "ADATA", "Redmi": "Xiaomi", "AORUS": "GIGABYTE"}
 
 
 def 哪牌(名, 厂=""):

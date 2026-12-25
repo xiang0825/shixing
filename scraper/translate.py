@@ -93,7 +93,7 @@ def run():
         print("翻好", 数, "用了 %d 秒" % (time.time() - 起))
     if len(T) > 9000:
         T = {k: v for k, v in list(T.items())[-6000:]}
-    if len(Z) > 15000:                             # 很久没上榜的清掉，免得越积越大
+    if len(Z) > 15000 and len(见) > 3000:                             # 很久没上榜的清掉，免得越积越大
         Z = {k: v for k, v in Z.items() if k in 见}
     save("zh.json", Z)
     save("live/titles.json", T)

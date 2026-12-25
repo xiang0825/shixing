@@ -41,7 +41,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: data/live
-          key: live2-${{ github.run_id }}
+          key: live2-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: live2-
       - name: 拿翻译用的小模型（存着，不用每次下载）
         id: cache
@@ -76,17 +76,19 @@ jobs:
           LLAMA_URL: http://127.0.0.1:8080
           TRANSLATE_SECONDS: '600'
         run: |
-          if [ "$ONLY_BUILD" = true ] && [ -f data/live/jobs.json ]; then python3 scraper/build.py && echo "fresh=true" >> "$GITHUB_OUTPUT"
+          FULL=1; for f in github gossip hot used jobs; do [ -f data/live/$f.json ] || FULL=0; done
+          if [ $FULL = 0 ]; then python3 scraper/run_all.py          # 上一轮的不见了：不管是哪一种都全部抓，不发布缺一半的网页
+          elif [ "$ONLY_BUILD" = true ]; then python3 scraper/build.py && echo "fresh=true" >> "$GITHUB_OUTPUT"
           elif [ "$HOURLY" = true ]; then python3 scraper/run_all.py github
           else python3 scraper/run_all.py "$ONLY"; fi
           cp -R site /tmp/site            # 做好的网页另存一份再动仓库，存资料出什么事都照样发布
       - name: 留给下一小时接着用
-        if: github.event_name != 'push' && steps.grab.outputs.fresh == 'true'
+        if: steps.grab.outputs.fresh == 'true'
         continue-on-error: true
         uses: actions/cache/save@v6
         with:
           path: data/live
-          key: live2-${{ github.run_id }}
+          key: live2-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/configure-pages@v6
         if: steps.grab.outputs.fresh == 'true'
       - uses: actions/upload-pages-artifact@v5

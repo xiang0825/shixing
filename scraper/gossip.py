@@ -41,7 +41,10 @@ def rss(u, 出处, 带图=False, n=100):
         if 钟 and 刻 and dt.datetime.fromtimestamp(刻, MY).strftime("%H%M") == 钟.group(1) + 钟.group(2):
             刻 += 8 * 3600                          # Yahoo 把世界标准时间写成当地时间，慢了八小时
         图 = re.search(r'<(?:media:content|media:thumbnail|enclosure)[^>]*url="(https://[^"]+)"', i) if 带图 else None
-        out.append([标, 链, 刻, text(g("source")) or 出处] + ([text(图.group(1))] if 图 else []))
+        源 = text(g("source"))
+        if 源 and 标.endswith(" - " + 简(源)):            # Google 新闻把出处也写进标题
+            标 = 标[:-len(" - " + 简(源))].strip()
+        out.append([标, 链, 刻, 源 or 出处] + ([text(图.group(1))] if 图 else []))
     return out[:n]
 
 

@@ -50,20 +50,25 @@
     i.addEventListener("error", function () { i.replaceWith(空()); }); return i;
   }
   /* 滑到快到底就自动接着出。续＝手上的用完了，再去哪里读（回 Promise，读到空的就是真的没了） */
-  function 到底(钮) { if (!window.IntersectionObserver) return; var o = new IntersectionObserver(function (e) { if (!document.contains(钮)) { if (钮.见过) o.disconnect(); return; } 钮.见过 = true; if (e[0].isIntersecting && 钮.style.display !== "none" && !钮.disabled) 钮.click(); }, { rootMargin: "900px 0px" }); o.observe(钮); }
+var 看着 = [];
+  function 到底(钮) {
+    if (!window.IntersectionObserver) return;
+    看着 = 看着.filter(function (a) { var 在 = document.contains(a[0]) || Date.now() - a[2] < 3000; if (!在) a[1].disconnect(); return 在; });      // 已经不在页面上的就不再看着
+    var o = new IntersectionObserver(function (e) { if (document.contains(钮) && e[e.length - 1].isIntersecting && 钮.style.display !== "none" && !钮.disabled && !钮.停) 钮.click(); }, { rootMargin: "900px 0px" }); o.observe(钮); 看着.push([钮, o, Date.now()]);
+  }
   function 列(items, 画, 每次, 续) {
     var ul = el("ol", { class: "list" }), box = el("div"), n = 0, 步 = 每次 || 30;
     if (!items.length && !续) return el("p", { class: "empty" }, "没有符合的，换个条件试试。");
     var b = el("button", { class: "more", type: "button", onclick: 加 });
     function 钮字() { var 剩 = items.length - n; b.textContent = 剩 > 0 ? "再看 " + Math.min(步, 剩) + " 个" : "再往下看"; b.style.display = 剩 > 0 || 续 ? "" : "none"; }
     function 加() {
-      if (n >= items.length && 续) {
+      b.停 = false; if (n >= items.length && 续) {
         b.disabled = true; b.textContent = "正在读…";
-        续(items).then(function (L) { b.disabled = false; if (!L.length) 续 = null; else { items = items.concat(L); 加(); } 钮字(); if (!items.length) box.replaceChildren(el("p", { class: "empty" }, "没有符合的，换个条件试试。")); }, function (e) { b.disabled = false; b.textContent = e && e.message || "没读到，点一下再试"; 停 = true; }); return;
+        续(items).then(function (L) { b.disabled = false; if (!L.length) 续 = null; else { items = items.concat(L); 加(); } 钮字(); if (!items.length) box.replaceChildren(el("p", { class: "empty" }, "没有符合的，换个条件试试。")); }, function (e) { b.disabled = false; b.textContent = e && e.message || "没读到，点一下再试"; b.停 = true; }); return;
       }
-      items.slice(n, n + 步).forEach(function (x, i) { var r = 画(x, n + i); ul.appendChild(r && r.东 ? el("li", { class: "has" }, r, 星(r.东)) : el("li", {}, r)); }); n += 步; 钮字();
+      items.slice(n, n + 步).forEach(function (x, i) { var r = 画(x, n + i); ul.appendChild(r && r.东 ? el("li", { class: "has" }, r, 星(r.东)) : el("li", {}, r)); }); n = Math.min(n + 步, items.length); 钮字();
     }
-    var 停 = false; 加(); box.appendChild(ul); box.appendChild(b); if (步 >= 20 || 续) 到底(b); return box;
+    加(); box.appendChild(ul); box.appendChild(b); if (步 >= 20 || 续) 到底(b); return box;
   }
 
   /* ---------- 收起来：收藏和想买的，只存在这台手机 ---------- */
@@ -110,12 +115,12 @@
 
   /* ---------- 按需读资料 ---------- */
   var 载着 = {}, 等着 = null;      // 等着＝现在这一页在等哪几份
-  function 要(们) {      // 都读好了回 true；没有就去读，读完自动重画
+  function 要(们, 可无) {      // 都读好了回 true；没有就去读，读完自动重画。可无＝这份读不到也没关系，别的照样显示
     var 缺 = 们.filter(function (f) { return 载着[f] !== 2; }); if (!缺.length) return true; 等着 = 们;
     缺.forEach(function (f) {
       if (载着[f]) return; 载着[f] = 1; var s = document.createElement("script"); s.src = f + (window.V ? "?v=" + window.V : "");
       s.onload = function () { 载着[f] = 2; if (等着 && 等着.every(function (g) { return 载着[g] === 2; })) { 等着 = null; 画(true); } };
-      s.onerror = function () { 载着[f] = 0; s.remove(); if (!等着 || 等着.indexOf(f) < 0) return; 等着 = null; main.textContent = ""; main.appendChild(el("p", { class: "empty" }, "没读到资料，看一下网络，再点一次。")); }; document.head.appendChild(s);
+      s.onerror = function () { 载着[f] = 0; s.remove(); if (可无 || !等着 || 等着.indexOf(f) < 0) return; 等着 = null; main.textContent = ""; main.appendChild(el("p", { class: "empty" }, "没读到资料，看一下网络，再点一次。")); }; document.head.appendChild(s);
     });
     return false;
   }
@@ -134,33 +139,35 @@
   var 位 = null; try { 位 = JSON.parse(存.get("loc", "null")); } catch (e) { } if (!位 || !/^[A-Z]{2}$/.test(位.c || "")) 位 = { c: 猜国(), n: "", z: "", s: "", la: 0, lo: 0 };
   function 位字() { return (位.n ? (位.z || 位.n) + "，" : "") + 国字(位.c); }
   function 定(c, 城) { 位 = { c: c, n: 城 ? 城[0] : "", la: 城 ? 城[1] : 0, lo: 城 ? 城[2] : 0, s: 城 && 城[3] || "", z: 城 && 城[4] || "" }; 存.set("loc", JSON.stringify(位)); }
-  function 远近(a, b, c, d) { var r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.sqrt(x * x + y * y) * 6371; }
+  function 远近(a, b, c, d) { var r = Math.PI / 180, x = ((d - b + 540) % 360 - 180) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.sqrt(x * x + y * y) * 6371; }
   function 位条(说) { return el("button", { class: "where", type: "button", onclick: 选位 }, svg(图标.pin), el("b", {}, 位字()), el("span", {}, 说 || "换地区")); }
+  var 读地 = false;
   function 选位() {
     var 开 = function () {
       if (窗) 窗.remove(); var G = window.GEO.c, 况 = el("p", { class: "ln", role: "status" }), 关 = function () { 窗.close(); };
       var 国 = el("select", { "aria-label": "国家", onchange: function () { 填(); } }), 城 = el("select", { "aria-label": "城市" });
       var 码 = Object.keys(G).filter(function (c) { return !有热[c]; }).sort(function (a, b) { return 国字(a).localeCompare(国字(b), "zh"); });
       Object.keys(有热).concat(码).forEach(function (c) { var o = el("option", { value: c }, 国字(c)); o.selected = c === 位.c; 国.appendChild(o); });
-      function 填() { 城.textContent = ""; 城.appendChild(el("option", { value: "" }, "整个国家")); (G[国.value] || []).slice().sort(function (a, b) { return a[0] < b[0] ? -1 : 1; }).forEach(function (x) { var o = el("option", { value: x[0] }, x[4] ? x[4] + " " + x[0] : x[0]); o.selected = 国.value === 位.c && x[0] === 位.n; 城.appendChild(o); }); }
+      function 填() { 城.textContent = ""; 城.appendChild(el("option", { value: "" }, "整个国家")); (G[国.value] || []).slice().sort(function (a, b) { return a[0] < b[0] ? -1 : 1; }).forEach(function (x) { var o = el("option", { value: (G[国.value] || []).indexOf(x) }, x[4] ? x[4] + " " + x[0] : x[0]); o.selected = 国.value === 位.c && x[0] === 位.n && x[1] === 位.la; 城.appendChild(o); }); }
       填();
       function 找我() {
         if (!navigator.geolocation) { 况.textContent = "这个浏览器不给位置，自己选也可以"; return; } 况.textContent = "正在找…";
-        navigator.geolocation.getCurrentPosition(function (p) {
+        var 本 = 窗; navigator.geolocation.getCurrentPosition(function (p) {
+          if (!本.open) return;
           var a = p.coords.latitude, b = p.coords.longitude, 好 = null, 近 = 1e9, 国好 = "";
           Object.keys(G).forEach(function (c) { G[c].forEach(function (x) { var d = 远近(a, b, x[1], x[2]); if (d < 近) { 近 = d; 好 = x; 国好 = c; } }); });
           定(国好, 好); 关(); 画(); 说("你在 " + 位字() + " 附近");
         }, function () { 况.textContent = "没有拿到位置。到手机设置里让浏览器用位置，或者下面自己选"; }, { timeout: 12000, maximumAge: 6e5 });
       }
       窗 = el("dialog", { class: "sheet", "aria-label": "选地区" }, el("div", { class: "grab" }), el("button", { class: "x", type: "button", "aria-label": "关闭", onclick: 关 }, svg("M6 6l12 12M18 6L6 18")), el("h3", {}, "你在哪里？"), el("p", { class: "ln" }, "热搜、工作、二手、配电脑都会跟着换。位置只留在这台手机，不会传出去。"),
-        el("div", { class: "btns" }, el("button", { class: "btn main", type: "button", onclick: 找我 }, "用我现在的位置"), 况, 国, 城, el("button", { class: "btn", type: "button", onclick: function () { 定(国.value, (G[国.value] || []).filter(function (x) { return x[0] === 城.value; })[0]); 关(); 画(); } }, "就选这里")));
+        el("div", { class: "btns" }, el("button", { class: "btn main", type: "button", onclick: 找我 }, "用我现在的位置"), 况, 国, 城, el("button", { class: "btn", type: "button", onclick: function () { 定(国.value, 城.value === "" ? null : G[国.value][+城.value]); 关(); 画(); } }, "就选这里")));
       窗.addEventListener("click", function (e) { if (e.target === 窗) 关(); }); 窗.addEventListener("close", function () { document.body.classList.remove("hold"); });
       document.body.appendChild(窗); document.body.classList.add("hold"); 窗.showModal();
     };
-    if (window.GEO) return 开(); var s = document.createElement("script"); s.src = "geo.js" + (window.V ? "?v=" + window.V : ""); s.onload = 开; s.onerror = function () { 说("没读到城市资料，看一下网络"); }; document.head.appendChild(s);
+    if (window.GEO) return 开(); if (读地) return; 读地 = true; var s = document.createElement("script"); s.src = "geo.js" + (window.V ? "?v=" + window.V : ""); s.onload = 开; s.onerror = function () { 读地 = false; s.remove(); 说("没读到城市资料，看一下网络"); }; document.head.appendChild(s);
   }
   function 热国() { return 有热[位.c] ? 位.c : "US"; }
-  function 热料() { return 要(["d-hot-" + 热国() + ".js"]) ? D["hot_" + 热国()] || {} : null; }
+  function 热料(可无) { return 要(["d-hot-" + 热国() + ".js"], 可无) ? D["hot_" + 热国()] || {} : null; }
 
   /* ---------- GitHub ---------- */
   var gh = D.gh || { lists: {}, repos: {}, cats: [], langs: [] }, 库 = gh.repos;
@@ -172,22 +179,30 @@
       el("span", { class: "end" }, x[1] > 0 ? [el("span", { class: "num hot" }, "+" + x[1].toLocaleString("en")), el("span", { class: "sub" }, 期 || "新增")] : [el("span", { class: "num" }, 万(r.s || 0)), el("span", { class: "sub" }, "星")]));
     行.东 = { k: "fav", t: "GitHub", n: s[1], u: "https://github.com/" + x[0] }; return 行;
   }
-  /* 手上的看完了，直接在你手机上问 GitHub 官方接着读：一个条件最多给 1000 个，就从最后那个的星数再往下问，所以没有底 */
+  /* 手上的看完了，直接在你手机上问 GitHub 官方接着读。一次问太大的范围官方会漏算，所以照星数一段一段往下问（上～下），没有底 */
   function 接(条件, 排) {
-    var 见 = {}, 页 = 0, 底星 = null;
-    return function (有) {
-      if (!页 && 底星 === null) { 有.forEach(function (x) { 见[x[0]] = 1; }); var 末 = 有[有.length - 1]; if (末 && 排 !== "updated") 底星 = (库[末[0]] || {}).s; }
-      if (++页 > 10) { 页 = 1; if (排 === "updated") return Promise.resolve([]); }
-      var q = 条件 + (底星 ? " stars:<=" + 底星 : /stars:/.test(条件) ? "" : " stars:>1");
-      return 问();
-      function 问() { return fetch("https://api.github.com/search/repositories?per_page=100&order=desc&sort=" + (排 || "stars") + "&page=" + 页 + "&q=" + encodeURIComponent(q.trim())).then(function (r) {
-        if (r.status === 403 || r.status === 429) { 页--; throw new Error("GitHub 说看太快了，等一分钟再点这里"); } if (!r.ok) { 页--; throw new Error("没读到，点一下再试"); } return r.json();
+    var 见 = {}, 页 = 0, 上 = null, 下 = 0, 头 = true;
+    function 段落(顶) { 上 = 顶; 下 = Math.max(1, Math.floor(顶 * 0.6)); 页 = 0; }
+    function 收(x) {
+      见[x.full_name] = 1; if (!(库[x.full_name] && /[\u4e00-\u9fff]/.test(库[x.full_name].d || ""))) 库[x.full_name] = { s: x.stargazers_count, l: x.language || "", d: (x.description || "").slice(0, 200), c: x.created_at };
+      return [x.full_name, 0];
+    }
+    function 问(次) {
+      if (页 >= 10 && 上 === null) return Promise.resolve([]);
+      var q = (条件 + (上 !== null ? " stars:" + 下 + ".." + 上 : /stars:/.test(条件) ? "" : " stars:>1")).trim();
+      return fetch("https://api.github.com/search/repositories?per_page=100&order=desc&sort=" + (排 || "stars") + "&page=" + (页 + 1) + "&q=" + encodeURIComponent(q)).then(function (r) {
+        if (r.status === 403 || r.status === 429) throw new Error("GitHub 说看太快了，等一分钟再点这里"); if (!r.ok) throw new Error("没读到，点一下再试"); return r.json();
       }).then(function (j) {
-        var L = (j.items || []).filter(function (x) { return !见[x.full_name]; }).map(function (x) { 见[x.full_name] = 1; 库[x.full_name] = 库[x.full_name] && /[\u4e00-\u9fff]/.test(库[x.full_name].d || "") ? 库[x.full_name] : { s: x.stargazers_count, l: x.language || "", d: (x.description || "").slice(0, 200), c: x.created_at }; return [x.full_name, 0]; });
-        if (页 >= 10 && (j.items || []).length && 排 !== "updated") { 底星 = j.items[j.items.length - 1].stargazers_count; 页 = 10; }
-        if (!L.length && (j.items || []).length === 100 && 页 < 10) { 页++; return 问(); }      // 整页都是看过的（星数一样的太多），翻下一页
-        return L;
-      }); }
+        var M = j.items || [], L = M.filter(function (x) { return !见[x.full_name]; }).map(收); 页++;
+        if (上 !== null) {      // 这一段看完了，换更低的一段
+          if (页 >= 10 && M.length) 段落(M[M.length - 1].stargazers_count); else if (M.length < 100) { if (下 <= 1) { 页 = 10; 上 = null; } else 段落(下 - 1); }
+        } else if (M.length < 100) 页 = 10;
+        return L.length || 次 > 5 || (页 >= 10 && 上 === null) ? L : 问(次 + 1);
+      });
+    }
+    return function (有) {
+      if (头) { 头 = false; 有.forEach(function (x) { 见[x[0]] = 1; }); var 末 = 有[有.length - 1], 星 = 末 && (库[末[0]] || {}).s; if (星 > 1 && 排 !== "updated") 段落(星); }
+      return 问(0);
     };
   }
   function 榜(k, 条件) { var L = (gh.lists[k] || []).slice(); if (/^(daily|weekly|monthly)/.test(k)) L.sort(function (a, b) { return b[1] - a[1]; }); return 列(L, function (x, i) { return 项目(x, i, k); }, 30, 条件 ? 接(条件) : null); }
@@ -246,7 +261,7 @@
       el("span", { class: "meta" }, el("span", {}, x.s), x.x ? el("span", { class: "tag warn" }, "缺货") : null, x.pre ? el("span", { class: "tag warn" }, "预购") : null, x.used || x.us ? el("span", { class: "tag warn" }, "二手或样品") : null, x.alt && x.alt[0] < x.p ? el("span", { class: "down" }, x.alt[1] + " 只要 " + rm(x.alt[0])) : null)));
     行.东 = { k: "buy", t: x.s, n: x.n, im: x.im, u: x.u, p: x.p, id: x.id }; return 行;
   }
-  function 价头(d) { return 注("马来西亚令吉。价钱来自 " + Object.keys(d.shops || {}).join("、") + "，更新：" + (d.updated || "—") + "。买之前点进去再确认一次。划掉的原价是店家自己写的，可能写高了；「降了」是这里每天自己记录比出来的，最可信。"); }
+  function 价头(d) { return 注((d.cur || "马来西亚令吉") + "。价钱来自 " + Object.keys(d.shops || {}).join("、") + "，更新：" + (d.updated || "—") + "。买之前点进去再确认一次。划掉的原价是店家自己写的，可能写高了；「降了」是这里每天自己记录比出来的，最可信。"); }
   function 组(标题, 键, 牌, 坏, 说) {
     var L = (pc.best[键] || []).filter(function (a) { return 号[a[0]]; }); if (!L.length) return null;
     return el("section", {}, el("h2", {}, 标题), 说 ? el("p", { class: "lead" }, 说) : null, 列(L, function (a) { return 电脑行(号[a[0]], 牌 && 牌(a), 坏); }, 5));
@@ -275,10 +290,13 @@
     pick: ["帮我配电脑", "说需求或预算，配给你", "pick"], diy: ["自己组电脑", "一样一样挑，装不上会挡", "diy"], laptop: ["笔记本", "推荐和全部价钱", "lap"], desktop: ["台式整机", "买来就能用", "pc"],
     parts: ["电脑配件", "处理器、显卡、内存…", "part"], gear: ["电脑外设", "鼠标、键盘、耳机…", "gear"], phone: ["手机", "各价位最值的", "ph"], mob: ["手机配件", "耳机、充电宝、手表…", "mob"], drop: ["降价中", "谁真的降了", "drop"], used: ["二手市场", "你附近谁在卖", "used"]
   };
-  function 买首页() { return [el("div", { class: "tiles" }, Object.keys(买页).map(function (k) { var p = 买页[k]; return el("a", { class: "tile" + (k === "pick" ? " hi" : ""), href: "#/buy/" + k }, svg(图标[p[2]]), el("b", {}, p[0]), el("span", {}, p[1])); })), (D.home && D.home.drop || []).length ? el("section", {}, 段头("降得最多", "#/buy/drop"), 列(D.home.drop, function (x) { return 电脑行(x); }, 19)) : null, el("p", { class: "foot" }, "新货的价钱全部是马来西亚的")]; }
+  function 买首页() { return [el("div", { class: "tiles" }, Object.keys(买页).map(function (k) { var p = 买页[k]; return el("a", { class: "tile" + (k === "pick" ? " hi" : ""), href: "#/buy/" + k }, svg(图标[p[2]]), el("b", {}, p[0]), el("span", {}, p[1])); })), (D.home && D.home.drop || []).length ? el("section", {}, 段头("降得最多", "#/buy/drop"), 列(D.home.drop, function (x) { return 电脑行(x); }, 19)) : null, el("p", { class: "foot" }, "配电脑、配件、二手会跟着你的地区换，其他新货是马来西亚的价钱")]; }
   function 画买(k, 三) {
     if (!买页[k]) return 买首页(); if (k === "used") return 画二手();
-    if (k === "pick" || k === "diy" || k === "parts") { if (!要(["d-pc.js", "parts.js"]) || !要(["build.js"])) return 等(); 收资料(); return window.拾星组装[k](三); }
+    if (位.c !== "MY" && !/^(pick|diy|parts)$/.test(k)) return [位条(), el("p", { class: "card note" }, "这一页目前只有马来西亚店家的价钱。" + ((D.partcc || []).indexOf(位.c) >= 0 ? "配电脑和电脑配件已经换成" + 国字(位.c) + "的。" : ""))].concat(画货(k, 三)); return 画货(k, 三);
+  }
+  function 画货(k, 三) {
+    if (k === "pick" || k === "diy" || k === "parts") { if (!要(["d-pc.js", "parts.js"].concat((D.partcc || []).indexOf(位.c) >= 0 ? ["parts-" + 位.c + ".js"] : [])) || !要(["build.js"])) return 等(); 收资料(); return window.拾星组装[k](三); }
     if (k === "laptop" || k === "desktop") {
       if (!要(["d-pc.js"])) return 等(); 收资料(); var 本 = k === "laptop", c = 切(k, 本 ? [["good", "推荐"], ["game", "游戏本"], ["work", "办公本"]] : [["good", "推荐"], ["all", "全部"]]);
       if (c[0] === "good") return [c[1]].concat(本 ? [组("打游戏", "gamelap", function (a) { return a[1] + " 最便宜"; }, false, "每一档显卡里最便宜的一台"), 组("读书办公", "office", null, false, "16GB 内存、512GB 硬盘起，处理器不旧"), 组("便宜，可是别买", "avoid", function () { return "会慢"; }, true, "处理器太旧或内存太小")]
@@ -352,7 +370,7 @@
     if (k === "music") { var m = 热料(); if (!m) return [位条()].concat(等()); return [位条(), 段([["am", "Apple Music"], ["sp", "Spotify"], ["mv", "YouTube MV"]], 歌源, function (v) { 歌源 = v; 画(); }), 歌源 === "am" ? 墙((m.am || []).map(歌卡), 2) : 歌源 === "mv" ? 墙((m.mv || []).map(视卡), 1) : 列(m.sp || [], function (x, i) { return el("a", { class: "row", href: 外(x[1]), target: "_blank", rel: "noopener" }, el("span", { class: "rank" + (i < 3 ? " t" : "") }, i + 1), el("span", { class: "mid" }, el("span", { class: "name" }, x[0]), el("span", { class: "meta" }, x[3])), el("span", { class: "end" }, el("span", { class: "num" }, 万(x[2])), el("span", { class: "sub" }, "次（一天）"))); }, 40), 热尾(m)]; }
     if (k === "video") { var v = 热料(); if (!v) return [位条()].concat(等()); return [位条(), 墙((v.yt || []).map(视卡), 1), 热尾(v)]; }
     if (k === "hot") {
-      if (!要(["d-tv.js", "d-book.js"])) return 等(); tv = D.tv || tv; bk = D.book || bk; var o = 热料() || {};
+      if (!要(["d-tv.js", "d-book.js"])) return 等(); tv = D.tv || tv; bk = D.book || bk; var o = 热料(true) || {};
       return [架("cinema", "ci", 14), 架("movie", "nfm", 10), 架("drama", "nft", 10), 架("movie", "apple"), 架("anime", "hot"), 架("drama", "nftg", 10), 排("大家在听的歌", (o.am || []).slice(0, 15).map(歌卡), "#/see/music", 2), 架("comic", "mh"), 架("novel", "nh"), 架("book", "bc"), 架("book", "be")];
     }
     var 书的 = k === "comic" || k === "novel" || k === "book";
@@ -403,10 +421,10 @@
   /* 每一行：[标题, 网址, 热度或时间, 出处或相关新闻, 图, 中文] */
   function 热行(x, i) {
     return el("a", { class: "row", href: 外(x[1]), target: "_blank", rel: "noopener" }, el("span", { class: "rank" + (i < 3 ? " t" : "") }, i + 1),
-      el("span", { class: "mid" }, el("span", { class: "news" }, x[0]), x[5] || x[3] && x[3].length > 6 ? el("span", { class: "desc" }, x[5] || x[3]) : null, el("span", { class: "meta" }, x[3] && x[3].length <= 6 ? el("span", {}, x[3]) : null, x[2] ? el("span", {}, 万(x[2]) + (x[4] && !x[5] && x[3].length <= 12 ? " 次看" : " 人在搜")) : null)), x[4] ? 照(x[4], "nimg") : null);
+      el("span", { class: "mid" }, el("span", { class: "news" }, x[0]), x[5] || x[3] && x[3].length > 6 ? el("span", { class: "desc" }, x[5] || x[3]) : null, el("span", { class: "meta" }, x[3] && x[3].length <= 6 ? el("span", {}, x[3]) : null, x[2] ? el("span", {}, 万(x[2]) + (/bilibili/.test(x[1]) ? " 次看" : /weibo|douyin/.test(x[1]) ? " 热度" : " 人在搜")) : null)), x[4] ? 照(x[4], "nimg") : null);
   }
   function 闻行(x) { return el("a", { class: "row", href: 外(x[1]), target: "_blank", rel: "noopener" }, el("span", { class: "mid" }, el("span", { class: "news" }, x[5] || x[0]), x[5] ? el("span", { class: "orig2" }, x[0]) : null, el("span", { class: "meta" }, x[3] ? el("span", {}, x[3]) : null, el("span", {}, 多久前(x[2])))), x[4] ? 照(x[4], "nimg") : null); }
-  function 视卡(x, i) { return { n: x[0], im: x[4], 名次: i + 1, 开: function () { window.open(x[1], "_blank", "noopener"); } }; }
+  function 视卡(x, i) { return { n: x[0], im: x[4], 名次: i + 1, 开: function () { window.open(外(x[1]), "_blank", "noopener"); } }; }
   function 歌卡(x, i) { return { n: x[0], im: x[4], 名次: i + 1, sub: x[3], 开: function () { 弹({ n: x[0], im: x[4], 行: [x[3]], 钮: [["Apple Music", x[1]], ["YouTube 听", "https://www.youtube.com/results?search_query=" + encodeURIComponent(x[0] + " " + x[3])], ["Spotify", "https://open.spotify.com/search/" + encodeURIComponent(x[0] + " " + x[3])]] }); } }; }
   function 段头(标题, 去) { return el("div", { class: "row-h" }, el("h2", {}, 标题), 去 ? el("a", { href: 去 }, "全部") : null); }
   function 块(标题, L, 画法, 几个, 去) { return L && L.length ? el("section", {}, 段头(标题, L.length > 几个 ? 去 : null), 列(L.slice(0, 几个), 画法, 19)) : null; }
@@ -415,7 +433,7 @@
     var p = 台们.filter(function (a) { return a[0] === k; })[0], 框 = el("input", { type: "search", placeholder: "到 " + p[1] + " 里找…", "aria-label": "到 " + p[1] + " 里找", enterkeyhint: "search" });
     return el("form", { class: "tools go1", onsubmit: function (e) { e.preventDefault(); if (框.value.trim()) window.open(p[2] + encodeURIComponent(框.value.trim()), "_blank", "noopener"); } }, 框, el("button", { class: "pill big", type: "submit" }, "去看"));
   }
-  function X词(L, n) { return el("div", { class: "chips" }, L.slice(0, n).map(function (x) { return el("a", { class: "pill", href: 外(x[1]), target: "_blank", rel: "noopener" }, x[0], x[2] ? el("small", {}, 万(x[2])) : null); })); }
+  function X词(L, n) { if (!L.length) return el("p", { class: "empty" }, "这个地区没有 X 的热门资料。"); return el("div", { class: "chips" }, L.slice(0, n).map(function (x) { return el("a", { class: "pill", href: 外(x[1]), target: "_blank", rel: "noopener" }, x[0], x[2] ? el("small", {}, 万(x[2])) : null); })); }
   var 瓜签 = [["hot", "热榜"], ["social", "TikTok・FB・IG"], ["star", "明星"], ["news", "新闻"], ["case", "社会案件"], ["odd", "奇闻"], ["world", "国际"]], 星源 = "star_my", 中源 = "weibo";
   function 瓜签们() { return 存.get("cn", "") === "1" ? 瓜签.concat([["cn", "中国"]]) : 瓜签; }
   var 热单 = { g: "Google 上大家在搜", x: "X 上在聊", yt: "YouTube 热门视频", mv: "YouTube 热门 MV", vi: "网上传开的事", news: "当地头条" };
@@ -433,6 +451,8 @@
         注(台 === "x" || 台 === "yt" ? "点一下就到那边看。每小时更新。" : "这些是 Google 收录到的公开贴文，点一下到 " + 台们.filter(function (a) { return a[0] === 台; })[0][1] + " 里看，有些要先登录。没登录看得到的、朋友圈和私人账号的不会出现在这里。每小时更新。")];
     }
     if (!要(["d-gossip.js"])) return 等(); var g = D.gossip || {}, M = g.lists || {}, 尾 = 注("每小时更新，上次 " + (g.updated || "") + "。中文标题有些是翻译的，真假以原报道为准。");
+    if (k === "cn" && !(M[中源] || []).length) 中源 = ["weibo", "douyin", "bili"].filter(function (a) { return (M[a] || []).length; })[0] || 中源;
+    if (k === "star" && !(M[星源] || []).length) 星源 = ["star_my", "star", "kpop", "west", "jp"].filter(function (a) { return (M[a] || []).length; })[0] || 星源;
     if (k === "cn") return [段([["weibo", "微博"], ["douyin", "抖音"], ["bili", "B 站"]].filter(function (a) { return (M[a[0]] || []).length; }), 中源, function (v) { 中源 = v; 画(); }), 列(M[中源] || [], 热行, 30), 尾];
     if (k === "star") return [段([["star_my", "大马"], ["star", "港台"], ["kpop", "韩国"], ["west", "欧美"], ["jp", "日本"]].filter(function (a) { return (M[a[0]] || []).length; }), 星源, function (v) { 星源 = v; 画(); }), 列(M[星源] || [], 闻行, 30), 尾];
     if (k === "news") { var n = 位.c === "MY" ? null : 热料(); if (位.c !== "MY" && !n) return [位条()].concat(等()); return [位条(), 列(n ? n.news || [] : M.my || [], 闻行, 30), 尾]; }
@@ -440,16 +460,16 @@
   }
 
   /* ---------- 工作 ---------- */
-  function 短址(s) { return s.trim().replace(/[^A-Za-z0-9\u4e00-\u9fff]+/g, "-").replace(/^-|-$/g, ""); }
+  function 短址(s) { return s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").trim().replace(/[^A-Za-z0-9\u4e00-\u9fff]+/g, "-").replace(/^-|-$/g, ""); }
   var E = encodeURIComponent;
   function 职站(q, 城) {      // 不给程序读的求职网站：带着地区和关键字直接打开
     var c = 位.c, 国英 = 英国名(c), 处 = 城 || 国字(c), I = { MY: "malaysia", US: "www", GB: "uk" }[c] || c.toLowerCase();
-    var seek = function (域, 名) { return [名, "https://" + 域 + "/" + (q ? E(短址(q)) + "-jobs" : "jobs") + (城 ? "/in-" + E(短址(城)) : "")]; };
+    var seek = function (域, 名) { return [名, "https://" + 域 + "/" + (短址(q) ? E(短址(q)) + "-jobs" : "jobs") + (短址(城) ? "/in-" + E(短址(城)) : "")]; };
     var 当地 = { MY: [seek("my.jobstreet.com", "JobStreet"), ["Hiredly", "https://my.hiredly.com/jobs" + (q ? "?keyword=" + E(q) : "")], ["Maukerja", "https://www.google.com/search?q=" + E("site:maukerja.my " + q + " " + 城)], ["Ricebowl", "https://www.google.com/search?q=" + E("site:ricebowl.my " + q + " " + 城)], ["MyFutureJobs（政府）", "https://www.myfuturejobs.gov.my/"], ["Facebook 招工社团", "https://www.facebook.com/search/groups?q=" + E("kerja kosong " + 城)]],
       SG: [seek("sg.jobstreet.com", "JobStreet"), ["MyCareersFuture（政府）", "https://www.mycareersfuture.gov.sg/search?search=" + E(q)]], ID: [seek("id.jobstreet.com", "JobStreet")], PH: [seek("ph.jobstreet.com", "JobStreet")], TH: [seek("th.jobsdb.com", "JobsDB")], HK: [seek("hk.jobsdb.com", "JobsDB")], AU: [seek("www.seek.com.au", "SEEK")], NZ: [seek("www.seek.co.nz", "SEEK")],
-      TW: [["104 人力银行", "https://www.104.com.tw/jobs/search/?keyword=" + E(q)], ["1111", "https://www.1111.com.tw/search/job?ks=" + E(q)]], KR: [["사람인", "https://www.saramin.co.kr/zf_user/search?searchword=" + E(q)]], VN: [["VietnamWorks", "https://www.vietnamworks.com/viec-lam?q=" + E(q)]], IN: [["Naukri", "https://www.naukri.com/" + (q ? E(短址(q).toLowerCase()) + "-jobs" : "jobs-in-india")]],
+      TW: [["104 人力银行", "https://www.104.com.tw/jobs/search/?keyword=" + E(q)], ["1111", "https://www.1111.com.tw/search/job?ks=" + E(q)]], KR: [["사람인", "https://www.saramin.co.kr/zf_user/search?searchword=" + E(q)]], VN: [["VietnamWorks", "https://www.vietnamworks.com/viec-lam?q=" + E(q)]], IN: [["Naukri", "https://www.naukri.com/" + (短址(q) ? E(短址(q).toLowerCase()) + "-jobs" : "jobs-in-india")]],
       US: [["USAJOBS（政府）", "https://www.usajobs.gov/Search/Results?k=" + E(q)], ["Craigslist", "https://geo.craigslist.org/"]], GB: [["Find a job（政府）", "https://findajob.dwp.gov.uk/search?q=" + E(q) + "&w=" + E(城)], ["Reed", "https://www.reed.co.uk/jobs?keywords=" + E(q) + "&location=" + E(城)]], DE: [["StepStone", "https://www.stepstone.de/jobs/" + E(q)]], SE: [["Arbetsförmedlingen", "https://arbetsformedlingen.se/platsbanken/annonser?q=" + E(q)]], CA: [["Job Bank（政府）", "https://www.jobbank.gc.ca/jobsearch/jobsearch?searchstring=" + E(q) + "&locationstring=" + E(城)]] }[c] || [];
-    return 当地.concat([["Indeed", "https://" + I + ".indeed.com/jobs?q=" + E(q) + "&l=" + E(城)], ["LinkedIn", "https://www.linkedin.com/jobs/search/?keywords=" + E(q) + "&location=" + E(城 || 国英 || 处)], ["Google 职缺", "https://www.google.com/search?udm=8&q=" + E((q ? q + " " : "") + "jobs near " + (城 || 国英 || 处))]]);
+    return 当地.concat(/^(MY|SG|ID|PH|TH|VN|HK|TW|JP|KR|IN|AU|NZ|US|CA|GB|IE|DE|FR|ES|IT|NL|BE|CH|AT|SE|NO|DK|FI|PL|PT|CZ|HU|RO|GR|TR|ZA|BR|MX|AR|CL|CO|AE|SA|EG|IL|PK)$/.test(c) ? [["Indeed", "https://" + I + ".indeed.com/jobs?q=" + E(q) + "&l=" + E(城)]] : [], [ ["LinkedIn", "https://www.linkedin.com/jobs/search/?keywords=" + E(q) + "&location=" + E(城 || 国英 || 处)], ["Google 职缺", "https://www.google.com/search?udm=8&q=" + E((q ? q + " " : "") + "jobs near " + (城 || 国英 || 处))]]);
   }
   function 职链(u) { return u.slice(0, 2) === "h:" ? "https://my.hiredly.com/jobs/" + u.slice(2) : u; }
   function 职行(r) {
@@ -463,7 +483,7 @@
   var 职签 = [["near", "我附近"], ["all", "全国"], ["far", "在家做"]];
   function 画职(k) {
     var 有 = (D.jobs && D.jobs.n || {})[位.c], 份 = k === "far" ? "far" : 位.c; if (k === "near" && !位.la) k = "all0";
-    if (份 !== "far" && !有) 份 = ""; if (份 && !要(["d-job-" + 份 + ".js"])) return [位条()].concat(等());
+    if (份 === "far" ? !(D.jobs && D.jobs.far) : !有) 份 = ""; if (份 && !要(["d-job-" + 份 + ".js"])) return [位条()].concat(等());
     var L = 份 === "far" ? (D.job_far || []).filter(function (a) { return !a[0] || a[0].charAt(0) !== "?" && a[0].match(/../g).indexOf(位.c) >= 0; }).map(function (a) { return a[1]; }) : 份 ? D["job_" + 份] : [];
     if (k === "near") L = L.map(function (r) { return [r, r[3] ? 远近(位.la, 位.lo, r[3], r[4]) : 9999]; }).filter(function (a) { return a[1] <= 60; }).map(function (a) { return a[0]; });
     var 数 = el("p", { class: "lead", role: "status" }), 盒 = el("div"), 站 = el("div");
@@ -483,7 +503,7 @@
     var L = [["Facebook 市集", "https://www.facebook.com/marketplace/" + (q ? "search/?query=" + kw : "")]];
     if (旋) L.push(["Carousell", "https://" + 旋 + (q ? "/search/" + kw : "/")]);
     if (c === "MY") L.push(["Mudah", "https://www.mudah.my/" + 州 + "/all" + (q ? "?q=" + kw : "")], ["CeX", "https://my.webuy.com/" + (q ? "search?stext=" + kw : "")], ["Shopee 二手", "https://shopee.com.my/search?keyword=" + E((q ? q + " " : "") + "used")]);
-    ({ US: [["Craigslist", "https://geo.craigslist.org/"], ["OfferUp", "https://offerup.com/search?q=" + kw]], GB: [["Gumtree", "https://www.gumtree.com/search?q=" + kw]], AU: [["Gumtree", "https://www.gumtree.com.au/s-" + (短址(q) || "search") + "/k0"]], CA: [["Kijiji", "https://www.kijiji.ca/b-canada/" + (短址(q) || "for-sale") + "/k0l0"]], JP: [["Mercari", "https://jp.mercari.com/search?keyword=" + kw]], KR: [["당근", "https://www.daangn.com/kr/buy-sell/?search=" + kw]], TW: [["露天", "https://www.ruten.com.tw/find/?q=" + kw], ["虾皮二手", "https://shopee.tw/search?keyword=" + E(q + " 二手")]], HK: [["DCFever", "https://www.dcfever.com/trading/"]], IN: [["OLX", "https://www.olx.in/" + (q ? "items/q-" + E(短址(q)) : "")]], ID: [["OLX", "https://www.olx.co.id/" + (q ? "items/q-" + E(短址(q)) : "")]], TH: [["Kaidee", "https://www.kaidee.com/"]], VN: [["Chợ Tốt", "https://www.chotot.com/mua-ban?q=" + kw]], DE: [["Kleinanzeigen", "https://www.kleinanzeigen.de/s-" + (短址(q) || "anzeigen") + "/k0"]] }[c] || []).forEach(function (a) { L.push(a); });
+    ({ US: [["Craigslist", "https://geo.craigslist.org/"], ["OfferUp", "https://offerup.com/search?q=" + kw]], GB: [["Gumtree", "https://www.gumtree.com/search?q=" + kw]], AU: [["Gumtree", "https://www.gumtree.com.au/s-" + (短址(q) || "search") + "/k0"]], CA: [["Kijiji", "https://www.kijiji.ca/b-canada/" + (短址(q) || "for-sale") + "/k0l0"]], JP: [["Mercari", "https://jp.mercari.com/search?keyword=" + kw]], KR: [["당근", "https://www.daangn.com/kr/buy-sell/?search=" + kw]], TW: [["露天", "https://www.ruten.com.tw/find/?q=" + kw], ["虾皮二手", "https://shopee.tw/search?keyword=" + E(q + " 二手")]], HK: [["DCFever", "https://www.dcfever.com/trading/"]], IN: [["OLX", "https://www.olx.in/" + (短址(q) ? "items/q-" + E(短址(q)) : "")]], ID: [["OLX", "https://www.olx.co.id/" + (短址(q) ? "items/q-" + E(短址(q)) : "")]], TH: [["Kaidee", "https://www.kaidee.com/"]], VN: [["Chợ Tốt", "https://www.chotot.com/mua-ban?q=" + kw]], DE: [["Kleinanzeigen", "https://www.kleinanzeigen.de/s-" + (短址(q) || "anzeigen") + "/k0"]] }[c] || []).forEach(function (a) { L.push(a); });
     if (湾) L.push(["eBay", "https://" + 湾 + "/sch/i.html?_nkw=" + kw + "&LH_ItemCondition=3000"]);
     L.push(["小红书", "https://www.xiaohongshu.com/search_result?keyword=" + E(中城 + " 二手 " + q)], ["Facebook 社团", "https://www.facebook.com/search/groups?q=" + E((城 || 国字(c)) + " preloved " + q)], ["TikTok", "https://www.tiktok.com/search?q=" + E("preloved " + (城 || "") + " " + q)], ["Instagram", "https://www.instagram.com/explore/search/keyword/?q=" + E("preloved " + (城 || "") + " " + q)]);
     return L;
@@ -495,8 +515,8 @@
   var 二态 = { q: "", 源: "" };
   function 画二手() {
     var 要们 = ["d-used.js"].concat(位.c === "MY" ? ["d-pc.js", "d-ph.js", "d-gear.js", "parts.js"] : []); if (!要(要们)) return [位条()].concat(等()); 收资料();
-    var 坛 = ((D.used || {}).by || {})[位.c] || [], 店 = 位.c !== "MY" ? [] : [].concat(pc.list, ph.list, 外设.gear, 外设.mob, D.parts.list).filter(function (x) { return (x.us || x.used) && !x.x; }).sort(function (a, b) { return a.p - b.p; });
-    var 站 = el("div"), 盒 = el("div"), 现 = 二态.源 || (坛.length ? "坛" : "店");
+    var 坛 = ((D.used || {}).by || {})[位.c] || [], 店 = 位.c !== "MY" ? [] : [].concat(pc.list, ph.list, 外设.gear, 外设.mob, (D.parts || {}).list || []).filter(function (x) { return (x.us || x.used) && !x.x; }).sort(function (a, b) { return a.p - b.p; });
+    var 站 = el("div"), 盒 = el("div"), 现 = 二态.源 === "店" && 店.length || !坛.length ? "店" : "坛";
     function 重画() {
       var q = 二态.q.toLowerCase().split(/\s+/).filter(Boolean), 合 = function (x) { var 字 = (x.n + " " + (x.d || "")).toLowerCase(); return q.every(function (w) { return 字.indexOf(w) >= 0; }); };
       站.textContent = ""; 站.appendChild(站排(二站(二态.q.trim()), "直接到这些地方找，地区和关键字已经帮你带过去")); 盒.textContent = "";
@@ -509,7 +529,7 @@
 
   /* ---------- 首页 ---------- */
   function 首页() {
-    var h = D.home || {}, r = 热料() || {}, 送 = (h.epic || []).map(送卡); tv = D.tv || tv;
+    var h = D.home || {}, r = 热料(true) || {}, 送 = (h.epic || []).map(送卡); tv = D.tv || tv;
     return [位条("换地区"), 块("大家在搜什么", r.g, 热行, 6, "#/gossip/hot/g"), 块("网上传开的事", r.vi, 闻行, 5, "#/gossip/hot/vi"), 排("YouTube 热门", (r.yt || []).slice(0, 12).map(视卡), "#/gossip/hot/yt", 1),
       块("TikTok 正在传", r.tt, 闻行, 4, "#/gossip/social"), 排("大家在听的歌", (r.am || []).slice(0, 15).map(歌卡), "#/see/music", 2),
       排("戏院正在上映", (h.cinema || []).map(function (a) { return 影卡(a[0]); }).filter(Boolean), "#/see/cinema"),
@@ -584,6 +604,7 @@
   }
   var 上次 = null, 径 = [];      // 径＝在这里走过的页；上一页刚好是上一层才真的后退，不会退出网站
   function 画(留) {
+    等着 = null;      // 换了页，之前在等的那几份读好了也不用动现在这一页
     var p = 位置(), 区 = p[0], 签们 = { gh: Object.keys(GH页).map(function (k) { return [k, GH页[k]]; }), see: 看签, play: 玩签, gossip: 瓜签们(), box: 盒签, job: 职签 }[区] || [], 现 = 签们.some(function (x) { return x[0] === p[1]; }) ? p[1] : 签们.length ? 签们[0][0] : p[1];
     var 挑 = 区 === "buy" && 现 === "diy" && p[2] && p[2].charAt(0) !== "=", 回 = 区 === "buy" ? (挑 ? "buy/diy" : "buy") : 区 === "see" ? "see/" + 现 : 区 === "gossip" ? "gossip/hot" : "home";
     var 子 = 区 === "me" ? "关于" : 区 === "buy" && 买页[现] ? (挑 ? "选配件" : 买页[现][0]) : 区 === "see" && p[2] ? (p[2] === "week" ? "动漫更新时间" : (全部页[p[2]] || [""])[0]) : 区 === "gossip" && p[2] ? 热单[p[2]] || "" : "";

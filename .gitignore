@@ -5,4 +5,5 @@ site/data.js
 data/live/
 site/d-*.js
 site/parts.js
+site/parts-*.js
 site/version.json

@@ -7,7 +7,7 @@ from common import *
 
 地 = load("geo.json", {"c": {}, "t": {}})
 国名 = {v[0].lower(): k for k, v in 地["c"].items()}
-国名.update({"usa": "US", "u.s.": "US", "us": "US", "united states of america": "US", "uk": "GB", "england": "GB", "scotland": "GB", "wales": "GB", "korea": "KR", "south korea": "KR", "uae": "AE", "czech republic": "CZ", "czechia": "CZ", "viet nam": "VN", "hong kong sar": "HK", "taiwan, province of china": "TW", "deutschland": "DE", "turkey": "TR", "türkiye": "TR", "holland": "NL", "the netherlands": "NL", "kl": "MY"})
+国名.update({"usa": "US", "u.s.": "US", "us": "US", "united states of america": "US", "uk": "GB", "england": "GB", "scotland": "GB", "wales": "GB", "korea": "KR", "south korea": "KR", "uae": "AE", "czech republic": "CZ", "czechia": "CZ", "viet nam": "VN", "hong kong sar": "HK", "taiwan, province of china": "TW", "deutschland": "DE", "turkey": "TR", "türkiye": "TR", "holland": "NL", "netherlands": "NL", "russia": "RU", "ivory coast": "CI", "macau": "MO", "the netherlands": "NL", "kl": "MY"})
 美州 = set("AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC".split())
 马州 = {"Johor": (1.49, 103.74), "Kedah": (6.12, 100.37), "Kelantan": (6.13, 102.24), "Melaka": (2.2, 102.25), "Malacca": (2.2, 102.25), "Negeri Sembilan": (2.73, 101.94), "Pahang": (3.82, 103.33), "Perak": (4.58, 101.08), "Perlis": (6.44, 100.2), "Penang": (5.41, 100.34), "Pulau Pinang": (5.41, 100.34), "Sarawak": (1.55, 110.33),
       "Selangor": (3.08, 101.52), "Terengganu": (5.33, 103.14), "Kuala Lumpur": (3.14, 101.69), "Labuan": (5.28, 115.24), "Sabah": (5.98, 116.07), "Putrajaya": (2.94, 101.69)}
@@ -151,7 +151,7 @@ def 绿屋():
             for 处 in re.split(r"\s*(?:;|\||\bor\b)\s*", j["location"]["name"])[:4]:
                 cc, 城, la, lo = 定位(处)
                 if cc:
-                    out.append((cc, 行(j["title"], j.get("company_name") or c.title(), 城 or 处, la, lo, "remote" in 处.lower(), 类(j["title"]) or "全职", "", j["absolute_url"], "公司官网", 刻(j.get("first_published") or j.get("updated_at")))))
+                    out.append((cc, 行(j["title"], j.get("company_name") or c.title(), 城 or 处, la, lo, "remote" in 处.lower(), 类(j["title"]) or "全职", "", j["absolute_url"], "公司官网 ", 刻(j.get("first_published") or j.get("updated_at")))))
         time.sleep(0.5)
     return out
 
@@ -167,7 +167,7 @@ def 杠杆():
             g = j.get("categories") or {}
             cc, 城, la, lo = 定位(g.get("location") or "", j.get("country") or "")
             if cc:
-                out.append((cc, 行(j["text"], {"ninjavan": "Ninja Van", "crypto": "Crypto.com"}.get(c, c.title()), 城 or g.get("location") or "", la, lo, j.get("workplaceType") == "remote", 类(g.get("commitment"), j["text"]) or "全职", "", j["hostedUrl"], "公司官网", (j.get("createdAt") or 0) // 1000)))
+                out.append((cc, 行(j["text"], {"ninjavan": "Ninja Van", "crypto": "Crypto.com"}.get(c, c.title()), 城 or g.get("location") or "", la, lo, j.get("workplaceType") == "remote", 类(g.get("commitment"), j["text"]) or "全职", "", j["hostedUrl"], "公司官网  ", (j.get("createdAt") or 0) // 1000)))
         time.sleep(0.6)
     return out
 
@@ -191,11 +191,11 @@ def 聪明():
 # ---------- 在家做的（不限地点的，每个地区都看得到） ----------
 def 远程():
     """回 [(可以做的国家们，空＝全世界, 行)]"""
-    out = []
+    out, 到 = [], {}
 
     def 试(名, f):
         try:
-            L = f(); out.extend(L); print("  远程", 名, len(L))
+            L = f(); 到[名] = len(L); out.extend(L); print("  远程", 名, len(L))
         except Exception as e:
             print("  远程", 名, "没抓到：", str(e)[:60])
     码 = lambda L: "".join(sorted({国名.get(str(x if isinstance(x, str) else x.get("name", "")).lower(), "") for x in L or []}))
@@ -208,7 +208,8 @@ def 远程():
                     if j["guid"] in 见:
                         continue
                     见.add(j["guid"])
-                    L.append((码(j.get("locationRestrictions")), 行(j["title"], j["companyName"], "", 0, 0, 1, 类(j.get("employmentType")), 钱(j.get("minSalary"), j.get("maxSalary"), j.get("currency") or "", {"annual": "/年", "monthly": "/月", "hourly": "/小时"}.get(j.get("salaryPeriod"), "")), j["applicationLink"], "Himalayas", j["pubDate"])))
+                    限 = j.get("locationRestrictions") or []
+                    L.append((码(限) or ("?" + str(限[0])[:30] if 限 else ""), 行(j["title"], j["companyName"], "", 0, 0, 1, 类(j.get("employmentType")), 钱(j.get("minSalary"), j.get("maxSalary"), j.get("currency") or "", {"annual": "/年", "monthly": "/月", "hourly": "/小时"}.get(j.get("salaryPeriod"), "")), j["applicationLink"], "Himalayas", j["pubDate"])))
                 time.sleep(1)
         return L
 
@@ -245,7 +246,8 @@ def 远程():
         return L
     for a in (("Himalayas", him), ("Jobicy", jobicy), ("Remotive", remotive), ("RemoteOK", remoteok), ("We Work Remotely", wwr)):
         试(*a)
-    return out
+    旧 = [tuple(x) for x in load("live/jobs.json", {}).get("far", []) if not 到.get(x[1][9])]      # 哪一家没抓到，就留那一家上次的
+    return out + 旧
 
 
 不要 = re.compile(r"casino|gambling|i-?gaming|sportsbook|betting|escort|adult content|onlyfans|crypto trader needed|earn \$\d+ (a|per) day|kaki judi", re.I)
@@ -271,7 +273,7 @@ def run():
         if n != "远程":
             for cc, r in L:
                 按[cc].append(r)
-    缺 = {s for n, s in (("Hiredly", "Hiredly"), ("新加坡政府", "新加坡政府"), ("瑞典政府", "瑞典政府"), ("Arbeitnow", "Arbeitnow")) if n not in 各} | ({"公司官网"} if not {"Greenhouse", "Lever", "SmartRecruiters"} <= set(各) else set())
+    缺 = {s for n, s in (("Hiredly", "Hiredly"), ("新加坡政府", "新加坡政府"), ("瑞典政府", "瑞典政府"), ("Arbeitnow", "Arbeitnow")) if n not in 各} | {s for n, s in (("Greenhouse", "公司官网 "), ("Lever", "公司官网  "), ("SmartRecruiters", "公司官网")) if n not in 各}
     for cc, L in 旧.get("by", {}).items():                   # 没抓到的那一家，留上次的
         按[cc] += [r for r in L if r[9] in 缺]
     出 = {}
