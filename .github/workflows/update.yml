@@ -5,7 +5,7 @@ on:
   schedule:
     - cron: "20 23 * * *"
     - cron: "20 11 * * *"
-    - cron: "47 * * * *"          # 只抓 GitHub 榜
+    - cron: "47 * * * *"          # 只抓 GitHub 榜和吃瓜
   workflow_dispatch:
   push:
     branches: [main]
@@ -31,6 +31,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: main            # 排队等到的那一次也要拿最新的，不然存资料会撞在一起
+      - name: 接着上一小时的 GitHub 榜和吃瓜（仓库里那份是半天前的）
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            data/github.json
+            data/gossip.json
+          key: live-${{ github.run_id }}
+          restore-keys: live-
       - name: 拿翻译用的小模型（存着，不用每次下载）
         id: cache
         if: github.event_name != 'push'
@@ -67,26 +75,38 @@ jobs:
           if [ "$ONLY_BUILD" = true ]; then python3 scraper/build.py && echo "fresh=true" >> "$GITHUB_OUTPUT"
           elif [ "$HOURLY" = true ]; then python3 scraper/run_all.py github
           else python3 scraper/run_all.py; fi
+          cp -R site /tmp/site            # 做好的网页另存一份再动仓库，存资料出什么事都照样发布
+      - name: 留给下一小时接着用
+        if: github.event_name != 'push' && steps.grab.outputs.fresh == 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            data/github.json
+            data/gossip.json
+          key: live-${{ github.run_id }}
       - name: 存下今天的资料（才看得出降价）
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' && steps.grab.outputs.fresh == 'true'
+        continue-on-error: true
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ "$HOURLY" = true ]; then
             # 每小时那次只存新翻译，别的不存：不然仓库一年会多几千次提交
-            git add data/zh.json
-            git diff --cached --quiet || { git commit -q -m "新翻译 $(TZ=Asia/Kuala_Lumpur date '+%m-%d %H:%M')" && git push || true; }
+            git add data/zh.json; 话=新翻译
           else
-            git add data
-            git diff --cached --quiet || git commit -m "资料更新 $(TZ=Asia/Kuala_Lumpur date '+%m-%d %H:%M')"
-            git pull -q --rebase -X theirs && git push      # 撞上别的改动时，以刚抓到的资料为准
+            git add data; 话=资料更新
           fi
+          git diff --cached --quiet && exit 0
+          git commit -q -m "$话 $(TZ=Asia/Kuala_Lumpur date '+%m-%d %H:%M')"
+          git reset -q --hard                               # 合成时改到的 index.html 不存，不然拉不下来
+          git pull -q --rebase -X theirs && git push        # 撞上别的改动时，以刚抓到的资料为准
       - uses: actions/configure-pages@v6
         if: steps.grab.outputs.fresh == 'true'
       - uses: actions/upload-pages-artifact@v5
         if: steps.grab.outputs.fresh == 'true'
         with:
-          path: site
+          path: /tmp/site
       - id: deploy
         if: steps.grab.outputs.fresh == 'true'
         uses: actions/deploy-pages@v5

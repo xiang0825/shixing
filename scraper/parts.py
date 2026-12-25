@@ -43,7 +43,7 @@ def 处理器(t, v, d):
     if not 插:
         return None
     无核显 = 号.endswith("F") or (插 == "AM4" and "G" not in 号)
-    只有U = bool(re.search(r"cpu only|processor only|tray", v, re.I))
+    只有U = bool(re.search(r"\b(cpu only|processor only|tray)\b", t + " " + v, re.I))
     送风扇 = not 只有U and not re.search(r"X3D|X$|K$|KF$|KS$", 号)
     return {"sk": 插, "g": g, "mt": mt, "w": w, "ig": 0 if 无核显 else 1, "fan": 1 if 送风扇 else 0, "est": e, "key": 号 + ("裸" if 只有U else "")}
 
@@ -119,7 +119,7 @@ def 电源(t, v, d):
 
 
 def 机箱(t, v, d):
-    头, T = t.lower(), (t + " " + d).lower()
+    头, T = re.sub(r"\b(sfx|atx)[- ]*(psu|power( supply)?)\b", " ", t.lower()), (t + " " + d).lower()      # 说的是电源大小，不是机箱
     最 = "EATX" if re.search(r"e-?atx", 头) else "mATX" if re.search(r"micro[- ]?atx|m-?atx", 头) else "ITX" if re.search(r"mini[- ]?itx|\bitx\b", 头) and "atx" not in 头 else "ATX" if re.search(r"\batx\b|mid[- ]?tower|full[- ]?tower", 头) else \
         "ATX" if re.search(r"(?<!micro[- ])(?<!micro)(?<!m-)\batx motherboard|supports? (?:e-atx, )?atx", T) else ""
     if not 最:

@@ -59,8 +59,12 @@ def 漫画(out):
 def 店(域, 类, n=40):
     out = []
     for p in get_json("https://%s/collections/%s/products.json?limit=%d" % (域, 类, n))["products"]:
-        v = min(p["variants"], key=lambda v: (not v["available"], float(v["price"])))
-        a, o = round(float(v["price"]), 2), round(float(v["compare_at_price"] or 0), 2)
+        if not p["variants"]:
+            continue
+        v = min(p["variants"], key=lambda v: (not v["available"], float(v["price"] or 0)))
+        a, o = round(float(v["price"] or 0), 2), round(float(v["compare_at_price"] or 0), 2)
+        if a <= 0:                                   # 没定价的不放
+            continue
         im = p["images"][0]["src"] if p["images"] else ""
         名 = re.sub(r"\s*\((?:[^()]*#\d+|%s)\)\s*$" % re.escape(p["title"].split(" (")[0]), "", text(p["title"]))
         out.append({k: v2 for k, v2 in {"n": 名[:110], "a": text(p["vendor"])[:40], "p": a, "o": o if o > a else 0, "x": 0 if v["available"] else 1, "im": im + ("&" if "?" in im else "?") + "width=160" if im else "", "u": "https://%s/products/%s" % (域, p["handle"])}.items() if v2})
@@ -69,15 +73,25 @@ def 店(域, 类, n=40):
 
 
 def 书店(out):
+    旧, 好 = load("books.json", {}).get("shop", {}), 0
     K, P = "www.kinokuniya.com.my", "www.popularonline.com.my"
     for 键, 源 in {"kn_cn": ((K, "chinese-books-best-seller"), (P, "best-sellers-chinese")), "kn_en": ((K, "english-books-best-seller"),), "kn_fic": ((K, "international-bestsellers-fiction"),), "kn_non": ((K, "international-bestsellers-nonfiction"),),
                  "kn_pop": ((P, "best-sellers-english"),), "kn_comic": ((K, "comics-new-releases"),), "kn_ln": ((K, "light-novel-new-arrivals"),)}.items():
         L = []
         for 域, 类 in 源:
-            for x in 店(域, 类):
-                x["s"] = "Kinokuniya" if 域 == K else "大众书局"
+            名 = "Kinokuniya" if 域 == K else "大众书局"
+            try:
+                新 = 店(域, 类)
+                好 += 1
+            except Exception as e:                   # 一排抓不到只留那一排上次的，不拖累别的
+                print(名, 类, "没抓到，用上次的：", str(e)[:80])
+                新 = [x for x in 旧.get(键, []) if x.get("s") == 名]
+            for x in 新:
+                x["s"] = 名
                 L.append(x)
         out["shop"][键] = L
+    if not 好:
+        raise RuntimeError("两家书店都读不到")
 
 
 def 世界(out):

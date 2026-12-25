@@ -35,7 +35,7 @@
   }
   function 外(u) { return /^https:\/\//.test(u || "") ? u : "#"; }
   function 万(n) { return n >= 1e4 ? (n / 1e4).toFixed(n >= 1e6 ? 0 : 1).replace(/\.0$/, "") + " 万" : (n || 0).toLocaleString("en"); }
-  function rm(n) { return "RM " + (n % 1 ? n.toFixed(2) : n.toLocaleString("en")); }
+  function rm(n) { n = +n || 0; return "RM " + (n % 1 ? n.toFixed(2) : n.toLocaleString("en")); }
   function 量(n) { return n >= 1000 ? (n / 1000).toFixed(n % 1000 ? 1 : 0) + "TB" : n + "GB"; }
   function 几天前(d) { var n = Math.floor((Date.now() - new Date(d + "T00:00:00+08:00")) / 864e5); return n <= 0 ? "今天" : n + " 天前"; }
   function 注(文) { return el("details", { class: "why" }, el("summary", {}, "说明"), el("p", {}, 文)); }
@@ -99,13 +99,13 @@
   }
 
   /* ---------- 按需读资料 ---------- */
-  var 载着 = {};
+  var 载着 = {}, 等着 = null;      // 等着＝现在这一页在等哪几份
   function 要(们) {      // 都读好了回 true；没有就去读，读完自动重画
-    var 缺 = 们.filter(function (f) { return 载着[f] !== 2; }); if (!缺.length) return true;
+    var 缺 = 们.filter(function (f) { return 载着[f] !== 2; }); if (!缺.length) return true; 等着 = 们;
     缺.forEach(function (f) {
       if (载着[f]) return; 载着[f] = 1; var s = document.createElement("script"); s.src = f + (window.V ? "?v=" + window.V : "");
-      s.onload = function () { 载着[f] = 2; if (们.every(function (g) { return 载着[g] === 2; })) 画(true); };
-      s.onerror = function () { 载着[f] = 0; main.textContent = ""; main.appendChild(el("p", { class: "empty" }, "没读到资料，看一下网络，再点一次。")); }; document.head.appendChild(s);
+      s.onload = function () { 载着[f] = 2; if (等着 && 等着.every(function (g) { return 载着[g] === 2; })) { 等着 = null; 画(true); } };
+      s.onerror = function () { 载着[f] = 0; s.remove(); if (!等着 || 等着.indexOf(f) < 0) return; 等着 = null; main.textContent = ""; main.appendChild(el("p", { class: "empty" }, "没读到资料，看一下网络，再点一次。")); }; document.head.appendChild(s);
     });
     return false;
   }
@@ -185,7 +185,7 @@
   var 本价 = [["0-3000", "3,000 以下"], ["3000-5000", "3,000～5,000"], ["5000-8000", "5,000～8,000"], ["8000-999999", "8,000 以上"]];
   function 降价排(L) {
     function 真(x) { return x.b && x.p < x.b ? (x.b - x.p) / x.b : 0; } function 标(x) { return x.o > x.p ? (x.o - x.p) / x.o : 0; }
-    return L.filter(function (x) { return !x.x && !x.us && !(x.b && x.p > x.b) && (真(x) || 标(x)); }).sort(function (a, b) { return (真(b) > 0) - (真(a) > 0) || 真(b) - 真(a) || 标(b) - 标(a); });
+    return L.filter(function (x) { return !x.x && !x.us && !x.used && !(x.b && x.p > x.b) && (真(x) || 标(x)); }).sort(function (a, b) { return (真(b) > 0) - (真(a) > 0) || 真(b) - 真(a) || 标(b) - 标(a); });
   }
   var 买页 = {
     pick: ["帮我配电脑", "说需求或预算，配给你", "pick"], diy: ["自己组电脑", "一样一样挑，装不上会挡", "diy"], laptop: ["笔记本", "推荐和全部价钱", "lap"], desktop: ["台式整机", "买来就能用", "pc"],
@@ -315,8 +315,12 @@
   }
   function 闻行(x) { return el("a", { class: "row", href: 外(x[1]), target: "_blank", rel: "noopener" }, el("span", { class: "mid" }, el("span", { class: "news" }, x[0]), el("span", { class: "meta" }, el("span", {}, x[3]), el("span", {}, 多久前(x[2])))), x[4] ? 照(x[4], "nimg") : null); }
   function 画瓜(k) {
-    if (!要(["d-gossip.js"])) return 等(); var g = D.gossip, L = g.lists, 尾 = 注("每小时更新，上次 " + g.updated + "。标题照原来的写，真假以原报道为准。");
-    if (k === "hot") return [段([["weibo", "微博"], ["douyin", "抖音"], ["bili", "B 站"], ["my_hot", "大马"], ["toutiao", "头条"], ["baidu", "百度"]].filter(function (a) { return L[a[0]]; }), 热源, function (v) { 热源 = v; 画(); }), 列(L[热源] || [], 热行, 30), 尾];
+    if (!要(["d-gossip.js"])) return 等(); var g = D.gossip || {}, L = g.lists || {}, 尾 = 注("每小时更新，上次 " + (g.updated || "") + "。标题照原来的写，真假以原报道为准。");
+    if (k === "hot") {
+      var 有 = [["weibo", "微博"], ["douyin", "抖音"], ["bili", "B 站"], ["my_hot", "大马"], ["toutiao", "头条"], ["baidu", "百度"]].filter(function (a) { return (L[a[0]] || []).length; });
+      if (有.length && !有.some(function (a) { return a[0] === 热源; })) 热源 = 有[0][0];
+      return [段(有, 热源, function (v) { 热源 = v; 画(); }), 列(L[热源] || [], 热行, 30), 尾];
+    }
     if (k === "star") return [段([["star", "港台"], ["kpop", "韩星（英文）"]], 星源, function (v) { 星源 = v; 画(); }), 列(L[星源] || [], 闻行, 25), 尾];
     return [列(L[k] || [], 闻行, 30), 尾];
   }
@@ -393,14 +397,15 @@
     if (h[0] !== "me" && h[0] !== "box" && !底.some(function (x) { return x[0] === h[0]; })) h = ["home"];
     return [h[0], h[1] || "", h.slice(2).join("/")];
   }
-  var 上次 = null, 走过 = 0;
+  var 上次 = null, 径 = [];      // 径＝在这里走过的页；上一页刚好是上一层才真的后退，不会退出网站
   function 画(留) {
     var p = 位置(), 区 = p[0], 签们 = { gh: Object.keys(GH页).map(function (k) { return [k, GH页[k]]; }), see: 看签, play: 玩签, gossip: 瓜签, box: 盒签 }[区] || [], 现 = 签们.some(function (x) { return x[0] === p[1]; }) ? p[1] : 签们.length ? 签们[0][0] : p[1];
-    var 子 = 区 === "me" ? "关于" : 区 === "buy" && 买页[现] ? (p[2] && 现 === "diy" ? "选配件" : 买页[现][0]) : 区 === "see" && p[2] ? (p[2] === "week" ? "动漫更新时间" : (全部页[p[2]] || [""])[0]) : "";
+    var 挑 = 区 === "buy" && 现 === "diy" && p[2] && p[2].charAt(0) !== "=", 回 = 区 === "buy" ? (挑 ? "buy/diy" : "buy") : 区 === "see" ? "see/" + 现 : "home";
+    var 子 = 区 === "me" ? "关于" : 区 === "buy" && 买页[现] ? (挑 ? "选配件" : 买页[现][0]) : 区 === "see" && p[2] ? (p[2] === "week" ? "动漫更新时间" : (全部页[p[2]] || [""])[0]) : "";
     var 址 = p.join("/"), 顶 = 址 !== 上次, 高 = window.scrollY;
     // 顶栏：分区首页放名字，里面一层放返回和标题
     bar.textContent = "";
-    if (子) bar.appendChild(el("a", { class: "back", href: 区 === "me" ? "#/home" : 区 === "buy" ? (p[2] && 现 === "diy" ? "#/buy/diy" : "#/buy") : "#/see/" + 现, "aria-label": "返回", onclick: function (e) { if (走过 > 1) { e.preventDefault(); history.back(); } } }, svg(图标.back), el("h1", {}, 子)));
+    if (子) bar.appendChild(el("a", { class: "back", href: "#/" + 回, "aria-label": "返回", onclick: function (e) { if (径.length > 1 && 径[径.length - 2].replace(/\/+$/, "") === 回) { e.preventDefault(); history.back(); } } }, svg(图标.back), el("h1", {}, 子)));
     else { bar.appendChild(el("a", { class: "logo", href: "#/home", onclick: 点星 }, svg(图标.star), el(区 === "home" ? "h1" : "span", {}, "拾星"))); bar.appendChild(el("button", { class: "about", type: "button", "aria-label": "重新读最新的", onclick: function () { 查新(true); } }, svg(图标.again))); bar.appendChild(el("a", { class: "about", href: "#/me", "aria-label": "关于和更新时间" }, svg(图标.me))); }
     tabs.textContent = ""; tabs.hidden = !签们.length || !!子;
     if (!tabs.hidden) 签们.forEach(function (x) { var a = el("a", { href: "#/" + 区 + "/" + x[0], "aria-current": x[0] === 现 ? "page" : null }, x[1]); tabs.appendChild(a); if (x[0] === 现) setTimeout(function () { tabs.scrollLeft = a.offsetLeft - tabs.clientWidth / 2 + a.offsetWidth / 2; }, 0); });
@@ -408,8 +413,9 @@
     if (窗 && 窗.open && 顶) 窗.close();
     var L = 区 === "home" ? 首页() : 区 === "gh" ? 画GH(现) : 区 === "buy" ? 画买(现, p[2]) : 区 === "see" ? 画看(现, p[2]) : 区 === "play" ? 画玩(现) : 区 === "gossip" ? 画瓜(现) : 区 === "box" ? 画盒(现, p[2]) : 关于();
     main.textContent = ""; L.forEach(function (x) { if (x) main.appendChild(x); }); main.className = "wrap at-" + 区;
-    if (顶) { 走过++; window.scrollTo(0, 0); } else if (!留) window.scrollTo(0, Math.min(高, document.documentElement.scrollHeight));
-    上次 = 址; document.title = (子 || (签们.filter(function (x) { return x[0] === 现; })[0] || ["", ""])[1] || (区 === "buy" ? "买" : "")) + (区 === "home" ? "拾星" : " · 拾星");
+    if (顶) window.scrollTo(0, 0); else if (!留) window.scrollTo(0, Math.min(高, document.documentElement.scrollHeight));
+    上次 = 位置().join("/"); if (顶) { if (径[径.length - 2] === 上次) 径.pop(); else if (径[径.length - 1] !== 上次) 径.push(上次); }
+    document.title = (子 || (签们.filter(function (x) { return x[0] === 现; })[0] || ["", ""])[1] || (区 === "buy" ? "买" : "")) + (区 === "home" ? "拾星" : " · 拾星");
   }
   window.拾星 = { el: el, svg: svg, 图标: 图标, 列: 列, 外: 外, rm: rm, 量: 量, 图: 图, 电脑行: 电脑行, 选单: 选单, 存: 存, 几天前: 几天前, 价头: 价头, 注: 注, 段: 段, 弹: 弹, 说: 说, 画: function () { 画(); }, pc: function () { return pc.list; } };
   if (!window.D) { main.textContent = ""; main.appendChild(el("p", { class: "empty" }, "资料没读到，请重新整理一次页面。")); return; }

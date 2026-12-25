@@ -59,7 +59,7 @@ def 降(L, n):
         真 = (x["b"] - x["p"]) / x["b"] if x.get("b", 0) > x["p"] else 0
         标 = (x["o"] - x["p"]) / x["o"] if x.get("o", 0) > x["p"] and not x.get("b", 0) else 0
         return (真 > 0, 真, 标)
-    c = [x for x in L if not x.get("x") and not x.get("us") and x["p"] >= 200 and 幅(x)[1] + 幅(x)[2] > 0.05]
+    c = [x for x in L if not x.get("x") and not x.get("us") and not x.get("used") and x["p"] >= 200 and 幅(x)[1] + 幅(x)[2] > 0.05]
     return [{k: x[k] for k in ("id", "n", "p", "o", "b", "bd", "im", "u", "s") if x.get(k)} for x in sorted(c, key=幅, reverse=True)[:n]]
 
 

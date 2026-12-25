@@ -40,7 +40,8 @@ def 大马热搜():
     for i in re.findall(r"<item>(.*?)</item>", t, re.S):
         g = lambda k: text((re.search(r"<%s>(.*?)</%s>" % (k, k), i, re.S) or [0, ""])[1].replace("<![CDATA[", "").replace("]]>", ""))
         n = g("title")
-        out.append([n, g("ht:news_item_url") or "https://www.google.com/search?q=" + Q(n), int(re.sub(r"\D", "", g("ht:approx_traffic")) or 0), g("ht:news_item_title")[:70]])
+        u = g("ht:news_item_url")
+        out.append([n, u if u.startswith("https://") else "https://www.google.com/search?q=" + Q(n), int(re.sub(r"\D", "", g("ht:approx_traffic")) or 0), g("ht:news_item_title")[:70]])
     return out
 
 

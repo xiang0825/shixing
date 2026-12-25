@@ -18,17 +18,17 @@
   }
   /* 动＝点整行做什么（选它、换它、看详情）；绝不直接跳去店家 */
   function 行(x, 尾, 多, 动) {
-    var 省 = x.o ? x.o - x.p : 0, 变 = x.b ? x.p - x.b : 0;
+    var 倍 = 多 || 1, 省 = x.o ? x.o - x.p : 0, 变 = x.b ? x.p - x.b : 0;
     var 整 = el(动 ? "button" : "div", 动 ? { class: "row", type: "button", onclick: 动 } : { class: "row" }, S.图(x), el("span", { class: "mid" },
       el("span", { class: "name" }, x.n, 多 > 1 ? " ×" + 多 : ""),
-      el("span", { class: "buy" }, el("span", { class: "num price" }, rm(x.p * (多 || 1))), 省 ? el("span", { class: "sub was" }, rm(x.o)) : null, 变 < 0 ? el("span", { class: "sub down" }, "降了 " + rm(-变) + " · " + S.几天前(x.bd)) : null),
+      el("span", { class: "buy" }, el("span", { class: "num price" }, rm(x.p * 倍)), 省 ? el("span", { class: "sub was" }, rm(x.o * 倍)) : null, 变 < 0 ? el("span", { class: "sub down" }, "降了 " + rm(-变 * 倍) + " · " + S.几天前(x.bd)) : null),
       el("span", { class: "meta" }, 标(x).map(function (t) { return el("span", { class: "tag" }, t); })),
       el("span", { class: "meta" }, el("span", {}, x.s), x.x ? el("span", {}, "缺货，价钱可能是旧的") : null, x.us ? el("span", { class: "tag warn" }, "二手") : null), 尾 || null));
     return 整;
   }
 
   function 看件(x) {      // 配件页点开的详情
-    S.弹({ n: x.n, im: x.im, 横: 0, 买: x.p, 类: x.s, 行: [rm(x.p) + (x.o ? "（原价 " + rm(x.o) + "）" : ""), x.x ? "现在缺货" : "有货", x.s], 标: 标(x), 钮: [["放进我的组装", function () { 放(x); S.说("放进去了"); }], ["去 " + x.s + " 买", x.u]] });
+    S.弹({ n: x.n, im: x.im, 横: 0, 买: x.p, 类: x.s, 行: [rm(x.p) + (x.o ? "（原价 " + rm(x.o) + "）" : ""), x.x ? "现在缺货" : "有货", x.s], 标: 标(x), 钮: (x.so ? [] : [["放进我的组装", function () { 放(x); var 错 = 冲突(读选())[0]; S.说(错 ? "放进去了，不过" + 错 : "放进去了"); }]]).concat([["去 " + x.s + " 买", x.u]]) });
   }
 
   /* ---------- 装不装得上 ---------- */
@@ -48,6 +48,15 @@
     if (w && w.w < 要多少瓦(新) && (动 === "psu")) return "电源不够，建议 " + 要多少瓦(新) + "W 以上";
     return "";
   }
+  function 冲突(选) {      // 整套里装不上的地方（电源大小另外在提醒里说）
+    var 错 = []; 序.forEach(function (k) { var w = k !== "psu" && 选[k] && 不合(选, 选[k]); if (w && 错.indexOf(w) < 0) 错.push(w); }); return 错;
+  }
+  function 换上(选, x) {      // 选这一样；跟它装不上的拿掉，回拿掉了哪些
+    var 新 = {}, 掉 = []; 新[x.c] = x;
+    序.forEach(function (k) { if (k === x.c || !选[k]) return; if (k !== "psu" && 不合(新, 选[k])) 掉.push(类名[k]); else 新[k] = 选[k]; });
+    序.forEach(function (k) { if (新[k]) 选[k] = 新[k]; else delete 选[k]; }); if (x.c === "ram" || !选.ram) 选.数 = 1; return 掉;
+  }
+  function 还要(选, k) { return !选[k] && (!可不要[k] || (k === "gpu" && !!选.cpu && !选.cpu.ig) || (k === "cool" && !!选.cpu && !选.cpu.fan)); }      // 没核显一定要显卡，没送风扇一定要散热
   function 提醒(选) {
     var c = 选.cpu, m = 选.mb, g = 选.gpu, l = 选.cool, w = 选.psu, k = 选.case, 出 = [];
     if (c && !c.ig && !g) 出.push("这颗处理器没有内建显示，一定要加显卡，不然没有画面。");
@@ -128,7 +137,7 @@
     }
     var 选 = 读选();
     if (类[三]) return 挑页(选, 三);
-    var 警 = 提醒(选), 缺 = 序.filter(function (k) { return !选[k] && !可不要[k]; }), 有 = 序.some(function (k) { return 选[k]; });
+    var 错 = 冲突(选), 警 = 提醒(选), 缺 = 序.filter(function (k) { return 还要(选, k); }), 有 = 序.some(function (k) { return 选[k]; });
     var 下 = 下一样(选, "");
     return [el("a", { class: "btn main start", href: "#/buy/diy/" + (下 || "cpu") }, !有 ? "开始挑" : 下 ? "继续挑" + 类名[下] : "都挑好了，想改就点下面"),
       el("ol", { class: "list" }, 序.map(function (k) {
@@ -139,13 +148,13 @@
             el("a", { class: "go", href: S.外(x.u), target: "_blank", rel: "noopener" }, "去店里买"), el("button", { class: "go", type: "button", "aria-label": "拿掉" + 类名[k], onclick: function () { delete 选[k]; 存选(选); S.画(); } }, "拿掉"))));
       })),
       el("div", { class: "card total" }, el("p", { class: "sum" }, "总共 ", el("span", { class: "num price" }, rm(总(选)))), 成绩(选),
-        选.cpu ? el("p", {}, "建议电源：" + 要多少瓦(选) + "W 以上") : null, 有 && 缺.length ? el("p", {}, "还差：" + 缺.map(function (k) { return 类名[k]; }).join("、")) : 有 ? el("p", {}, "这套装得起来。") : null,
+        选.cpu ? el("p", {}, "建议电源：" + 要多少瓦(选) + "W 以上") : null, 错.length ? el("p", { class: "bad" }, "有装不上的地方：" + 错.join("；") + "。点「换一个」换掉其中一样。") : null, 有 && 缺.length ? el("p", {}, "还差：" + 缺.map(function (k) { return 类名[k]; }).join("、")) : 有 && !错.length ? el("p", {}, "这套装得起来。") : null,
         有 ? 带走(选) : null, 有 ? el("div", { class: "watch" }, el("button", { class: "go", type: "button", onclick: function () { if (window.confirm("全部拿掉，重新来过？")) { 存.set("build", "{}"); S.画(); } } }, "全部清掉")) : null),
       警.length ? el("div", { class: "card note" }, 警.map(function (t) { return el("p", {}, t); })) : null,
       el("p", { class: "lead" }, "想看装好的 3D 样子，可以到 ", el("a", { class: "in", href: "https://buildcores.com", target: "_blank", rel: "noopener" }, "BuildCores"), " 照这张清单拼（开源配件库，英文）。")];
   }
   function 下一样(选, 从) {      // 从这一样往后找还没挑的；处理器没核显才催显卡，没送风扇才催散热
-    var 起 = 从 ? 序.indexOf(从) + 1 : 0, 要 = function (k) { return !选[k] && (!可不要[k] || (k === "gpu" && 选.cpu && !选.cpu.ig) || (k === "cool" && 选.cpu && !选.cpu.fan)); };
+    var 起 = 从 ? 序.indexOf(从) + 1 : 0, 要 = function (k) { return 还要(选, k); };
     return 序.slice(起).filter(要)[0] || 序.filter(要)[0] || "";
   }
   var 看装不上 = false;
@@ -155,9 +164,9 @@
     var 态 = { q: "" }, 盒 = el("div"), 数 = el("p", { class: "lead", role: "status" }), 能 = 好.map(function (a) { return a[0]; }), 排 = 牌排(k, 能);
     function 重画() {
       var q = 态.q.toLowerCase().split(/\s+/).filter(Boolean), M = (看装不上 ? 好.concat(坏) : 好).filter(function (a) { if (选牌[k] && a[0].br !== 选牌[k]) return false; var 字 = (a[0].n + " " + 标(a[0]).join(" ")).toLowerCase(); return q.every(function (w) { return 字.indexOf(w) >= 0; }); });
-      数.textContent = (选牌[k] ? 选牌[k] + " " : "") + "装得上的有 " + M.filter(function (a) { return !a[1]; }).length + " 件" + (坏.length ? "（装不上的先收起来了）" : ""); 盒.textContent = "";
-      盒.appendChild(列(M, function (a) { return 行(a[0], a[1] ? el("span", { class: "bad" }, a[1]) : 选[k] === a[0] ? el("span", { class: "tag good" }, "现在选的") : null, 1, a[1] ? null : function () {
-        选[k] = a[0]; if (k === "ram") 选.数 = 1; 存选(选); S.说(类名[k] + "选好了，共 " + rm(总(选))); var 下 = 下一样(选, k); location.hash = "#/buy/diy" + (下 ? "/" + 下 : "");
+      数.textContent = (选牌[k] ? 选牌[k] + " " : "") + "装得上的有 " + M.filter(function (a) { return !a[1]; }).length + " 件" + (坏.length ? 看装不上 ? "，下面写红字的点了会把装不上的那样拿掉" : "（另外 " + 坏.length + " 件跟你选好的装不上，收起来了）" : ""); 盒.textContent = "";
+      盒.appendChild(列(M, function (a) { return 行(a[0], a[1] ? el("span", { class: "bad" }, a[1]) : 选[k] === a[0] ? el("span", { class: "tag good" }, "现在选的") : null, 1, function () {
+        var 掉 = 换上(选, a[0]); 存选(选); S.说(掉.length ? "换好了。" + 掉.join("、") + "装不上，拿掉了，再挑一次" : 类名[k] + "选好了，共 " + rm(总(选))); var 下 = 下一样(选, k); location.hash = "#/buy/diy" + (下 ? "/" + 下 : "");
       }); }, 20));
     }
     重画();
@@ -173,8 +182,9 @@
   /* ---------- 帮我配 ---------- */
   var 字数 = { 零: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
   function 中文数(s) {      // 四千五 → 4500，一万二 → 12000
-    var m = /([一二两三四五六七八九十\d.]+)万([一二两三四五六七八九\d])?/.exec(s), v = function (c) { return c in 字数 ? 字数[c] : c === "十" ? 10 : parseFloat(c) || 0; };
-    if (m) return v(m[1]) * 1e4 + (m[2] ? v(m[2]) * 1e3 : 0);
+    var v = function (c) { return c in 字数 ? 字数[c] : c === "十" ? 10 : /^十[一二三四五六七八九]$/.test(c) ? 10 + 字数[c.charAt(1)] : parseFloat(c) || 0; };
+    var m = /([一二两三四五六七八九十\d.]+)万(?:零?([一二两三四五六七八九\d])百|([一二两三四五六七八九\d]))?/.exec(s);      // 一万五百＝10500，一万五＝15000
+    if (m) return v(m[1]) * 1e4 + (m[2] ? v(m[2]) * 100 : m[3] ? v(m[3]) * 1e3 : 0);
     m = /([一二两三四五六七八九\d.]+)千([一二两三四五六七八九\d])?/.exec(s); if (m) return v(m[1]) * 1e3 + (m[2] ? v(m[2]) * 100 : 0);
     m = /([一二两三四五六七八九])百/.exec(s); return m ? v(m[1]) * 100 : 0;
   }
@@ -185,14 +195,14 @@
     else if ((m = /(?:rm|预算|budget)[^\d]{0,3}(\d+(?:\.\d+)?)\s*k/.exec(干净)) || (m = /(\d+(?:\.\d+)?)\s*k\s*(?:预算|块|令吉|以内|以下|左右|内|rm)/.exec(干净)) || (m = /\b([13]|[5-9]|1\d|\d\.\d)k\b/.exec(干净))) o.b = m[1] * 1000;
     else if (/[一二两三四五六七八九十\d][万千百]/.test(干净)) o.b = 中文数(干净);
     else if ((m = /\b(\d{1,2},?\d{3})\b/.exec(干净))) o.b = +m[1].replace(",", "");
-    var 剩 = o.b ? 干净.replace(/(rm|预算|budget)?[^\d]{0,3}\d+(\.\d+)?\s*k\s*(预算|块|令吉|以内|以下|左右)/, " ") : t;
+    var 剩 = o.b && m ? 干净.replace(m[0], " ") : 干净;      // 说预算的那几个字拿掉，剩下的 2k、4k 才是清晰度
     o.轻 = /瓦罗兰特|无畏契约|valorant|打瓦|玩瓦|lol|英雄联盟|cs ?2|cs ?go|dota|传说对决|roblox|minecraft|我的世界|原神|genshin|fifa|星铁|永劫|堡垒|fortnite|apex/.test(t);
     o.重 = /黑神话|悟空|赛博|cyberpunk|gta|3a|大作|怪物猎人|老头环|艾尔登|elden|战地|battlefield|使命召唤|cod|荒野|starfield|光追/.test(t);
     if (/剪片|剪辑|剪影片|影片制作|设计|photoshop|premiere|达芬奇|davinci|blender|渲染|3d|画图|修图|autocad|cad|直播|obs/.test(t)) o.u = "make";
     if (/本地\s*ai|跑\s*ai|大模型|llm|stable diffusion|comfy|炼丹|ai 画图|生图|模型/.test(t)) o.u = "ai";
     if (!o.u && (o.轻 || o.重 || /游戏|打机|电竞|gaming|game|steam/.test(t))) o.u = "game";
     if (!o.u && /读书|上课|功课|作业|报告|办公|文书|word|excel|上网|追剧|看片|老人|父母|爸|妈|office|work|zoom/.test(t)) o.u = "work";
-    if (/4k|2160/.test(剩) && !(o.b >= 4000 && o.b < 5000 && !/4k.{0,4}(屏|画质|游戏|分辨|显示)/.test(t))) o.r = 2; else if (/\b2k|1440|qhd/.test(剩)) o.r = 1; else if (/1080|fhd/.test(t)) o.r = 0;
+    if (/4k|uhd/.test(剩) || /2160\s*p/.test(t)) o.r = 2; else if (/2k|qhd/.test(剩) || /1440\s*p/.test(t)) o.r = 1; else if (/1080|fhd/.test(t)) o.r = 0;
     if (/(有|已经有|不用|不要|不需要).{0,3}(屏幕|显示器|monitor)/.test(t)) o.m = false; else if (/屏幕|显示器|monitor|整套|全套|一整套/.test(t)) o.m = true;
     if (/笔记本|手提|laptop|带去|带着|携带|出门|宿舍/.test(t)) o.k = "本"; else if (/台式|桌机|desktop|组装|组一台|主机/.test(t)) o.k = "机";
     if (/wi-?fi|无线/.test(t)) o.wf = true; if (/白色|全白|白的/.test(t)) o.白 = true;
@@ -223,7 +233,8 @@
     var G = {}; 类.gpu.filter(能用).forEach(function (g) { if (g.f && (!o.g || g.g.indexOf(o.g + " ") === 0) && (!G[g.g] || g.p < G[g.g].p)) G[g.g] = g; });
     var 卡 = Object.keys(G).map(function (k) { return G[k]; }); if (o.u === "work" || o.u === "make") 卡 = 卡.concat([null]);
     C.forEach(function (c) {
-      var m = 最便宜("mb", function (x) { return x.sk === c.sk && (!o.wf || x.wf) && (c.w <= 165 || !/^(A520|A620|H610|H810)/.test(x.ch)); });      // 很吃电的处理器不配最低阶主板 if (!m) return;
+      var m = 最便宜("mb", function (x) { return x.sk === c.sk && (!o.wf || x.wf) && (c.w <= 165 || !/^(A520|A620|H610|H810)/.test(x.ch)); });
+      if (!m) return;      // 很吃电的处理器不配最低阶主板
       卡.forEach(function (g) {
         if (!g && !c.ig) return;
         [要, 要 > 16 && !o.ram ? 16 : 0].forEach(function (GB) {
@@ -234,7 +245,7 @@
           选.psu = 最便宜("psu", function (x) { return x.w >= Math.max(550, 要多少瓦(选)) && x.ef && !x.sfx; });
           var 箱 = function (x) { return x.p >= 60 && !不合(选, x); }; 选.case = (白 && 最便宜("case", function (x) { return 箱(x) && 白.test(x.n); })) || 最便宜("case", 箱); if (!选.psu || !选.case) return;
           var 钱 = 总(选); if (!最少 || 钱 < 总(最少)) 最少 = 选; if (钱 > 剩) return;
-          var f = 帧(g, c.g, o.r || 0), 分 = o.u === "game" ? f : o.u === "ai" ? (g ? g.vr * 12 + g.f[0] / 8 : 0) + (GB >= 32 ? 20 : 0) : o.u === "make" ? c.mt + (g ? g.f[0] / 3 : 0) + (GB >= 32 ? 14 : 0) : c.g * 0.6 + c.mt * 0.4 - 钱 / 150;
+          var f = 帧(g, c.g, o.r || 0), 分 = o.u === "game" ? f : o.u === "ai" ? (g ? (g.vr || 0) * 12 + g.f[0] / 8 : 0) + (GB >= 32 ? 20 : 0) : o.u === "make" ? c.mt + (g ? g.f[0] / 3 : 0) + (GB >= 32 ? 14 : 0) : c.g * 0.6 + c.mt * 0.4 - 钱 / 150;
           选.分 = 分; 选.钱 = 钱; 候.push(选);
         });
       });
@@ -242,11 +253,11 @@
     if (候.length) {      // 成绩差不到 3% 的，当成一样，挑便宜的
       var 顶分 = Math.max.apply(null, 候.map(function (x) { return x.分; })); 出 = 候.filter(function (x) { return x.分 >= 顶分 - Math.abs(顶分) * 0.03; }).sort(function (a, b) { return a.钱 - b.钱; })[0];
     }
-    if (!出) { if (最少 && 屏) 最少.mon = 屏; return { 最少: 最少 }; }
+    if (!出) { if (最少 && 屏) 最少.mon = 屏; return { 最少: 最少, 屏: 屏 }; }
     // 剩下的钱：先换大硬盘，再加内存，都够才换
     var 大 = 盘 < 1000 && 最便宜("ssd", function (x) { return x.t === "NVMe" && x.gb >= 1000; }); if (大 && o.u !== "work" && 总(出) - 出.ssd.p + 大.p <= 剩) 出.ssd = 大;
     var 多 = 要 < 32 && o.u !== "work" && 内存们(出.mb.dd, 32); if (多 && 总(出) - 出.ram.p * 出.数 + 多.x.p * 多.n <= 剩) { 出.ram = 多.x; 出.数 = 多.n; }
-    if (屏) 出.mon = 屏; return { 选: 出 };
+    if (屏) 出.mon = 屏; return { 选: 出, 屏: 屏 };
   }
   function 处理器分(s) { var m = /(\d{4,5}\w*|\d{3}\w?)/.exec((s || "").replace(/^(R|C|CU|i)\d-?/, "")), k = m && m[1].toUpperCase(); return k ? (P.cpu[k] || P.cpu[k.replace(/F$/, "")] || P.cpu[k + "K"] || [0])[0] : 0; }
   function 现成(o) {
@@ -292,7 +303,7 @@
   }
   function 结果() {
     var o = 单, 出 = [el("h2", { id: "result" }, "结果")]; if (懂了) 出.push(el("p", { class: "lead" }, "我听到的是：" + 懂了 + "。不对的话，在上面改选项。"));
-    var A = o.k === "本" ? {} : 配(o), 选 = A.选, M = o.k === "本" ? [] : 现成({ b: o.b - (选 && 选.mon ? 选.mon.p : 0), u: o.u, r: o.r, g: o.g }), N = o.k === "机" ? [] : 笔记本(o), f = 选 && 选.gpu ? Math.round(帧(选.gpu, 选.cpu.g, o.r || 0)) : 0;
+    var A = o.k === "本" ? {} : 配(o), 选 = A.选, M = o.k === "本" ? [] : 现成({ b: o.b - (A.屏 ? A.屏.p : 0), u: o.u, r: o.r, g: o.g }), N = o.k === "机" ? [] : 笔记本(o), f = 选 && 选.gpu ? Math.round(帧(选.gpu, 选.cpu.g, o.r || 0)) : 0;
     // 一句话结论
     var 本钱 = 选 ? 总(选) - (选.mon ? 选.mon.p : 0) : 0, 判 = "";
     if (o.k !== "本") {
@@ -306,11 +317,11 @@
       出.push(el("h2", {}, "自己组"));
       if (选) {
         出.push(el("p", { class: "lead" }, "互相装得上，剩 " + rm(o.b - 总(选)) + "。" + (序.some(function (k) { return 选[k] && 选[k].x; }) ? "写着缺货的，买之前先问店家。" : "")), el("ol", { class: "list" }, 序.filter(function (k) { return 选[k]; }).map(function (k) { return el("li", {}, el("div", { class: "slot" }, el("div", { class: "slot-h" }, el("span", { class: "slot-n" }, 类名[k])), 行(选[k], null, k === "ram" ? 选.数 : 1, function () { 看件(选[k]); }))); })));
-        var 警 = 提醒(选); 出.push(el("div", { class: "card total" }, el("p", { class: "sum" }, "总共 ", el("span", { class: "num price" }, rm(总(选)))), 成绩(选), o.u === "ai" && 选.gpu ? el("p", {}, 选.gpu.vr + "GB 显存，大约跑得动 " + Math.round(选.gpu.vr * 0.85 / 0.6) + "B 参数以内的模型（Q4 压缩）。") : null, 带走(选), el("div", { class: "watch" }, el("button", { class: "go free", type: "button", onclick: function () { 存选(选); location.hash = "#/buy/diy"; } }, "拿去自己改"))));
+        var 警 = 提醒(选); 出.push(el("div", { class: "card total" }, el("p", { class: "sum" }, "总共 ", el("span", { class: "num price" }, rm(总(选)))), 成绩(选), o.u === "ai" && 选.gpu && 选.gpu.vr ? el("p", {}, 选.gpu.vr + "GB 显存，大约跑得动 " + Math.round(选.gpu.vr * 0.85 / 0.6) + "B 参数以内的模型（Q4 压缩）。") : null, 带走(选), el("div", { class: "watch" }, el("button", { class: "go free", type: "button", onclick: function () { 存选(选); location.hash = "#/buy/diy"; } }, "拿去自己改"))));
         if (警.length) 出.push(el("div", { class: "card note" }, 警.map(function (t) { return el("p", {}, t); })));
       } else 出.push(el("p", { class: "card note" }, A.最少 ? "这个预算零买配件组不起来，最少要 " + rm(总(A.最少)) + "。先看下面现成的，或者把预算加上去。" : "这些条件凑不成一台，先看下面现成的。"));
       出.push(el("h2", {}, "现成整机"), M.length ? 列(M, function (x) { return S.电脑行(x, x.帧 && o.u !== "work" ? "约 " + x.帧 + " 帧（" + 档名[o.r || 0] + "）" : "16GB＋512GB 起里最便宜"); }, 6) : el("p", { class: "empty" }, "这个预算没有合适的整机。"));
-      if (o.m && 选 && 选.mon) 出.push(el("p", { class: "lead" }, "整机的预算已经先扣掉屏幕的 " + rm(选.mon.p) + "。"));
+      if (A.屏) 出.push(el("p", { class: "lead" }, "整机的预算已经先扣掉屏幕的 " + rm(A.屏.p) + "。"));
     }
     if (o.k !== "机") 出.push(el("h2", {}, "笔记本"), N.length ? 列(N, function (x) { return S.电脑行(x, x.gpu ? x.gpu : ""); }, 6) : el("p", { class: "empty" }, "这个预算没有合适的笔记本。"), o.u !== "work" && N.length ? el("p", { class: "lead" }, "笔记本的显卡同名但比台式的弱两三成，好处是带得走、连屏幕一起。") : null);
     return 出;
