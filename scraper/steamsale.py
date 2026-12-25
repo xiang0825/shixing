@@ -36,12 +36,12 @@ def 史低(ids, 旧):
 
 def run():
     旧 = load("live/steam.json", {}).get("list", {})
-    记 = load("steam_low.json", {})                              # 自己记的马币最低价：{appid: [最低价, 哪天]}
+    记 = load("live/steam_low.json", None) or load("steam_low.json", {})                              # 自己记的马币最低价：{appid: [最低价, 哪天]}
     ids = games.搜("filter=topsellers&specials=1&category1=998", 10)
     if len(ids) < 60:
         raise RuntimeError("Steam 折扣只有 %d 个" % len(ids))
     料, 刻 = games.详情(ids), int(time.time())
-    打 = [a for a in ids if a in 料 and 料[a].get("off")]
+    打 = [a for a in ids if a in 料 and 料[a].get("off") and 料[a].get("p")]      # 打到免费的归「免费领」
     同价 = {k: v for k, v in 旧.items() if k in {str(a) for a in 打} and v.get("p") == 料[int(k)].get("p")}      # 价钱没变的，历史价不用再问
     低 = 史低(打, 同价)
     L, 没打 = {}, {k for k, v in load("games.json", {}).get("apps", {}).items() if not v.get("off")}
@@ -60,7 +60,7 @@ def run():
         if x.get("p") and (not m or x["p"] < m[0]):
             记[str(a)] = [x["p"], today()]
         L[str(a)] = x
-    save("steam_low.json", 记)
+    save("steam_low.json", 记); save("live/steam_low.json", 记)      # 每小时那次不存进仓库，靠 live 那份接着记
     save("live/steam.json", {"updated": now().strftime("%Y-%m-%d %H:%M"), "list": L})
     print("Steam 折扣：", len(L), "个，史上最低", sum(1 for x in L.values() if x.get("low")), "，刚开始", sum(1 for x in L.values() if x["st"] > 刻 - 86400))
 

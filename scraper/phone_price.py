@@ -18,7 +18,7 @@ def 规格(d):
     """从商品说明里拆出处理器、屏幕、相机、电池、充电、重量、防水。拆不出来的就空着，不猜。"""
     d = re.sub(r"[®™]", "", d)
     出 = {}
-    m = re.search(r"(Snapdragon\s+(?:X?\d\w*|\d)(?:\s?s)?(?:\s+(?:Elite|Extreme|Plus|\+|Gen\s?\d+|for Galaxy))*|(?:MediaTek\s+)?Dimensity\s+\d{4}(?:[- ](?:Turbo|Ultra|Ultimate|Max|Energy|Elite|s|e))*\+?|(?:MediaTek\s+)?Helio\s+\w+(?:\s(?:Ultra|Ultimate|Max))?|Exynos\s+\d{4}|Kirin\s+\w+|Tensor\s+G\d|Unisoc\s+\w+|\bA\d{2}(?:\s(?:Pro|Bionic))?(?=\s+chip)|XRING\s+\w+)", d, re.I)
+    m = re.search(r"(Snapdragon\s+(?:X?\d\w*|\d)(?:\s?s)?\+?(?:\s+(?:Elite|Extreme|Plus|\+|Gen\s?\d+|for Galaxy))*|(?:MediaTek\s+)?Dimensity\s+\d{4}(?:[- ](?:Turbo|Ultra|Ultimate|Max|Energy|Elite|s|e))*\+?|(?:MediaTek\s+)?Helio\s+\w+(?:\s(?:Ultra|Ultimate|Max))?|Exynos\s+\d{4}|Kirin\s+\w+|Tensor\s+G\d|Unisoc\s+\w+|\bA\d{2}(?:\s(?:Pro|Bionic))?(?=\s+chip)|XRING\s+\w+)", d, re.I)
     if m:
         出["chip"] = re.sub(r"\s+", " ", m.group(1)).replace("MediaTek ", "").strip()[:40]
     m = re.search(r"\b([4-8]\.\d{1,2})[- ]?(?:inch|\"|''|”|″)", d, re.I)
@@ -26,29 +26,31 @@ def 规格(d):
         后 = d[m.start():m.start() + 170]
         料 = re.search(r"(LTPO\s*)?(AMOLED|OLED|P-?OLED|IPS|LCD|TFT|Super Retina)", 后, re.I)
         出["scr"] = m.group(1) + " 寸" + (" " + re.sub(r"\s+", " ", 料.group(0)).upper().replace("SUPER RETINA", "OLED") if 料 else "")
-    m = [int(x) for x in re.findall(r"\b(60|90|120|144|165|185)\s?Hz\b", d)]
+    m = [int(x) for x in re.findall(r"\b(60|90|120|144|165|185)\s?Hz\b", d, re.I)]
     if m:
         出["hz"] = max(m)
-    m = re.search(r"\b(\d[,.]?\d{3})\s?mAh", d)
+    m = re.search(r"(?<![\d.,])(\d{1,2}[,.]?\d{3})\s?mAh", d, re.I)
     if m:
         出["bat"] = int(re.sub(r"\D", "", m.group(1)))
     m = [int(x) for x in re.findall(r"\b(\d{2,3})\s?W\b(?=[^.]{0,30}(?:charg|flash|super|turbo|wired|adapter))", d, re.I)]
     if m:
         出["chg"] = max(m)
     后 = re.search(r"Rear Camera(?:s| System)?[^:]{0,40}:(.{0,420}?)(?:Front|Selfie|Battery|$)", d, re.I)
-    镜 = [int(x) for x in re.findall(r"\b(\d{1,3})\s?MP", 后.group(1))] if 后 else []
+    镜 = [int(x) for x in re.findall(r"\b(\d{1,3})\s?MP", 后.group(1), re.I)] if 后 else []
     if not 镜:
-        m = re.search(r"((?:\d{2,3}MP[^+.]{0,28}\+\s*){1,3}\d{1,3}MP)", d)
-        镜 = [int(x) for x in re.findall(r"(\d{1,3})MP", m.group(1))] if m else [int(x) for x in re.findall(r"\b(\d{2,3})\s?MP\b[^.]{0,20}(?:main|rear|camera|fusion)", d, re.I)[:1]]
+        m = re.search(r"(?<!front )(?<!front camera )(?<!front camera: )(?<!selfie )(?<!selfie camera )(?<!\d)((?:\d{2,3}\s?MP(?:(?!front|selfie)[^+.]){0,28}\+\s*){1,3}\d{1,3}\s?MP)", d, re.I)
+        镜 = [int(x) for x in re.findall(r"(\d{1,3})\s?MP", m.group(1), re.I)] if m else [int(x) for x in re.findall(r"\b(\d{2,3})\s?MP\b(?:(?!front|selfie)[^.\d]){0,20}(?:main|rear|camera|fusion)", d, re.I)[:1]]
     if 镜 and not (len(镜) > 1 and max(镜) <= 12):               # 只抓到前镜头的不写
         出["cam"] = "＋".join(str(x) for x in 镜[:4]) + " 百万像素"
-    m = re.search(r"(?:Front|Selfie)[^.:]{0,30}:?\s*(\d{1,3})\s?MP|(\d{1,3})\s?MP[^.+]{0,20}(?:front|selfie)", d, re.I)
+    m = (re.search(r"(?:Front|Selfie)[^.:\d]{0,30}:\s*(\d{1,3})\s?MP", d, re.I)          # 「Front Camera: 32MP」最准，先看
+         or re.search(r"\b(\d{1,3})\s?MP(?:(?!main|rear|wide|macro|tele|fusion)[^.,+\d]){0,20}(?:front|selfie)", d, re.I)
+         or re.search(r"(?:Front|Selfie)[^.:\d]{0,30}?\b(\d{1,3})\s?MP", d, re.I))
     if m:
-        出["sel"] = int(m.group(1) or m.group(2))
-    m = re.search(r"\bIP(6[4-9]K?)\b", d)
+        出["sel"] = int(m.group(1))
+    m = re.search(r"\bIP(6[4-9]K?)\b", d, re.I)
     if m:
-        出["ip"] = "IP" + max(re.findall(r"\bIP(6[4-9])", d))
-    m = re.search(r"\b(1[4-9]\d|2[0-9]\d)(?:\.\d+)?\s?(?:g|grams)\b", d)
+        出["ip"] = "IP" + max(x.upper() for x in re.findall(r"\bIP(6[4-9]K?)\b", d, re.I))
+    m = re.search(r"\b(?!256)(1[4-9]\d|2[0-9]\d)(?:\.\d+)?\s?(?:g|grams)\b", d)
     if m:
         出["wt"] = int(m.group(1))
     return 出
@@ -168,7 +170,7 @@ def run():
     if not 新 or len(L) < 40:
         raise RuntimeError("手机价钱这次没抓到")
     同 = {}                                                      # 有的店没写规格：同一款借别家写的
-    型 = lambda x: re.sub(r"\b(5g|4g|lte|apple|new|galaxy|samsung|xiaomi|vivo|oppo|honor|realme|dual sim|nfc)\b|[^a-z0-9+]", "", re.sub(r"\(.*?\)|\d+\s?(gb|tb)", "", x["n"].lower()))
+    型 = lambda x: re.sub(r"\b(5g|apple|new|galaxy|samsung|xiaomi|vivo|oppo|honor|realme|dual sim|nfc)\b|[^a-z0-9+]", "", re.sub(r"\((?!\d\w?( pro)?\)).*?\)|\d+\s?(gb|tb)", "", x["n"].lower().replace("lte", "4g")))      # 括号里是型号的（3a、4b）要留着，4G 和 5G 是两款
     for x in L:
         if len(x.get("sp") or {}) > len(同.get(型(x), {})):
             同[型(x)] = x["sp"]

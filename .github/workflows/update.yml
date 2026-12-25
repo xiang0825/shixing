@@ -54,17 +54,6 @@ jobs:
           elif [ "$ONLY_BUILD" = true ]; then echo "fresh=true" >> "$GITHUB_OUTPUT"
           elif [ "$HOURLY" = true ]; then python3 scraper/run_all.py github
           else python3 scraper/run_all.py "$ONLY"; fi
-      - name: 拿最新的翻译
-        uses: actions/cache/restore@v6
-        with:
-          path: data/tr
-          key: tr1-none
-          restore-keys: tr1-
-      - name: 做网页
-        if: steps.grab.outputs.fresh == 'true'
-        run: |
-          git fetch -q origin main && git checkout -q FETCH_HEAD -- data/zh.json      # 抓的这段时间翻译可能又存了新的
-          python3 scraper/build.py
       - name: 留给下一轮接着用
         if: steps.grab.outputs.fresh == 'true'
         continue-on-error: true
@@ -72,29 +61,37 @@ jobs:
         with:
           path: data/live
           key: live2-${{ github.run_id }}-${{ github.run_attempt }}
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-artifact@v5
         if: steps.grab.outputs.fresh == 'true'
         with:
-          path: site
+          name: data
+          path: |
+            data
+            !data/tr
+            !data/push
+          retention-days: 1
       - name: 存下今天的资料（才看得出降价）
         if: github.event_name != 'push' && steps.grab.outputs.fresh == 'true'
         continue-on-error: true
         run: |
-          if [ "$HOURLY" = true ] && git diff --quiet HEAD -- data/phone.json; then exit 0; fi      # 每小时那次不存，不然仓库一年多几千笔
+          if [ "$HOURLY" = true ] && [ "${{ steps.grab.outputs.full }}" != true ]; then exit 0; fi      # 每小时那次不存，不然仓库一年多几千笔
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data
           git diff --cached --quiet && exit 0
           git commit -q -m "资料更新 $(TZ=Asia/Kuala_Lumpur date '+%m-%d %H:%M')"
-          git reset -q --hard                               # 合成时改到的 index.html 不存，不然拉不下来
-          git pull -q --rebase -X theirs && git push        # 撞上别的改动时，以刚抓到的资料为准
+          for i in 1 2 3; do                                  # 撞上别的改动时，以刚抓到的资料为准；推不上去就再试
+            git pull -q --rebase -X theirs && git push && exit 0
+            git rebase --abort 2>/dev/null || true; sleep 5
+          done
+          exit 1
   publish:
     needs: grab
     if: needs.grab.outputs.fresh == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
-      group: pages             # 只有发布这一小段要跟翻译排队
+      group: pages             # 合成和发布跟翻译排队：轮到了才拿最新的翻译来合成，不会用旧的盖掉新的
       cancel-in-progress: false
     environment:
       name: github-pages
@@ -102,12 +99,31 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - uses: actions/configure-pages@v6
-      - id: deploy
-        uses: actions/deploy-pages@v5
       - uses: actions/checkout@v7
         with:
           ref: main
+      - uses: actions/download-artifact@v6
+        with:
+          name: data
+          path: /tmp/data
+      - uses: actions/cache/restore@v6
+        with:
+          path: data/tr
+          key: tr1-none
+          restore-keys: tr1-
+      - name: 做网页
+        run: |
+          S=/tmp/data; [ ! -d $S/data ] || S=$S/data
+          rm -f $S/zh.json                                    # 翻译以仓库里最新的为准
+          cp -R $S/. data/
+          for f in github gossip hot used jobs; do [ -f data/live/$f.json ] || { echo "少了 $f，不发布缺一半的网页"; exit 1; }; done
+          python3 scraper/build.py
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5
       - uses: actions/cache/restore@v6
         with:
           path: data/push
@@ -139,7 +155,13 @@ jobs:
           ref: main
       - name: 倒数一小时，再叫人翻译；附近的资料超过 30 天就更新
         run: |
+          gh workflow run tick.yml -R "$GITHUB_REPOSITORY" --ref main || true
+          if [ "${{ needs.publish.result }}" = success ] && [ "${{ github.event_name }}" != push ]; then
+            BUSY=$(gh run list -R "$GITHUB_REPOSITORY" --workflow translate.yml --limit 5 --json status -q '[.[]|select(.status!="completed")]|length' || echo 0)
+            [ "$BUSY" != 0 ] || gh workflow run translate.yml -R "$GITHUB_REPOSITORY" --ref main || true      # 正在翻的就让它翻完，它自己会接下一轮
+          fi
           D=$(python3 -c "import json;print(json.load(open('site/near/index.json'))['updated'])" 2>/dev/null || echo 2000-01-01)
-          if [ "$(( ($(date +%s) - $(date -d "$D" +%s)) / 86400 ))" -gt 30 ]; then gh workflow run near.yml -R "$GITHUB_REPOSITORY" --ref main; fi
-          gh workflow run tick.yml -R "$GITHUB_REPOSITORY" --ref main
-          if [ "${{ needs.publish.result }}" = success ] && [ "${{ github.event_name }}" != push ]; then gh workflow run translate.yml -R "$GITHUB_REPOSITORY" --ref main; fi
+          if [ "$(( ($(date +%s) - $(date -d "$D" +%s)) / 86400 ))" -gt 30 ]; then      # 抓不到的话一天最多再试一次
+            LAST=$(gh run list -R "$GITHUB_REPOSITORY" --workflow near.yml --limit 1 --json createdAt -q '.[0].createdAt' || true)
+            [ -n "$LAST" ] && [ "$(( $(date +%s) - $(date -d "$LAST" +%s) ))" -lt 86400 ] || gh workflow run near.yml -R "$GITHUB_REPOSITORY" --ref main || true
+          fi

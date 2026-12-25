@@ -42,6 +42,8 @@ def run(硬送=False):
             print("通知：一个送不到（%d）%s" % (e.code, "，这个订阅过期了" if e.code in (404, 410) else ""))
         except Exception as e:
             print("通知：送不到", type(e).__name__)
+    if not 好:
+        print("通知：一个都没送到，下次再试"); return
     状["last"] = 号
     save("push/push.json", 状)
     if os.environ.get("GITHUB_OUTPUT"):

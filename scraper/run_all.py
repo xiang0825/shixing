@@ -5,7 +5,7 @@ python3 scraper/run_all.py 书       只抓一样（名字看下面那张表）"
 import datetime
 import concurrent.futures as F, os, sys, time, traceback
 import books, build, cinema, games, gear, github_rank, gossip, hot, jobs, media, models_rank, parts, parts_region, pc_price, phone_price, steamsale, tvplat, used
-from common import DATA, load, now
+from common import DATA, load, now, save
 
 补 = {"戏院": "cinema.json", "各平台的剧": "tvplat.json", "地区配件": "parts_region.json", "Steam 折扣": "steam.json"}
 
@@ -18,12 +18,13 @@ from common import DATA, load, now
 
 def 主(只抓=""):
     做的 = 全部[:2] + (("热榜", lambda: hot.run(False)), 全部[3], ("Steam 折扣", steamsale.run)) if 只抓 == "github" else [a for a in 全部 if a[0] == 只抓] if 只抓 else 全部
-    if 只抓 == "github":                      # 每小时那次顺便看：价钱、影视那些超过 11 个半小时没更新，就改成全部抓
-        t = load("phone.json", {}).get("updated", "")
+    if 只抓 == "github":                      # 每小时那次顺便看：离上次全部抓超过 11 个半小时，就改成全部抓
+        t = load("last_full.json", {}).get("t", "") or load("phone.json", {}).get("updated", "")
         if t < (now() - datetime.timedelta(hours=11, minutes=30)).strftime("%Y-%m-%d %H:%M"):
             print("上次全部抓是", t, "，这次改成全部抓"); 做的 = 全部
     if not 做的:
         sys.exit("没有「%s」，可以写：%s" % (只抓, "、".join(a[0] for a in 全部)))
+    全抓 = 做的 is 全部
     做的 = tuple(做的) + tuple(a for a in 全部 if a[0] in 补 and a not in 做的 and not os.path.exists(os.path.join(DATA, "live", 补[a[0]])))      # 哪一份还没有过，顺便补上
     表, 坏 = dict(做的), []
 
@@ -40,13 +41,15 @@ def 主(只抓=""):
                 print("【%s】这次没更新，网页继续用上次的资料\n%s" % (名, traceback.format_exc()), flush=True)
     with F.ThreadPoolExecutor(len(群)) as p:
         list(p.map(一群, 群))
+    if 全抓 and len(坏) < 5:                      # 坏太多多半是网络的问题，不算抓过，下一小时再来
+        save("last_full.json", {"t": now().strftime("%Y-%m-%d %H:%M"), "bad": 坏})
     if not os.environ.get("NO_BUILD"):              # 自动流程里先拿最新的翻译，再另外合成
         build.run()
-    return len(坏) < len(做的)          # 一样都没抓到＝没有新东西
+    return len(坏) < len(做的), 全抓          # 一样都没抓到＝没有新东西
 
 
 if __name__ == "__main__":
-    有新的 = 主((sys.argv[1:] or [""])[0])
+    有新的, 全抓的 = 主((sys.argv[1:] or [""])[0])
     if os.environ.get("GITHUB_OUTPUT"):       # 告诉后面的步骤：没有新东西就不用发布，网页停在上一次好的
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
-            f.write("fresh=%s\n" % ("true" if 有新的 else "false"))
+            f.write("fresh=%s\nfull=%s\n" % ("true" if 有新的 else "false", "true" if 全抓的 else "false"))

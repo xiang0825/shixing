@@ -78,13 +78,13 @@ def 拆(栏, 组, s):
         if not m:
             return None
         w, h = int(m.group(2)), int(m.group(3))
-        清 = "带鱼屏 2K" if w / h > 2 else "4K" if w >= 3800 else "5K" if w >= 5000 else "2K" if w >= 2500 else "1080p"
+        清 = "带鱼屏 2K" if w / h > 2 else "5K" if w >= 5000 else "4K" if w >= 3800 else "2K" if w >= 2500 else "1080p"
         return "mon", {"in": float(m.group(1)), "res": 清, "hz": 数(r"(\d{2,3})\s?HZ", T) or 60, "pan": "OLED" if "OLED" in T else "IPS" if "IPS" in T else "VA" if re.search(r"\bVA", T) else ""}
     if 栏 == "n14":
         if re.search("工業|NAS|配件", 组):
             return None
         ff = "EATX" if re.search(r"E-?ATX", T) else "mATX" if re.search(r"M-?ATX", T) else "ITX" if "ITX" in T else "ATX" if "ATX" in T else ""
-        长, 高 = 数(r"(?:顯卡長?|卡)\s?(\d{2}(?:\.\d+)?)", s, 10), 数(r"(?:CPU高|U高|U)\s?(\d{1,2}(?:\.\d+)?)", s, 10)
+        长, 高 = 数(r"(?:顯卡長?|卡)\s?(\d{2}(?:\.\d+)?)", s, 10), 数(r"(?:CPU高|U高)\s?(\d{1,2}(?:\.\d+)?)", s, 10)
         return ("case", {"ff": ff, "gl": 长 if 150 <= 长 <= 600 else 0, "chh": 高 if 40 <= 高 <= 250 else 0}) if ff and 长 else None
     if 栏 == "n15":
         w = 数(r"(\d{3,4})\s?W", T)
@@ -105,7 +105,7 @@ def 全部():
                 continue
             s = html.unescape(o).strip()
             价 = [int(x) for x in re.findall(r"\$(\d{2,6})", s.split(",")[-1] if "," in s else s)]
-            if not 价 or s.startswith(("❤", "↪", "客訂")) or re.search("周邊|套裝|福利|展示", 组):
+            if not 价 or s.startswith(("❤", "↪", "客訂")) or re.search("周邊|套裝|福利|展示", 组) or re.search("合購|搭購", s):
                 continue
             身 = s.rsplit(", $", 1)[0]
             r = 拆(栏, 组, 身)

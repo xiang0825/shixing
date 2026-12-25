@@ -113,6 +113,7 @@ jobs:
         run: python3 scraper/build.py
       - uses: actions/cache/save@v6
         if: steps.merge.outputs.added != '0'
+        continue-on-error: true
         with:
           path: data/tr
           key: tr1-${{ github.run_id }}-${{ github.run_attempt }}
@@ -137,6 +138,6 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -q -m "新翻译 $(TZ=Asia/Kuala_Lumpur date '+%m-%d %H:%M')"
             git reset -q --hard
-            git pull -q --rebase -X theirs && git push || true
+            for i in 1 2 3; do git pull -q --rebase -X theirs && git push && break; git rebase --abort 2>/dev/null || true; sleep 5; done
           fi
           if [ "$LEFT" -gt 400 ] && [ "${ROUND:-1}" -lt 12 ]; then gh workflow run translate.yml --ref main -f round=$((${ROUND:-1} + 1)); fi
