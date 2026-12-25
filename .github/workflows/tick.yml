@@ -16,4 +16,7 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - run: gh workflow run update.yml -R "$GITHUB_REPOSITORY" --ref main -f only=github
+      - run: |
+          H=$(TZ=Asia/Kuala_Lumpur date +%-H)      # 半夜一点到六点没人看，不更新，只重新倒数（几秒钟的事）
+          if [ "$H" -ge 1 ] && [ "$H" -lt 6 ]; then gh workflow run tick.yml -R "$GITHUB_REPOSITORY" --ref main
+          else gh workflow run update.yml -R "$GITHUB_REPOSITORY" --ref main -f only=github; fi

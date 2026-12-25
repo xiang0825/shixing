@@ -351,3 +351,9 @@ span.bad{display:inline-block}
 .papers summary span{flex:1}.papers summary b{color:var(--cold);font-size:15px;margin-right:12px}.papers summary::after{margin-left:0}.papers .plat{padding-bottom:14px}
 .papers .apps{grid-template-columns:repeat(3,1fr)}
 .apps button.s:not([aria-pressed=true]),.apps a.s{color:var(--ink)}
+/* 戏院场次：每个时间都是一颗可以点的钮 */
+.times2{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.times2 a.tag{display:inline-flex;align-items:center;min-height:38px;padding:0 12px;border-radius:var(--r-pill);border:1px solid var(--edge);background:var(--surface);color:var(--ink);font-size:15px;font-weight:700}
+.times2 a.tag small{font-weight:500;color:var(--body);margin-left:4px}
+.where-list .row .name{display:block;text-align:left}
+.where-list .row a.name{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--edge)}

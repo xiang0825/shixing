@@ -30,6 +30,7 @@ jobs:
     timeout-minutes: 45
     outputs:
       fresh: ${{ steps.grab.outputs.fresh }}
+      full: ${{ steps.grab.outputs.full }}
     env:
       ONLY: ${{ inputs.only }}
       HOURLY: ${{ github.event.schedule == '47 * * * *' || inputs.only == 'github' }}
@@ -156,7 +157,7 @@ jobs:
       - name: 倒数一小时，再叫人翻译；附近的资料超过 30 天就更新
         run: |
           gh workflow run tick.yml -R "$GITHUB_REPOSITORY" --ref main || true
-          if [ "${{ needs.publish.result }}" = success ] && [ "${{ github.event_name }}" != push ]; then
+          if [ "${{ needs.publish.result }}" = success ] && [ "${{ needs.grab.outputs.full }}" = true ]; then      # 只有早晚两次全部更新才翻译
             BUSY=$(gh run list -R "$GITHUB_REPOSITORY" --workflow translate.yml --limit 5 --json status -q '[.[]|select(.status!="completed")]|length' || echo 0)
             [ "$BUSY" != 0 ] || gh workflow run translate.yml -R "$GITHUB_REPOSITORY" --ref main || true      # 正在翻的就让它翻完，它自己会接下一轮
           fi

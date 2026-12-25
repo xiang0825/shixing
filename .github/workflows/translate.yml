@@ -1,12 +1,8 @@
-# 四台机器同时翻译，翻好并在一起再发布一次。更新跑完、还有没翻的才会叫它。
+# 一台机器翻十分钟，翻好再发布一次；一天只在早晚两次全部更新后各跑一次。
+# 刻意不多开：GitHub 的条款写明公开仓库过度使用机器会被限制，没翻完的留到下一次。
 name: 翻译
 on:
   workflow_dispatch:
-    inputs:
-      round:
-        description: 第几轮（最多 12 轮，免得停不下来）
-        required: false
-        default: "1"
 permissions:
   contents: write
   pages: write
@@ -18,11 +14,7 @@ concurrency:
 jobs:
   part:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        n: [0, 1, 2, 3]
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -59,17 +51,17 @@ jobs:
       - name: 翻
         if: steps.left.outputs.n != '0'
         env:
-          TRANSLATE_SECONDS: "720"
+          TRANSLATE_SECONDS: "600"
         run: |
           S=$(find ~/llama -name llama-server -type f | head -1)
           LD_LIBRARY_PATH="$(dirname "$S")" nohup "$S" -m ~/llama/model.gguf -c 6144 -np 4 --jinja --host 127.0.0.1 --port 8080 > /tmp/llama.log 2>&1 &
           OK=0; for i in $(seq 60); do curl -fs http://127.0.0.1:8080/health > /dev/null && OK=1 && break; sleep 2; done
           [ $OK = 1 ] || { tail -5 /tmp/llama.log; exit 1; }
-          python3 scraper/translate.py 分 ${{ matrix.n }} 4 /tmp/out-${{ matrix.n }}.json || { tail -5 /tmp/llama.log; exit 1; }
+          python3 scraper/translate.py 分 0 1 /tmp/out-0.json || { tail -5 /tmp/llama.log; exit 1; }
       - uses: actions/upload-artifact@v5
         with:
-          name: tr-${{ matrix.n }}
-          path: /tmp/out-${{ matrix.n }}.json
+          name: tr-0
+          path: /tmp/out-0.json
           retention-days: 1
   publish:
     needs: part
@@ -126,14 +118,11 @@ jobs:
       - id: deploy
         if: steps.merge.outputs.added != '0'
         uses: actions/deploy-pages@v5
-      - name: 存下翻好的；还剩很多、这轮又真的有翻到，就再来一轮
+      - name: 存下翻好的
         if: steps.merge.outputs.added != '0'
-        env:
-          ROUND: ${{ inputs.round }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          LEFT=$(python3 scraper/translate.py 数 || echo 0)
           OK=1; git add data/zh.json
           if ! git diff --cached --quiet; then
             git commit -q -m "新翻译 $(TZ=Asia/Kuala_Lumpur date '+%m-%d %H:%M')"
@@ -141,5 +130,4 @@ jobs:
             OK=0
             for i in 1 2 3; do git pull -q --rebase -X theirs && git push && { OK=1; break; }; git rebase --abort 2>/dev/null || true; sleep 5; done
           fi
-          [ $OK = 1 ] || { echo "翻好的没推上去"; exit 1; }      # 没存到就不接下一轮，免得一直翻同一批
-          if [ "$LEFT" -gt 400 ] && [ "${ROUND:-1}" -lt 12 ]; then gh workflow run translate.yml --ref main -f round=$((${ROUND:-1} + 1)); fi
+          [ $OK = 1 ] || { echo "翻好的没推上去"; exit 1; }
