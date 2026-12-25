@@ -16,7 +16,7 @@ export function 拼(放, 选, 点到) {
   const 画 = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
   画.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); 画.toneMapping = T.ACESFilmicToneMapping; 画.toneMappingExposure = 1.05; 画.shadowMap.enabled = true; 画.shadowMap.type = T.PCFSoftShadowMap;
   放.appendChild(画.domElement); 画.domElement.setAttribute("role", "img"); 画.domElement.setAttribute("aria-label", "电脑成品的立体图，可以用手指转");
-  const 环 = new T.PMREMGenerator(画); 房 = new RoomEnvironment(), 环图 = 环.fromScene(房, 0.04); 场.environment = 环图.texture; 房.dispose(); 场.environmentIntensity = 0.42; 环.dispose();
+  const 环 = new T.PMREMGenerator(画); const 房 = new RoomEnvironment(), 环图 = 环.fromScene(房, 0.04); 场.environment = 环图.texture; 房.dispose(); 场.environmentIntensity = 0.42; 环.dispose();
 
   const 灯们 = [], 转的 = [], 可点 = [], 全 = new T.Group(); 场.add(全);
   const 料 = (色, 粗 = 0.5, 金 = 0.2, 多 = {}) => new T.MeshStandardMaterial(Object.assign({ color: 色, roughness: 粗, metalness: 金 }, 多));
@@ -51,7 +51,10 @@ export function 拼(放, 选, 点到) {
   const 箱 = 选.case, 主 = 选.mb, 卡 = 选.gpu, 冷 = 选.cool, 芯 = 选.cpu, 存 = 选.ram, 源 = 选.psu, 盘 = 选.ssd, 屏 = 选.mon;
   const 型 = 箱 ? 箱.ff : 主 ? 主.ff : "ATX", 卡长 = (卡 && (卡.len || ({ "RTX 5090": 340, "RTX 5080": 320, "RTX 5070 Ti": 305, "RX 9070 XT": 305, "RTX 5070": 280, "RX 9070": 290 }[卡.g] || 245))) / 100 || 0;
   let [W, H, D] = 箱寸[型] || 箱寸.ATX; if (箱 && 箱.gl) D = Math.min(5.2, Math.max(D - 0.5, 箱.gl / 100 + 0.55)); D = Math.max(D, 卡长 + 0.6); if (冷 && 冷.rad) D = Math.max(D, 冷.rad / 100 + 0.7);
-  const 名箱 = 箱 ? 箱.n : "", 箱料 = 色(名箱), 全景 = /pano|aqua|o11|glass|tempered|view|king|vision|seaview|h9|h6|y60|y70|c8|lumi/i.test(名箱), 箱灯 = 有灯(名箱) || 全景;
+  /* 款式：热门的几款照真的样子改——双舱（侧面进风、前面整片玻璃）、转角斜切、木条前脸、弧面玻璃、大网孔。认不出就用一般的样子 */
+  const 名箱 = 箱 ? 箱.n : "", 款 = /o11|h9\b|h6\b|pano|sector|vision|infinity|xt ?view|mb530|c8\b|gamma|king 65|p20|p30|prism|dual[- ]?chamber|cube/i.test(名箱) ? "双舱" : /\by[4-8]0\b|hyte/i.test(名箱) ? "斜角" : /king 95|curve|cg5|cg6|ch780|ds900|view 290|wave/i.test(名箱) ? "弧面" : /\bnorth\b|wood|bamboo|walnut|oak/i.test(名箱) ? "木条" : /torrent|lancool|4000d|5000d|flow|mesh|airflow|ch560|ch360|meshify|tour|air /i.test(名箱) ? "网孔" : "";
+  if (款 === "双舱" || 款 === "弧面") W = Math.max(W, 2.75); if (款 === "斜角") W = Math.max(W, 2.9);
+  const 箱料 = 色(名箱), 全景 = !!{ 双舱: 1, 斜角: 1, 弧面: 1 }[款] || 款 !== "木条" && 款 !== "网孔" && /pano|aqua|o11|glass|tempered|view|king|vision|seaview|h9|h6|y60|y70|c8|lumi/i.test(名箱), 箱灯 = 有灯(名箱) || 全景;
   const 玻 = new T.MeshPhysicalMaterial({ color: 白的(名箱) ? 0xffffff : 0xaab4be, transparent: true, opacity: 0.07, roughness: 0.02, metalness: 0, clearcoat: 1, side: T.DoubleSide, depthWrite: false });
   const 壳 = 组(), 厚 = 0.05;
   盒(W, 0.09, D, 箱料, 0, -H / 2, 0, 0.03, 壳); 盒(W, 厚, D, 箱料, 0, H / 2, 0, 0.02, 壳); 盒(W, H, 厚, 箱料, 0, 0, -D / 2, 0.02, 壳); 盒(厚, H, D, 箱料, -W / 2, 0, 0, 0.02, 壳);
@@ -59,11 +62,27 @@ export function 拼(放, 选, 点到) {
   for (const x of [-W / 2 + 0.25, W / 2 - 0.25]) for (const z of [-D / 2 + 0.4, D / 2 - 0.4]) 盒(0.24, 0.14, 0.42, 深, x, -H / 2 - 0.1, z, 0.04, 壳);
   const 顶网 = new T.InstancedMesh(new T.BoxGeometry(W * 0.72, 0.012, 0.035), 深, 34), 阵 = new T.Matrix4(); for (let i = 0; i < 34; i++) 顶网.setMatrixAt(i, 阵.makeTranslation(0, H / 2 + 厚 / 2 + 0.004, -D * 0.38 + i * D * 0.76 / 33)); 壳.add(顶网);
   const 侧玻 = new T.Mesh(new T.BoxGeometry(0.035, H - 0.06, D - 0.06), 玻); 侧玻.position.set(W / 2, 0, 0); 壳.add(侧玻);
-  if (全景) { const p = new T.Mesh(new T.BoxGeometry(W - 0.06, H - 0.06, 0.035), 玻); p.position.set(0, 0, D / 2); 壳.add(p); }
+  if (全景) {
+    const 切 = 款 === "斜角" ? 0.62 : 款 === "弧面" ? 0.5 : 0, p = new T.Mesh(new T.BoxGeometry(W - 0.06 - 切, H - 0.06, 0.035), 玻); p.position.set(-切 / 2, 0, D / 2); 壳.add(p);
+    if (切) {      // 转角：斜切一片，或弯过去
+      侧玻.scale.z = (D - 0.06 - 切) / (D - 0.06); 侧玻.position.z = -切 / 2;
+      if (款 === "斜角") { const q = new T.Mesh(new T.BoxGeometry(Math.SQRT2 * 切, H - 0.06, 0.035), 玻); q.position.set(W / 2 - 切 / 2, 0, D / 2 - 切 / 2); q.rotation.y = Math.PI / 4; 壳.add(q); }
+      else { const q = new T.Mesh(new T.CylinderGeometry(切, 切, H - 0.06, 28, 1, true, 0, Math.PI / 2), 玻); q.position.set(W / 2 - 切, 0, D / 2 - 切); 壳.add(q); }
+      // 上下盖跟着缺一角：盖住多出来的地面影子不用理，颜色一样看不出来
+    }
+  }
+  else if (款 === "木条") {      // 前脸一条条木头
+    盒(W, H, 0.05, 箱料, 0, 0, D / 2 + 0.015, 0.02, 壳); const 木 = 料(白的(名箱) || /oak|light/i.test(名箱) ? 0xc9a06b : 0x7a4a26, 0.65, 0.02), 条 = new T.InstancedMesh(new T.BoxGeometry(0.075, H - 0.24, 0.09), 木, 14); for (let i = 0; i < 14; i++) 条.setMatrixAt(i, 阵.makeTranslation(-W / 2 + 0.16 + i * (W - 0.32) / 13, 0, D / 2 + 0.075)); 条.castShadow = true; 壳.add(条);
+  }
+  else if (款 === "网孔") {      // 前面大网孔，看得到里面的风扇
+    for (const x of [-W / 2 + 0.06, W / 2 - 0.06]) 盒(0.12, H, 0.08, 箱料, x, 0, D / 2 + 0.02, 0.02, 壳); 盒(W, 0.16, 0.08, 箱料, 0, H / 2 - 0.08, D / 2 + 0.02, 0.02, 壳); 盒(W, 0.3, 0.08, 箱料, 0, -H / 2 + 0.15, D / 2 + 0.02, 0.02, 壳);
+    const 横 = 44, 网 = new T.InstancedMesh(new T.BoxGeometry(W - 0.2, 0.018, 0.02), 箱料, 横), 竖 = new T.InstancedMesh(new T.BoxGeometry(0.018, H - 0.4, 0.02), 箱料, 18); for (let i = 0; i < 横; i++) 网.setMatrixAt(i, 阵.makeTranslation(0, -H / 2 + 0.34 + i * (H - 0.52) / (横 - 1), D / 2 + 0.03)); for (let i = 0; i < 18; i++) 竖.setMatrixAt(i, 阵.makeTranslation(-W / 2 + 0.14 + i * (W - 0.28) / 17, 0.07, D / 2 + 0.03)); 壳.add(网); 壳.add(竖);
+  }
   else { 盒(W, H, 0.06, 箱料, 0, 0, D / 2 + 0.02, 0.03, 壳); const 网 = new T.InstancedMesh(new T.BoxGeometry(W * 0.8, 0.03, 0.02), 深, 60); for (let i = 0; i < 60; i++) 网.setMatrixAt(i, 阵.makeTranslation(0, -H * 0.42 + i * H * 0.84 / 59, D / 2 + 0.06)); 壳.add(网); }
   if (箱) { const 牌 = 字(箱.br || "", 0.9, 0.16, "", 白的(名箱) ? "#50565c" : "#cfd4d9", 0.7); 牌.position.set(-W / 2 + 0.55, -H / 2 + 0.16, D / 2 + 0.075); 壳.add(牌); 归(壳, 箱, "机箱"); }
   // 电源仓
-  const 仓 = H > 3.6 ? 0.98 : 0; if (仓) { const g = 组(); 盒(W - 0.14, 仓, D - 0.12, 白的(名箱) ? 料(0xe1e4e7, 0.5, 0.1) : 料(0x121416, 0.6, 0.35), 0.01, -H / 2 + 仓 / 2 + 0.04, 0, 0.02, g); if (源) { const t = 字((源.br || "") + "  " + 源.w + "W" + (源.ef ? "  80+ " + 源.ef : ""), 1.7, 0.24, "", 白的(名箱) ? "#30353a" : "#e6e9ec", 0.62); t.rotation.y = Math.PI / 2; t.position.set(W / 2 - 0.055, -H / 2 + 仓 * 0.55, -D / 2 + 1.2); g.add(t); 归(g, 源, "电源"); } }
+  const 仓 = H > 3.6 && 款 !== "双舱" && 款 !== "斜角" ? 0.98 : 0; if (仓) { const g = 组(); 盒(W - 0.14, 仓, D - 0.12, 白的(名箱) ? 料(0xe1e4e7, 0.5, 0.1) : 料(0x121416, 0.6, 0.35), 0.01, -H / 2 + 仓 / 2 + 0.04, 0, 0.02, g); if (源) { const t = 字((源.br || "") + "  " + 源.w + "W" + (源.ef ? "  80+ " + 源.ef : ""), 1.7, 0.24, "", 白的(名箱) ? "#30353a" : "#e6e9ec", 0.62); t.rotation.y = Math.PI / 2; t.position.set(W / 2 - 0.055, -H / 2 + 仓 * 0.55, -D / 2 + 1.2); g.add(t); 归(g, 源, "电源"); } }
+  else if (源 && (款 === "双舱" || 款 === "斜角")) { const g = 组(); const t = 字((源.br || "") + "  " + 源.w + "W" + (源.ef ? "  80+ " + 源.ef : ""), 1.7, 0.2, "", 白的(名箱) ? "#50565c" : "#cfd4d9", 0.62); t.rotation.y = Math.PI / 2; t.position.set(-W / 2 + 0.09, -H / 2 + 0.3, -D / 2 + 1.2); g.add(t); 归(g, 源, "电源（在背面那一舱）"); }
   else if (源) { const g = 组(); 盒(1.25, 0.85, 1.25, 色(源.n), -W / 2 + 0.75, -H / 2 + 0.5, D / 2 - 0.8, 0.04, g); 归(g, 源, "电源"); }
 
   /* ---------- 主板 ---------- */
@@ -103,10 +122,14 @@ export function 拼(放, 选, 点到) {
   if (卡) {
     const g = 组(), 大 = 卡长 > 3 ? 0.62 : 卡长 > 2.6 ? 0.52 : 0.42, 宽 = Math.min(W - 0.62, 卡长 > 2.6 ? 1.32 : 1.15), y = 上 - 1.72 - (主 && 主.ff === "ITX" ? -0.12 : 0), m = 色(卡.n), z = -D / 2 + 0.1 + 卡长 / 2, x = bx + 0.12 + 宽 / 2;
     盒(宽, 大, 卡长, m, x, y - 大 / 2 + 0.06, z, 0.07, g); 盒(宽 - 0.02, 0.03, 卡长 - 0.02, 白的(卡.n) ? 料(0xdfe3e6, 0.3, 0.6) : 料(0x3a3f45, 0.3, 0.8), x, y + 0.075, z, 0.01, g); 盒(宽 * 0.85, 大 * 0.9, 0.03, 银, x, y - 大 / 2 + 0.06, -D / 2 + 0.07, 0, g);
+    /* 各家显卡的记号：颜色和灯条 */
+    const 系 = /aorus/i.test(卡.n) ? [0xff6a00, 1] : /astral|strix/i.test(卡.n) ? [0xc8d0d8, 1] : /tuf/i.test(卡.n) ? [0x8b929a, 0] : /prime/i.test(卡.n) ? [0xb8bec5, 0] : /suprim/i.test(卡.n) ? [0xd9b26a, 1] : /gaming trio|gaming x|gaming oc|inspire/i.test(卡.n) && /msi/i.test(卡.br || 卡.n) ? [0xd01722, 1] : /ventus|shadow/i.test(卡.n) ? [0x9aa1a8, 0] : /windforce|eagle/i.test(卡.n) ? [0x4fb3ff, 0] : /red devil/i.test(卡.n) ? [0xd3121f, 1] : /hellhound|reaper/i.test(卡.n) ? [0x3aa0ff, 0] : /nitro/i.test(卡.n) ? [0xc7ccd2, 1] : /pulse|pure/i.test(卡.n) ? [0xd3121f, 0] : /swift|mercury|quicksilver/i.test(卡.n) ? [0xb9bec4, 1] : /amp|trinity|twin edge|solid/i.test(卡.n) ? [0xf0c419, 1] : /phantom|ghost|phoenix|panther/i.test(卡.n) ? [0xa9b0b7, 0] : /igame|vulcan|advanced|ultra w|battle/i.test(卡.n) ? [0xe5358f, 1] : /steel legend|taichi|challenger|phantom gaming/i.test(卡.n) ? [0x9fb6c9, 1] : null;
+    if (系) { const 色料 = 料(系[0], 0.35, 0.55), 斜 = 盒(0.014, 大 * 0.75, 0.09, 色料, x + 宽 / 2 + 0.006, y - 大 / 2 + 0.06, z + 卡长 * 0.44, 0, g); 斜.rotation.x = 0.5; const 斜2 = 斜.clone(); 斜2.position.z -= 0.16; g.add(斜2); 盒(宽 * 0.5, 0.012, 0.07, 色料, x + 宽 * 0.16, y + 0.093, z + 卡长 * 0.3, 0, g); 盒(宽 * 0.72, 0.012, 0.07, 色料, x + 宽 * 0.05, y + 0.093, z + 卡长 * 0.36, 0, g); }
+    for (let i = 0; i < 6; i++) 盒(0.012, 大 * 0.55, 0.05, 深, x + 宽 / 2 + 0.003, y - 大 / 2 + 0.02, z - 卡长 * 0.47 + i * 0.075, 0, g);      // 尾端散热孔
     const 几 = 卡长 > 2.65 ? 3 : 2, 径 = Math.min(宽 * 0.86, 卡长 / 几 * 0.92); for (let i = 0; i < 几; i++) { const f = 扇(径, 有灯(卡.n), 白的(卡.n), g); f.rotation.x = Math.PI / 2; f.position.set(x, y - 大 + 0.03, z + (i - (几 - 1) / 2) * 卡长 / 几); f.scale.z = 0.3; }
-    const 牌 = 字(/^RTX/.test(卡.g) ? "GEFORCE " + 卡.g : /^RX/.test(卡.g) ? "RADEON " + 卡.g : 卡.g || "", Math.min(1.9, 卡长 * 0.62), 0.2, "", 白的(卡.n) ? "#25292d" : "#ffffff", 0.8); 牌.rotation.y = Math.PI / 2; 牌.position.set(x + 宽 / 2 + 0.006, y - 大 / 2 + 0.1, z - 卡长 * 0.12); g.add(牌);
-    const l = 盒(0.012, 0.03, 卡长 * 0.8, 灯料(), x + 宽 / 2 + 0.002, y - 大 + 0.16, z, 0, g); l.castShadow = false;
-    const 厂 = 字(卡.br || "", 0.7, 0.16, "", 白的(卡.n) ? "#25292d" : "#cfd4d9", 0.75); 厂.rotation.y = Math.PI / 2; 厂.position.set(x + 宽 / 2 + 0.006, y - 大 / 2 + 0.1, z + 卡长 * 0.36); g.add(厂); 归(g, 卡, "显卡");
+    const 牌 = 字(/^RTX/.test(卡.g) ? "GEFORCE " + 卡.g : /^RX/.test(卡.g) ? "RADEON " + 卡.g : 卡.g || "", Math.min(1.7, 卡长 * 0.52), 0.2, "", 白的(卡.n) ? "#25292d" : "#ffffff", 0.8); 牌.rotation.y = Math.PI / 2; 牌.position.set(x + 宽 / 2 + 0.006, y - 大 / 2 + 0.1, z - 卡长 * 0.02); g.add(牌);
+    const l = 盒(0.012, 0.03, 卡长 * 0.8, !系 || 系[1] || 有灯(卡.n) ? 灯料() : 料(系[0], 0.4, 0.4), x + 宽 / 2 + 0.002, y - 大 + 0.16, z, 0, g); l.castShadow = false;
+    const 厂 = 字(卡.br || "", 0.7, 0.16, "", 白的(卡.n) ? "#25292d" : "#cfd4d9", 0.75); 厂.rotation.y = Math.PI / 2; 厂.position.set(x + 宽 / 2 + 0.006, y - 大 / 2 + 0.1, z + 卡长 * 0.33); g.add(厂); 归(g, 卡, "显卡");
   }
 
   /* ---------- 电线 ---------- */
@@ -117,7 +140,7 @@ export function 拼(放, 选, 点到) {
   }
 
   /* ---------- 机箱风扇 ---------- */
-  { const g = 组(), 浅 = 白的(名箱), 几 = H > 4.4 ? 3 : 2; for (let i = 0; i < 几; i++) { const f = 扇(1.2, 箱灯, 浅, g); f.position.set(0.05, H / 2 - 0.75 - i * 1.24, D / 2 - 0.2); } const 后 = 扇(1.2, 箱灯, 浅, g); 后.position.set(0.15, 芯y + 0.05, -D / 2 + 0.17); if (箱) 归(g, 箱, "机箱自带的风扇（有几把看商品说明）"); }
+  { const g = 组(), 浅 = 白的(名箱), 几 = H > 4.4 ? 3 : 2; if (款 === "双舱" || 款 === "斜角") { for (let i = 0; i < 几; i++) { const f = 扇(1.2, true, 浅, g); f.rotation.y = Math.PI / 2; f.position.set(-W / 2 + 0.2, H / 2 - 0.85 - i * 1.24, D / 2 - 0.8); } const 底几 = Math.min(3, Math.floor((D - 0.3) / 1.24)); for (let i = 0; i < 底几; i++) { const f = 扇(1.2, true, 浅, g); f.rotation.x = Math.PI / 2; f.position.set(0.12, -H / 2 + 0.2 + (仓 ? 仓 : 0), D / 2 - 0.8 - i * 1.24); } } else for (let i = 0; i < 几; i++) { const f = 扇(1.2, 箱灯, 浅, g); f.position.set(0.05, H / 2 - 0.75 - i * 1.24, D / 2 - 0.2); } const 后 = 扇(1.2, 箱灯, 浅, g); 后.position.set(0.15, 芯y + 0.05, -D / 2 + 0.17); if (箱) 归(g, 箱, "机箱自带的风扇（有几把看商品说明）"); }
 
   /* ---------- 屏幕 ---------- */
   let 右 = W / 2, 屏组 = null; const 左 = -W / 2;

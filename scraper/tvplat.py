@@ -24,7 +24,7 @@ def run():
         print("各平台热门剧：这星期查过了，", len(旧["list"]), "部"); return
     末 = max(int(k) for k in get_json("https://api.tvmaze.com/updates/shows?since=day")) // 250
     全, 空 = [], 0
-    for 页 in range(末, max(0, 末 - 170), -1):                 # 编号越大越新；一百七十页大约是最近六七年
+    for 页 in range(末, max(0, 末 - 120), -1):                 # 编号越大越新；一百二十页大约是最近五年
         try:
             全 += [x for x in map(收, get_json("https://api.tvmaze.com/shows?page=%d" % 页)) if x]
         except Exception as e:
@@ -40,7 +40,8 @@ def run():
         if len(L) < 100 and (x.get("w", 0) >= 50 or len(L) < 25):
             L.append(x)
     出 = [x for L in 分.values() if len(L) >= 6 for x in L]
-    临 = {"items": {"t%d" % i: {k: x[k] for k in ("n", "imdb") if k in x} for i, x in enumerate(出)}}
+    前 = {id(x) for L in 分.values() for x in L[:35]}              # 中文名只查每个平台前三十几部，全部查要十几分钟
+    临 = {"items": {"t%d" % i: {k: x[k] for k in ("n", "imdb") if k in x and (k == "n" or id(x) in 前)} for i, x in enumerate(出)}}
     try:
         media.查中文片名(临)
     except Exception as e:
