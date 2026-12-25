@@ -162,6 +162,25 @@ def 屏幕(t, v, d):
      "cool": ("散热", 散热, ("CPU Cooler",), ("265-liquid-cooling", "271-air-cooler")), "mon": ("屏幕", 屏幕, ("Gaming Monitor", "Productivity Monitor", "Professional Monitor"), ("13-monitor",))}
 
 
+牌子 = ["ASUS", "MSI", "GIGABYTE", "ASRock", "Colorful", "AMD", "Intel", "Zotac", "Gainward", "Sapphire", "XFX", "PowerColor", "Leadtek", "Palit", "Galax", "Inno3D", "Corsair", "Kingston", "XPG", "ADATA", "G.Skill", "Lexar", "Apacer", "T-Force", "Team", "Crucial", "Patriot", "Samsung", "WD", "Western Digital",
+      "Seagate", "Toshiba", "HIKSEMI", "Hikvision", "Addlink", "Acer", "Cooler Master", "DeepCool", "GamerStorm", "Thermalright", "Thermaltake", "NZXT", "Lian Li", "Tecware", "Invasion", "Gamdias", "1st Player", "Acegeek", "FSP", "Seasonic", "Silverstone", "be quiet", "ID-COOLING", "Arctic", "Noctua", "Montech", "HYTE", "Fractal", "Slevcase",
+      "TRYX", "Ocypus", "GameMax", "darkFlash", "Aigo", "Jonsbo", "Phanteks", "TCOMAS", "EVGA", "Antec", "InWin", "Valkyrie", "AOC", "BenQ", "Philips", "LG", "Dell", "Alienware", "HP", "Lenovo", "ViewSonic", "Xiaomi", "Titan Army", "KTC", "Redmi", "Huawei", "Prism+", "JOI"]
+_牌 = [(b, re.compile(r"(?<![A-Za-z0-9])" + re.escape(b) + r"(?![A-Za-z0-9])", re.I)) for b in 牌子]
+归 = {"T-Force": "Team Group", "Team": "Team Group", "Western Digital": "WD", "Hikvision": "HIKSEMI", "GamerStorm": "DeepCool", "Aigo": "darkFlash", "Alienware": "Dell", "XPG": "ADATA", "Redmi": "Xiaomi", "AORUS": "GIGABYTE"}
+
+
+def 哪牌(名, 厂=""):
+    """牌子：名字里最早出现的那个；名字里没有就看店家填的厂牌。"""
+    for s in (名, 厂):
+        c = sorted((m.start(), b) for b, r in _牌 for m in [r.search(s)] if m)
+        if c:
+            b = c[0][1]
+            if b in ("AMD", "Intel") and len(c) > 1 and not re.search(r"Ryzen|Core|Athlon", s):      # 「MSI … AMD」是板厂，不是 AMD
+                b = c[1][1]
+            return 归.get(b, b)
+    return (名.split() or [""])[0][:16]
+
+
 def 短(n, k):
     n = re.sub(r"[™®]", "", n)
     n = re.sub(r"^\[(?:Flash Sales Only|Clearance|USED)\]\s*", "", n, flags=re.I)
@@ -207,7 +226,7 @@ def brightstar们():
                 t2 = re.sub(r"\s*(?:\d\s?[x×]\s?)?\d{1,3}\s?GB\b", "", re.sub(r"\[[^\]]*\]", "", t))
             else:
                 t2 = t
-            out.append(dict(规, id="bs%d" % v["id"], c=k, n=(短(t2, k) + 尾 + ("（只有处理器）" if "裸" in q else "")).strip(), p=a, o=o, x=排[0], s="Brightstar", u=bs.链(p, v["id"]), im=bs.图(p), **({"us": 1} if 二手 else {})))
+            out.append(dict(规, id="bs%d" % v["id"], c=k, n=(短(t2, k) + 尾 + ("（只有处理器）" if "裸" in q else "")).strip(), p=a, o=o, x=排[0], s="Brightstar", u=bs.链(p, v["id"]), im=bs.图(p), br=哪牌(re.sub(r"^\[[^\]]*\]\s*", "", t), p.get("vendor") or ""), **({"us": 1} if 二手 else {})))
     return out
 
 
@@ -231,7 +250,7 @@ def nbplaza们():
                     if not 规 or 价 < 15:
                         continue
                     im = re.search(r'data-src\s*=\s*"([^"]+)"', a)
-                    out.append(dict({x: y for x, y in 规.items() if y and x != "key"}, id="nbp" + i.group(1), c=k, n=短(re.sub(r"\s*\([^()]*(?:Yr|Yrs|Warranty|HDMI|DP)[^()]*\)?\s*$", "", nm), k), p=价, o=0, x=1 if "out_of_stock" in a else 0, s="NB Plaza", u=m.group(1), im=im.group(1) if im else ""))
+                    out.append(dict({x: y for x, y in 规.items() if y and x != "key"}, id="nbp" + i.group(1), c=k, n=短(re.sub(r"\s*\([^()]*(?:Yr|Yrs|Warranty|HDMI|DP)[^()]*\)?\s*$", "", nm), k), p=价, o=0, x=1 if "out_of_stock" in a else 0, br=哪牌(nm), s="NB Plaza", u=m.group(1), im=im.group(1) if im else ""))
                 q = re.search(r"Showing \d+-(\d+) of (\d+)", t)
                 if not q or int(q.group(1)) >= int(q.group(2)):
                     break

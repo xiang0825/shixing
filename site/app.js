@@ -92,7 +92,7 @@
     窗 = el("dialog", { class: "sheet", "aria-label": x.n }, el("div", { class: "grab" }), el("button", { class: "x", type: "button", "aria-label": "关闭", onclick: 关 }, svg("M6 6l12 12M18 6L6 18")),
       el("div", { class: "top" + (x.横 ? " h" : "") }, 照(x.im, "pbig", x.n), el("div", { class: "info" }, el("h3", {}, x.n), x.o && x.o !== x.n ? el("p", { class: "orig" }, x.o) : null, (x.行 || []).filter(Boolean).map(function (t) { return el("p", { class: "ln" }, t); }))),
       (x.标 || []).filter(Boolean).length ? el("div", { class: "tags" }, x.标.filter(Boolean).map(function (t) { return el("span", { class: "tag" }, t); })) : null, x.d ? el("p", { class: "d" }, x.d) : null,
-      el("div", { class: "btns" }, (x.钮 || []).map(function (b, i) { return el("a", { class: "btn" + (i ? "" : " main"), href: 外(b[1]), target: "_blank", rel: "noopener" }, b[0] + (b[2] ? "（免费）" : "")); }), x.钮 && x.钮[0] ? 收钮({ k: x.买 ? "buy" : "fav", t: x.类 || "", n: x.n, im: x.im, u: x.钮[x.钮.length - 1][1], p: x.买 || 0 }) : null));
+      el("div", { class: "btns" }, (x.钮 || []).map(function (b, i) { var 类 = "btn" + (i ? "" : " main"); return typeof b[1] === "function" ? el("button", { class: 类, type: "button", onclick: function () { 窗.close(); b[1](); } }, b[0]) : el("a", { class: 类, href: 外(b[1]), target: "_blank", rel: "noopener" }, b[0] + (b[2] ? "（免费）" : "")); }), x.钮 && x.钮[0] ? 收钮({ k: x.买 ? "buy" : "fav", t: x.类 || "", n: x.n, im: x.im, u: x.钮[x.钮.length - 1][1], p: x.买 || 0 }) : null));
     窗.addEventListener("click", function (e) { if (e.target === 窗) 关(); });
     窗.addEventListener("close", function () { document.body.classList.remove("hold"); });
     document.body.appendChild(窗); document.body.classList.add("hold"); 窗.showModal();
@@ -411,7 +411,7 @@
     if (顶) { 走过++; window.scrollTo(0, 0); } else if (!留) window.scrollTo(0, Math.min(高, document.documentElement.scrollHeight));
     上次 = 址; document.title = (子 || (签们.filter(function (x) { return x[0] === 现; })[0] || ["", ""])[1] || (区 === "buy" ? "买" : "")) + (区 === "home" ? "拾星" : " · 拾星");
   }
-  window.拾星 = { el: el, svg: svg, 图标: 图标, 列: 列, 外: 外, rm: rm, 量: 量, 图: 图, 电脑行: 电脑行, 选单: 选单, 存: 存, 几天前: 几天前, 价头: 价头, 注: 注, 段: 段, 画: function () { 画(); }, pc: function () { return pc.list; } };
+  window.拾星 = { el: el, svg: svg, 图标: 图标, 列: 列, 外: 外, rm: rm, 量: 量, 图: 图, 电脑行: 电脑行, 选单: 选单, 存: 存, 几天前: 几天前, 价头: 价头, 注: 注, 段: 段, 弹: 弹, 说: 说, 画: function () { 画(); }, pc: function () { return pc.list; } };
   if (!window.D) { main.textContent = ""; main.appendChild(el("p", { class: "empty" }, "资料没读到，请重新整理一次页面。")); return; }
   document.querySelector(".skip").addEventListener("click", function (e) { e.preventDefault(); main.focus(); });
   window.addEventListener("hashchange", function () { 画(); }); 画();

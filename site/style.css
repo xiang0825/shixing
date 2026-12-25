@@ -224,3 +224,17 @@ main>.list:first-child{margin-top:14px}
 .tools.own input[type=number]{flex:0 0 92px}
 .own .pill.big{min-height:46px;width:auto;margin:0}
 main>.btns{max-width:320px;margin:0 auto}
+
+/* 一步一步挑 */
+.start{margin:14px 0 4px;min-height:54px;font-size:17px}
+.start+.list{margin-top:12px}
+.empty-slot{align-items:center;min-height:64px}
+.plus{flex:none;width:40px;height:40px;border-radius:50%;border:1.5px dashed var(--edge);display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;color:var(--price)}
+.watch.in{margin:0;padding:0 14px 12px}
+.steps{display:flex;gap:5px;margin:12px 0 -8px}
+.steps a{flex:1;height:44px;display:flex;align-items:center}
+.steps a::before{content:"";display:block;width:100%;height:6px;border-radius:6px;background:var(--hairline)}
+.steps a.done::before{background:var(--price)}
+.steps a[aria-current=step]::before{background:var(--ink)}
+.steps+.row-h{margin-top:4px}
+span.bad{display:inline-block}
