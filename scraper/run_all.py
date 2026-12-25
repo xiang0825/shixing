@@ -3,7 +3,7 @@ python3 scraper/run_all.py          全部（每天早晚各一次）
 python3 scraper/run_all.py github   只更新 GitHub 榜、吃瓜、热榜、二手（每小时一次）
 python3 scraper/run_all.py 书       只抓一样（名字看下面那张表）"""
 import datetime
-import concurrent.futures as F, os, sys, threading, time, traceback
+import concurrent.futures as F, os, shutil, sys, threading, time, traceback
 import books, build, cinema, games, gear, github_rank, gossip, hot, jobs, mc, media, models_rank, parts, parts_region, pc_price, pcshop, phone_price, social, steamsale, tvplat, used
 from common import DATA, load, now, save
 
@@ -54,6 +54,13 @@ def 主(只抓=""):
         print("到时间了，这几样留着上次的：", "、".join(坏), flush=True)
     if 全抓 and len(坏) < 5:                      # 坏太多多半是网络的问题，不算抓过，下一小时再来
         save("last_full.json", {"t": now().strftime("%Y-%m-%d %H:%M"), "bad": 坏})
+    if 全抓:                                       # 仓库里留一份备份，七天换一次（天天换仓库会太大）
+        日 = load("keep/when.json", {})
+        for f in ("cinema", "mc", "parts_region", "pcshop", "social", "steam", "tvplat", "gossip"):
+            新的 = os.path.join(DATA, "live", f + ".json")
+            if os.path.exists(新的) and 日.get(f, "") < (now() - datetime.timedelta(days=7)).strftime("%Y-%m-%d"):
+                shutil.copy(新的, os.path.join(DATA, "keep", f + ".json")); 日[f] = now().strftime("%Y-%m-%d")
+        save("keep/when.json", 日)
     if not os.environ.get("NO_BUILD"):              # 自动流程里先拿最新的翻译，再另外合成
         build.run()
     return len(坏) < len(做的), 全抓          # 一样都没抓到＝没有新东西

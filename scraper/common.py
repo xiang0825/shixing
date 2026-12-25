@@ -51,7 +51,7 @@ def load(name, default):
         with open(p, encoding="utf-8") as f:
             return json.load(f)
     except (OSError, ValueError):
-        return default
+        return load("keep/" + name[5:], default) if name.startswith("live/") else default      # 最新的不见了就用仓库里的备份，网页不会变空白
 
 
 def save(name, obj):

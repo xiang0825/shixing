@@ -69,6 +69,7 @@ def 热榜们():
         份["jb"], 份["us"] = 职["by"].get(cc, [])[:8], 旧.get(cc, [])[:8]
         大["d-hot-%s.js" % cc] = 写("d-hot-%s.js" % cc, "hot_" + cc, 份)
     if 瓜:
+        瓜["lists"] = {**load("keep/gossip.json", {}).get("lists", {}), **瓜["lists"]}      # 有的平台这次没读到，就先放备份的
         瓜 = dict(瓜, lists={k: 加译(v, 3 if k in ("phunt", "hfs") else 0) for k, v in 瓜["lists"].items()})
     大["d-gossip.js"] = 写("d-gossip.js", "gossip", 瓜)
     大["d-xhs.js"] = 写("d-xhs.js", "xhs", {"t": 社.get("xhs_t", ""), "ch": 社.get("xhs", {})})
