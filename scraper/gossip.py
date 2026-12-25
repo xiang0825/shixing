@@ -9,9 +9,14 @@ from common import *
 Q = urllib.parse.quote
 
 
+def 六十(名):
+    """60s：公开给大家用的热搜接口（微博、知乎、B 站自己的接口写明不准程序读）。"""
+    r = get_json("https://60s.viki.moe/v2/" + 名)
+    return r if isinstance(r, list) else r.get("data") or []
+
+
 def 微博():
-    r = get_json("https://weibo.com/ajax/side/hotSearch", dict(手机, Referer="https://weibo.com/"))["data"]["realtime"]
-    return [[x["note"], "https://s.weibo.com/weibo?q=" + Q("#%s#" % x["word"]), x.get("num") or 0, x.get("label_name") or ""] for x in r if not x.get("is_ad") and x.get("note")]
+    return [[x["title"], x.get("link") or "https://s.weibo.com/weibo?q=" + Q("#%s#" % x["title"]), x.get("hot_value") or 0, ""] for x in 六十("weibo")]
 
 
 def 抖音():
@@ -20,8 +25,7 @@ def 抖音():
 
 
 def B站():
-    r = get_json("https://api.bilibili.com/x/web-interface/popular?ps=50", dict(手机, Referer="https://www.bilibili.com/"))["data"]["list"]
-    return [[x["title"], "https://www.bilibili.com/video/" + x["bvid"], x["stat"]["view"], x["owner"]["name"], x["pic"].replace("http://", "https://") + "@320w_200h.jpg"] for x in r]
+    return [[x["title"], x.get("link") or "https://search.bilibili.com/all?keyword=" + Q(x["title"]), x.get("hot_value") or 0, ""] for x in 六十("bili")]
 
 
 def rss(u, 出处, 带图=False, n=100):
@@ -76,11 +80,8 @@ def 多(*们):
 
 Y = "https://%s.news.yahoo.com/rss/%s"
 来源 = {"star": ("港台明星", lambda: 多((Y % ("hk", "entertainment"), "香港", True), (Y % ("tw", "entertainment"), "台湾", True), ("https://news.ltn.com.tw/rss/entertainment.xml", "自由时报", False)), 15),
-      "star_my": ("大马明星", lambda: 多(("https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=en-MY&gl=MY&ceid=MY:en", "大马", False), ("https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=ms-MY&gl=MY&ceid=MY:ms", "大马", False), ("https://hype.my/feed/", "Hype", True)), 10),
       "kpop": ("韩星", lambda: 多(("https://www.soompi.com/feed", "Soompi", True), ("https://www.koreaboo.com/feed/", "Koreaboo", True)), 8),
-      "jp": ("日本明星", lambda: 多(("https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=ja&gl=JP&ceid=JP:ja", "日本", False),), 10),
       "west": ("欧美明星", lambda: 多(("https://www.tmz.com/rss.xml", "TMZ", True), ("https://www.eonline.com/syndication/feeds/rssfeeds/topstories.xml", "E!", True), ("https://www.dailymail.co.uk/tvshowbiz/index.rss", "Daily Mail", True)), 15),
-      "my": ("大马新闻", lambda: 多(("https://www.orientaldaily.com.my/feeds/rss/", "东方日报", False), ("https://www.malaysiakini.com/rss/zh/news.rss", "当今大马", False), ("https://worldofbuzz.com/feed/", "World of Buzz", False), ("https://www.freemalaysiatoday.com/feed/", "FMT", False)), 15),
       "case": ("社会案件", lambda: 多((Y % ("tw", "society"), "台湾", False), (Y % ("hk", "hong-kong"), "香港", False), ("https://news.ltn.com.tw/rss/society.xml", "自由时报", False)), 15),
       "odd": ("奇闻怪事", lambda: 多(("https://feeds.feedburner.com/ettoday/novelty", "ETtoday", False), ("https://boingboing.net/feed", "Boing Boing", False)), 10),
       "world": ("国际", lambda: 多((Y % ("hk", "world"), "国际", False), ("https://feeds.bbci.co.uk/zhongwen/simp/rss.xml", "BBC 中文", False)), 15)}
@@ -92,8 +93,7 @@ def 热(s):
 
 
 def 知乎():
-    r = get_json("https://api.zhihu.com/topstory/hot-lists/total?limit=50", 手机)["data"]
-    return [[x["target"]["title"], "https://www.zhihu.com/question/%s" % x["target"]["id"], 热(x.get("detail_text") or ""), ""] for x in r]
+    return [[x["title"], x["link"], 热(str(x.get("hot_value_desc") or x.get("hot_value") or "")), ""] for x in 六十("zhihu") if x.get("link")]
 
 
 def 贴吧():
@@ -147,10 +147,6 @@ def 新产品():
     return out
 
 
-def 龙虾():
-    return [[x["title"], x["url"] if (x.get("url") or "").startswith("https://") else x["short_id_url"], x["score"], "%d 条讨论" % (x.get("comment_count") or 0)] for x in get_json("https://lobste.rs/hottest.json")]
-
-
 def 开发者():
     return [[x["title"], x["url"], x["positive_reactions_count"], x["user"]["name"][:40]] for x in get_json("https://dev.to/api/articles?top=7&per_page=80")]
 
@@ -159,8 +155,17 @@ def 抱脸空间():
     return [[(x.get("cardData") or {}).get("title") or x["id"].split("/")[-1], "https://huggingface.co/spaces/" + x["id"], x.get("likes") or 0, ((x.get("cardData") or {}).get("short_description") or x["id"])[:120]] for x in get_json("https://huggingface.co/api/spaces?sort=trendingScore&limit=80&full=true") if not x.get("private")]
 
 
-平台 = {"hn": ("Hacker News", 黑客新闻, 20), "phunt": ("Product Hunt", 新产品, 15), "lobs": ("Lobsters", 龙虾, 15), "devto": ("DEV", 开发者, 15), "hfs": ("Hugging Face", 抱脸空间, 20),
-      "douyin": ("抖音", 抖音, 20), "weibo": ("微博", 微博, 20), "bili": ("B 站", B站, 20), "zhihu": ("知乎", 知乎, 10), "tieba": ("贴吧", 贴吧, 8), "bsky": ("Bluesky", 蓝天, 8), "masto": ("Mastodon", 长毛象, 10), "ptt": ("PTT", ptt, 30)}      # 不分地区的平台，在「选 App」那一页
+平台 = {"hn": ("Hacker News", 黑客新闻, 20), "phunt": ("Product Hunt", 新产品, 15), "devto": ("DEV", 开发者, 15), "hfs": ("Hugging Face", 抱脸空间, 20),
+      "douyin": ("抖音", 抖音, 20), "weibo": ("微博", 微博, 20), "zhihu": ("知乎", 知乎, 10), "bili": ("B 站", B站, 10), "tieba": ("贴吧", 贴吧, 8), "bsky": ("Bluesky", 蓝天, 8), "masto": ("Mastodon", 长毛象, 10), "ptt": ("PTT", ptt, 30)}      # 不分地区的平台，在「选 App」那一页
+
+
+def 新鲜(t):
+    """「12-25 21:00」是不是两天内的；太旧就不放，免得一直挂着旧闻。"""
+    try:
+        d = dt.datetime.strptime("%d-%s" % (now().year, t), "%Y-%m-%d %H:%M").replace(tzinfo=MY)
+    except ValueError:
+        return False
+    return min(abs((now() - d).days), abs((now() - d.replace(year=d.year - 1)).days)) <= 2
 
 
 def run():
@@ -174,7 +179,7 @@ def run():
             out["lists"][k] = L[:150]; out["times"][k] = now().strftime("%m-%d %H:%M"); 新 += 1
         except Exception as e:
             print("吃瓜", 名, "没抓到：", str(e)[:90])
-            if 旧.get("lists", {}).get(k):
+            if 旧.get("lists", {}).get(k) and 新鲜(out["times"].get(k, "")):
                 out["lists"][k] = 旧["lists"][k]
         time.sleep(0.6)
     if not 新:

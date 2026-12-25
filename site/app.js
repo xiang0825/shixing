@@ -246,7 +246,7 @@ var 看着 = [];
     return [选, 榜(键), el("p", { class: "lead" }, "看完了。还想看：换一种语言，或者看", el("a", { class: "in", href: "#/gh/top" }, "总榜"), "、", el("a", { class: "in", href: "#/gh/new" }, "新出的"), "、", el("a", { class: "in", href: "#/gh/find" }, "找项目"), "，那几个没有上限。"), 注("每小时更新，上次 " + gh.updated + "。中文简介是翻译的，以原文为准。星多不代表安全，下载别人的程序之前先看有没有人回报问题。")];
   }
 
-  var 技台 = { hn: ["Hacker News", " 分", "全世界工程师每天在看的热门话题"], phunt: ["Product Hunt", "", "今天刚推出的新产品"], hfs: ["Hugging Face", " 个赞", "最热、打开网页就能玩的 AI"], lobs: ["Lobsters", " 分", "程序员的精选文章"], devto: ["DEV", " 个赞", "这星期最多人喜欢的教学和分享"] };
+  var 技台 = { hn: ["Hacker News", " 分", "全世界工程师每天在看的热门话题"], phunt: ["Product Hunt", "", "今天刚推出的新产品"], hfs: ["Hugging Face", " 个赞", "最热、打开网页就能玩的 AI"], devto: ["DEV", " 个赞", "这星期最多人喜欢的教学和分享"] };
   function 画技术() {
     var 现 = 记台("tech", "hn"); if (!技台[现]) 现 = "hn"; if (!要(["d-gossip.js"])) return 等(); var g = D.gossip || {}, L = (g.lists || {})[现] || [];
     return [台格([["这里就能看", Object.keys(技台).map(function (k) { return [k, 技台[k][0]]; })], ["带你过去看", 站组([["GitHub", "https://github.com/trending"], ["GitLab", "https://gitlab.com/explore/projects/trending"], ["Reddit", "https://www.reddit.com/r/programming/"], ["Stack Overflow", "https://stackoverflow.com/questions?tab=Trending"], ["npm", "https://www.npmjs.com/"], ["PyPI", "https://pypi.org/"]])]], 现, 换台("tech")),
@@ -681,7 +681,8 @@ var 看着 = [];
   /* 没有资料的 App 不给看空白页，改成带过去：各家首页。要登录＝那边的搜索不登录看不到，多给一个 Google 的 */
   var 台家 = { xhs: "https://www.rednote.com/explore", douyin: "https://www.douyin.com/", tt: "https://www.tiktok.com/explore", fb: "https://www.facebook.com/", ig: "https://www.instagram.com/explore/", th: "https://www.threads.com/", x: "https://x.com/explore", yt: "https://www.youtube.com/", l8: "https://www.lemon8-app.com/", weibo: "https://m.weibo.cn/", bili: "https://www.bilibili.com/", zhihu: "https://www.zhihu.com/explore", tieba: "https://tieba.baidu.com/", ptt: "https://www.ptt.cc/bbs/index.html", bsky: "https://bsky.app/", masto: "https://mastodon.social/explore", rd: "https://www.reddit.com/r/popular/" };
   var 要登录 = { fb: "facebook.com", ig: "instagram.com", x: "x.com", zhihu: "zhihu.com", bsky: "bsky.app", masto: "mastodon.social", tieba: "tieba.baidu.com", rd: "reddit.com" };
-  function 台数(k) { var n = D.appn || {}; return (n["全"] || {})[k] || (n[热国()] || {})[k] || 0; }
+  var 词台 = { tt: 1, fb: 1, ig: 1, th: 1 };      // 不准程序读的：列今天当地的热词，按一下就到那边看
+  function 台数(k) { var n = D.appn || {}; if (词台[k]) return (n[热国()] || {})["词"] || 0; return (n["全"] || {})[k] || (n[热国()] || {})[k] || 0; }
   var 是手机 = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
   /* 小红书的搜索网址在手机浏览器会显示「页面不见了」。安卓直接开 App（没装就转去 Google），iPhone 先问一下，电脑才开它的网页 */
   function 红搜(词) {
@@ -703,9 +704,9 @@ var 看着 = [];
   var 红频 = "推荐", 柠频 = "热门";
   function 贴卡(x) { return { n: x[5] && typeof x[5] === "string" ? x[5] : x[0], im: x[4], 角: x[5] === 1 ? "视频" : "", sub: [x[3], x[2] ? 万(x[2]) + " 赞" : ""].filter(Boolean).join("，"), 开: function () { window.open(外(x[1]), "_blank", "noopener"); } }; }
   function 画台() {
-    var 有 = function (k) { return 台数(k) > 0; }; if (!有(台)) 台 = ["xhs", "tt", "yt", "fb", "ig", "x", "bili"].filter(有)[0] || "yt";
+    var 有 = function (k) { return 台数(k) > 0; }; if (!有(台)) 台 = ["xhs", "yt", "l8", "x", "tt"].filter(有)[0] || "yt";
     var p = 台的(台), 取名 = function (ks) { return ks.split(" ").map(function (k) { return 有(k) ? [k, 台的(k)[1]] : null; }).filter(Boolean); }, 没的 = 台们.filter(function (a) { return !有(a[0]); });
-    var 格 = 台格([["短视频", 取名("tt yt douyin bili")], ["社交", 取名("xhs fb ig th x l8 weibo bsky masto")], ["论坛", 取名("ptt zhihu tieba rd")], ["这里看不到，带你过去", 没的.map(function (a) { return ["", a[1], 0, 台家[a[0]]]; })]], p[0], function (k) { 台 = k; 存.set("app", 台); 画(true); });
+    var 格 = 台格([["这里就看得到", 取名("xhs l8 yt x bsky masto ptt douyin bili weibo zhihu tieba")], ["带着今天的热词过去看", 取名("tt fb ig th")], ["这里看不到，带你过去", 没的.map(function (a) { return ["", a[1], 0, 台家[a[0]]]; })]], p[0], function (k) { 台 = k; 存.set("app", 台); 画(true); });
     var 头 = [格, 去台(p[0])];
     if (p[0] === "xhs") {
       if (!要(["d-xhs.js"])) return 头.concat(等()); var C = (D.xhs || {}).ch || {}, 名 = Object.keys(C), 城 = 位.z || 位.n || 国字(位.c), 字 = function (们) { return el("div", { class: "chips" }, 们.map(function (w) { return el("button", { class: "pill", type: "button", onclick: function () { 红搜(w); } }, w); })); }; if (名.indexOf(红频) < 0) 红频 = 名[0];
@@ -718,13 +719,36 @@ var 看着 = [];
     }
     var s = 热料(); if (!s) return 头.concat([位条()], 等()); var M = s[p[0]] || [];
     if (p[0] === "l8") { var K = Object.keys(M); if (K.indexOf(柠频) < 0) 柠频 = K[0]; return 头.concat([位条(), 段(K.map(function (n) { return [n, n]; }), 柠频, function (v) { 柠频 = v; 画(true); }, "分类"), 墙((M[柠频] || []).map(贴卡), 0, 1), 注("Lemon8 上你这个地区的贴文，点了就能看，不用登录。每小时更新。")]); }
-    return 头.concat([位条(), p[0] === "x" ? X词(M, 60) : p[0] === "yt" ? 墙(M.map(视卡), 1) : 列(M, 闻行, 30),
-      注(p[0] === "x" || p[0] === "yt" ? "点一下就到那边看。每小时更新。" : "这些是 Google 收录到的公开贴文，点一下到 " + p[1] + " 里看，有些要先登录，有些可能被作者删了。私人账号和朋友圈的不会出现在这里。每小时更新。")]);
+    if (词台[p[0]]) {
+      var 见 = {}, 词 = (s.g || []).map(function (x) { return x[0]; }).concat((s.x || []).map(function (x) { return x[0]; })).filter(function (w) { var k = w.toLowerCase().replace(/[#\s]/g, ""); if (见[k]) return false; 见[k] = 1; return true; });
+      return 头.concat([位条(), el("h2", {}, "今天大家在聊的，到 " + p[1] + " 看"), 词钮(词.slice(0, 60), p[2]), 注(p[1] + " 不准别的网站读它的内容，所以这里没办法直接列出贴文，只能帮你选好今天的热词，按一下带你过去。" + (要登录[p[0]] ? "没登录的话它会先叫你登录；手机有装 App 会直接打开。" : "不用登录就能看。"))]);
+    }
+    return 头.concat([位条(), p[0] === "x" ? X词(M, 60) : 墙(M.map(视卡), 1), 注("点一下就到那边看。每小时更新。")]);
   }
   function X词(L, n) { if (!L.length) return el("p", { class: "empty" }, "这个地区没有 X 的热门资料。"); return el("div", { class: "chips" }, L.slice(0, n).map(function (x) { return el("a", { class: "pill", href: 外(x[1]), target: "_blank", rel: "noopener" }, x[0], x[2] ? el("small", {}, 万(x[2])) : null); })); }
-  var 瓜签 = [["hot", "热榜"], ["app", "选平台"], ["star", "明星"], ["news", "新闻"], ["case", "社会案件"], ["odd", "奇闻"], ["world", "国际"]], 星源 = "star_my";
+  var 瓜签 = [["hot", "热榜"], ["app", "选平台"], ["star", "明星"], ["news", "新闻"], ["case", "社会案件"], ["world", "国际"], ["odd", "奇闻"]], 星源 = "star_my";
   var 热单 = { g: "Google 上大家在搜", x: "X 上在聊", yt: "YouTube 热门视频", mv: "YouTube 热门 MV", vi: "网上传开的事", news: "当地头条" };
-  function 热尾(h, 国) { return 注("每小时更新，上次 " + ((h.t || {}).g || "—") + "。来源：Google 热搜和新闻、trends24（X）、Kworb（YouTube、Spotify）、Apple。" + (有热[位.c] ? "" : 国字(位.c) + "还没有自己的热榜，先放美国的。") + "标题是照原来的写，中文是翻译的，真假以原报道为准。"); }
+  function 热尾(h, 国) { return 注("每小时更新，上次 " + ((h.t || {}).g || "—") + "。来源：Google 热搜、各家媒体、trends24（X）、Kworb（YouTube、Spotify）、Apple。" + (有热[位.c] ? "" : 国字(位.c) + "还没有自己的热榜，先放美国的。") + "标题是照原来的写，中文是翻译的，真假以原报道为准。"); }
+  /* ---------- 新闻：每一家媒体都能单独看 ---------- */
+  var 语名 = { zh: "中文", en: "英文", ms: "马来文", ja: "日文", ko: "韩文", th: "泰文", id: "印尼文", vi: "越南文" }, 报态 = {};
+  function 报条(x, 名) { return [x[0], x[1], x[2] || 0, 名, x[3] || "", x[4] || ""]; }
+  function 画报(cc) {
+    var 国际 = cc === "WW", 头 = 国际 ? [] : [位条()]; if (!(D.papern || {})[cc]) return 头.concat([el("p", { class: "card note" }, 国字(cc) + "的媒体还没有收进来，先看国际的。")], 画报("WW"));
+    if (!要(["d-news-" + cc + ".js"])) return 头.concat(等()); var P = D["news_" + cc] || { p: [] }, 有 = P.p.filter(function (x) { return x[4].length; }), 没 = P.p.filter(function (x) { return !x[4].length; });
+    var 态 = 报态[cc] = 报态[cc] || { 家: 存.get("paper-" + cc, ""), 语: "", q: "", 开: false }, 语们 = []; 有.forEach(function (x) { if (语们.indexOf(x[2]) < 0) 语们.push(x[2]); }); 语们.sort(function (a, b) { return (b === "zh") - (a === "zh"); }); if (!有.some(function (x) { return x[0] === 态.家; })) 态.家 = "";
+    var 这家 = 有.filter(function (x) { return x[0] === 态.家; })[0], 选 = function (k) { 态.家 = k; 态.开 = false; 存.set("paper-" + cc, k); 画(true); window.scrollTo(0, 0); };
+    var 格 = el("details", { class: "card mchow papers" }, el("summary", {}, el("span", {}, 这家 ? 这家[1] : "全部 " + 有.length + " 家"), el("b", {}, "选报社")), 台格([["", [["", "全部", 有.length]]]].concat(语们.map(function (l) { return [语名[l] || l, 有.filter(function (x) { return x[2] === l; }).map(function (x) { return [x[0], x[1]]; })]; }), [["这里读不到，带你过去", 没.map(function (x) { return ["", x[1], 0, x[3]]; })]]), 态.家, 选));
+    格.open = 态.开; 格.addEventListener("toggle", function () { 态.开 = 格.open; });
+    var 数 = el("p", { class: "lead", role: "status" }), 盒 = el("div");
+    function 重() {
+      var q = 态.q.toLowerCase().split(/\s+/).filter(Boolean), 现 = Date.parse((P.t || "").replace(" ", "T") + ":00+08:00") / 1000 || 0, L = [];
+      有.forEach(function (x) { if (这家 ? x !== 这家 : 态.语 && x[2] !== 态.语) return; x[4].forEach(function (a, i) { var b = 报条(a, x[1]); if (q.length && !q.every(function (w) { return (b[0] + " " + b[5]).toLowerCase().indexOf(w) >= 0; })) return; L.push([b[2] || 现 - i * 1500, b]); }); });
+      if (!这家) L.sort(function (a, b) { return b[0] - a[0]; }); 数.textContent = L.length + " 条" + (这家 ? "" : "，最新的在前面"); 盒.textContent = ""; 盒.appendChild(L.length ? 列(L.map(function (a) { return a[1]; }), 闻行, 30) : el("p", { class: "empty" }, "没有符合的。"));
+    }
+    var 框 = el("input", { type: "search", placeholder: "在" + (这家 ? 这家[1] : "全部媒体") + "里找", "aria-label": "找新闻", oninput: function (e) { 态.q = e.target.value; 重(); } }); 框.value = 态.q; 重();
+    return 头.concat([格, !这家 && 语们.length > 1 ? 段([["", "全部"]].concat(语们.map(function (l) { return [l, 语名[l] || l]; })), 态.语, function (v) { 态.语 = v; 画(true); }, "语言") : null, el("div", { class: "tools" }, 框), 数, 盒, 这家 ? el("a", { class: "btn", href: 外(这家[3]), target: "_blank", rel: "noopener" }, "到" + 这家[1] + "网站看更多") : null,
+      注("标题来自各家媒体自己公开的订阅源、新闻目录或首页，点了到它那边看全文。每小时更新，上次 " + (P.t || "—") + "。中文标题有些是翻译的，真假以原报道为准。")]);
+  }
   function 画瓜(k, 三) {
     if (k === "hot") {
       var h = 热料(); if (!h) return [位条()].concat(等());
@@ -733,10 +757,11 @@ var 看着 = [];
         (h.x || []).length ? el("section", {}, 段头(热单.x, "#/gossip/hot/x"), X词(h.x, 18)) : null, 排(热单.mv, (h.mv || []).slice(0, 12).map(视卡), "#/gossip/hot/mv", 1), 块(热单.news, h.news, 闻行, 8, "#/gossip/hot/news"), 热尾(h)];
     }
     if (k === "app") return 画台();
+    if (k === "news") return 画报(位.c);
+    if (k === "world") return 画报("WW");
     if (!要(["d-gossip.js"])) return 等(); var g = D.gossip || {}, M = g.lists || {}, 尾 = 注("每小时更新，上次 " + (g.updated || "") + "。中文标题有些是翻译的，真假以原报道为准。");
     if (k === "star" && !(M[星源] || []).length) 星源 = ["star_my", "star", "kpop", "west", "jp"].filter(function (a) { return (M[a] || []).length; })[0] || 星源;
     if (k === "star") return [段([["star_my", "大马"], ["star", "港台"], ["kpop", "韩国"], ["west", "欧美"], ["jp", "日本"]].filter(function (a) { return (M[a[0]] || []).length; }), 星源, function (v) { 星源 = v; 画(); }), 列(M[星源] || [], 闻行, 30), 尾];
-    if (k === "news") { var n = 位.c === "MY" ? null : 热料(); if (位.c !== "MY" && !n) return [位条()].concat(等()); return [位条(), 列(n ? n.news || [] : M.my || [], 闻行, 30), 尾]; }
     return [列(M[k] || [], 闻行, 30), 尾];
   }
 
@@ -849,7 +874,7 @@ var 看着 = [];
       组("书、漫画、小说", ["d-book.js"], function () { bk = D.book || bk; var L = Object.keys(bk.items || {}).filter(function (k) { var x = bk.items[k]; return 中(x.n, x.o, (x.g || []).join(" ")); }).map(function (k) { return ["书", k]; }); Object.keys(bk.shop || {}).forEach(function (s) { bk.shop[s].forEach(function (x) { if (中(x.n, x.a)) L.push(["店", x]); }); }); (bk.gut || []).forEach(function (x) { if (中(x.n, x.o, x.a)) L.push(["古", x]); }); return L; }, function (a) { return a[0] === "书" ? 书卡(a[1]) : a[0] === "店" ? Object.assign(店卡(a[1], 0), { 名次: 0 }) : 古卡(a[1]); }, 1);
       组("游戏", ["d-game.js", "d-steam.js", "d-shop.js", "d-xbox.js"], function () { gm = D.game || gm; var 见 = {}, S = (D.shop || {}).deals || {}, L = ((D.steam || {}).list || []).filter(function (x) { 见[x.a] = 1; return 中(x.n, (x.t || []).join(" ")); }); Object.keys(gm.apps || {}).forEach(function (a) { var x = gm.apps[a]; if (!见[a] && 中(x.n, (x.t || []).join(" "))) L.push(a); }); [["epic", "Epic"], ["ubi", "育碧"], ["fan", "Fanatical"], ["gmg", "Green Man Gaming"], ["gp", "Gamesplanet"]].forEach(function (a) { (S[a[0]] || []).forEach(function (x) { if (中(x.n, x.e)) L.push(Object.assign({}, x, { 店: a[1] })); }); }); return L.concat(((D.xbox || {}).list || []).filter(function (x) { return 中(x.n); }), (gm.gog || []).filter(function (x) { return 中(x.n); })); }, function (x) { return typeof x === "string" ? 游行(x) : x.uo ? 店折行(x) : x.i ? el("button", { class: "row g", type: "button", onclick: function () { 盒详(x); } }, 照(x.im, "gimg"), el("span", { class: "mid" }, el("span", { class: "name" }, x.n), x.p ? el("span", { class: "buy" }, el("span", { class: "num price" }, rm(x.p))) : null, el("span", { class: "meta" }, "Xbox PC Game Pass 有"))) : x.a ? 折行(x) : el("a", { class: "row g", href: 外(x.u), target: "_blank", rel: "noopener" }, 照(x.im && x.im.replace(/\.\w+$/, "_product_tile_349.jpg"), "gimg"), el("span", { class: "mid" }, el("span", { class: "name" }, x.n), el("span", { class: "buy" }, el("span", { class: "num price" }, x.p || "免费")), el("span", { class: "meta" }, "GOG"))); });
       组("工作", (D.jobs && D.jobs.n || {})[位.c] ? ["d-job-" + 位.c + ".js"] : [], function () { var 近 = function (r) { return 位.la && r[3] ? 远近(位.la, 位.lo, r[3], r[4]) : 9999; }; return (D["job_" + 位.c] || []).filter(function (r) { return 中(r[0], r[1], r[2], r[6]); }).sort(function (a, b) { return 近(a) - 近(b) || b[10] - a[10]; }); }, 职行);
-      组("新闻和贴文", ["d-hot-" + 热国() + ".js", "d-gossip.js"], function () { var h = D["hot_" + 热国()] || {}, g = (D.gossip || {}).lists || {}, 见 = {}, L = []; [h.news, h.vi, h.tt, h.fb, h.ig, h.th, g.my, g.star, g.star_my, g.kpop, g.west, g.jp, g.world, g.case, g.odd, g.ptt].forEach(function (A) { (A || []).forEach(function (x) { if (!见[x[1]] && 中(x[0], x[5], x[3])) { 见[x[1]] = 1; L.push(x); } }); }); return L.sort(function (a, b) { return (b[2] || 0) - (a[2] || 0); }); }, 闻行);
+      组("新闻", ["d-gossip.js", "d-news-WW.js"].concat((D.papern || {})[位.c] ? ["d-news-" + 位.c + ".js"] : []), function () { var g = (D.gossip || {}).lists || {}, 见 = {}, L = [], 报 = []; [位.c, "WW"].forEach(function (c) { ((D["news_" + c] || {}).p || []).forEach(function (x) { x[4].forEach(function (a) { 报.push(报条(a, x[1])); }); }); }); [报, g.star, g.star_my, g.kpop, g.west, g.jp, g.world, g.case, g.odd, g.ptt].forEach(function (A) { (A || []).forEach(function (x) { if (!见[x[1]] && 中(x[0], x[5], x[3])) { 见[x[1]] = 1; L.push(x); } }); }); return L.sort(function (a, b) { return (b[2] || 0) - (a[2] || 0); }); }, 闻行);
       组("歌", ["d-hot-" + 热国() + ".js"], function () { return ((D["hot_" + 热国()] || {}).am || []).filter(function (x) { return 中(x[0], x[3]); }); }, function (x) { return Object.assign(歌卡(x, 0), { 名次: 0 }); }, 1);
       组("GitHub", ["d-gh.js", "d-ghc.js"], function () { 收G(); return Object.keys(库).filter(function (k) { return 中(k, 库[k].d); }).sort(function (a, b) { return 库[b].s - 库[a].s; }).map(function (k) { return [k, 0]; }); }, function (x, i) { return 项目(x, i, ""); });
     }
@@ -984,7 +1009,7 @@ var 看着 = [];
       el("h2", {}, "资料从哪里来"), el("div", { class: "card" }, el("p", {}, 链("GitHub", "https://github.com/trending"), "、", 链("Hugging Face", "https://huggingface.co/models?sort=trending"), "；模型速度：", 链("LLMCheck", "https://llmcheck.net/blog/best-local-llm-16gb-mac/"), "、", 链("willitrunai", "https://willitrunai.com/best-local-llm-for/m1-16gb")),
         el("p", {}, "价钱：", 链("NB Plaza", "https://www.nbplaza.com.my"), "、", 链("Ideal Tech", "https://idealtech.com.my"), "、", 链("Brightstar", "https://brightstarcomp.com"), "、", 链("DirectD", "https://www.directd.com.my"), "、", 链("苹果", "https://www.apple.com/my"), "。只比价，不卖东西，也不收店家的钱。"),
         el("p", {}, "显卡和处理器成绩：", 链("Tom's Hardware", "https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html"), "（2026 年 11 月）"), el("p", {}, "影视：", 链("GSC", "https://www.gsc.com.my"), "、", 链("Netflix 官方榜", "https://www.netflix.com/tudum/top10/malaysia"), "、", 链("AniList", "https://anilist.co"), "、", 链("Bangumi", "https://bgm.tv"), "、", 链("TVmaze", "https://www.tvmaze.com"), "、Apple、", 链("Wikidata", "https://www.wikidata.org")),
-        el("p", {}, "游戏：", 链("Steam", "https://store.steampowered.com"), "、", 链("Epic", "https://store.epicgames.com"), "、", 链("微软商店", "https://www.xbox.com/en-MY/games"), "、GOG、itch.io、App Store；各店折扣：", 链("CheapShark", "https://www.cheapshark.com"), "；我的世界：", 链("Modrinth", "https://modrinth.com"), "、GitHub"), el("p", {}, "书：", 链("大众书局", "https://www.popularonline.com.my"), "、", 链("Open Library", "https://openlibrary.org"), "、", 链("古登堡计划", "https://www.gutenberg.org")), el("p", {}, "热榜：", 链("Google 热搜", "https://trends.google.com/trending"), "、", 链("Google 新闻", "https://news.google.com"), "、", 链("trends24", "https://trends24.in"), "、", 链("Kworb", "https://kworb.net"), "、Apple Music"), el("p", {}, "工作：", 链("Hiredly", "https://my.hiredly.com"), "、", 链("MyCareersFuture", "https://www.mycareersfuture.gov.sg"), "、", 链("JobTech", "https://jobtechdev.se"), "、", 链("Arbeitnow", "https://www.arbeitnow.com"), "、", 链("Himalayas", "https://himalayas.app"), "、", 链("Jobicy", "https://jobicy.com"), "、", 链("Remotive", "https://remotive.com"), "、", 链("RemoteOK", "https://remoteok.com"), "、", 链("We Work Remotely", "https://weworkremotely.com")), el("p", {}, "二手：", 链("Lowyat", "https://forum.lowyat.net/GarageSales"), "、", 链("PTT", "https://www.ptt.cc"), "；戏院：", 链("Cinema Online", "https://www.cinema.com.my"), "；附近和地图：", 链("OpenStreetMap", "https://www.openstreetmap.org/copyright"), "（ODbL）；Steam 历史价：", 链("CheapShark", "https://www.cheapshark.com"), "；天气：", 链("Open-Meteo", "https://open-meteo.com"), "；城市：", 链("GeoNames", "https://www.geonames.org"), "（CC BY）"), el("p", {}, "影视和书只放正版平台的链接，这里不放片子。"))];
+        el("p", {}, "游戏：", 链("Steam", "https://store.steampowered.com"), "、", 链("Epic", "https://store.epicgames.com"), "、", 链("微软商店", "https://www.xbox.com/en-MY/games"), "、GOG、itch.io、App Store；各店折扣：", 链("CheapShark", "https://www.cheapshark.com"), "；我的世界：", 链("Modrinth", "https://modrinth.com"), "、GitHub"), el("p", {}, "书：", 链("大众书局", "https://www.popularonline.com.my"), "、", 链("Open Library", "https://openlibrary.org"), "、", 链("古登堡计划", "https://www.gutenberg.org")), el("p", {}, "新闻：" + Object.keys(D.papern || {}).length + " 个地区、" + Object.keys(D.papern || {}).reduce(function (a, c) { return a + D.papern[c]; }, 0) + " 家媒体自己公开的订阅源、新闻目录和首页；热榜：", 链("Google 热搜", "https://trends.google.com/trending"), "、", 链("trends24", "https://trends24.in"), "、", 链("Kworb", "https://kworb.net"), "、Apple Music"), el("p", {}, "工作：", 链("Hiredly", "https://my.hiredly.com"), "、", 链("MyCareersFuture", "https://www.mycareersfuture.gov.sg"), "、", 链("JobTech", "https://jobtechdev.se"), "、", 链("Arbeitnow", "https://www.arbeitnow.com"), "、", 链("Himalayas", "https://himalayas.app"), "、", 链("Jobicy", "https://jobicy.com"), "、", 链("Remotive", "https://remotive.com"), "、", 链("RemoteOK", "https://remoteok.com"), "、", 链("We Work Remotely", "https://weworkremotely.com")), el("p", {}, "二手：", 链("Lowyat", "https://forum.lowyat.net/GarageSales"), "、", 链("PTT", "https://www.ptt.cc"), "；戏院：", 链("Cinema Online", "https://www.cinema.com.my"), "；附近和地图：", 链("OpenStreetMap", "https://www.openstreetmap.org/copyright"), "（ODbL）；Steam 历史价：", 链("CheapShark", "https://www.cheapshark.com"), "；天气：", 链("Open-Meteo", "https://open-meteo.com"), "；城市：", 链("GeoNames", "https://www.geonames.org"), "（CC BY）"), el("p", {}, "影视和书只放正版平台的链接，这里不放片子。"))];
   }
 
   /* ---------- 换页 ---------- */

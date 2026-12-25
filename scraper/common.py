@@ -1,5 +1,5 @@
 """抓取程序共用的小工具。只用 Python 自带的库，不用装任何东西。"""
-import datetime as dt, html, json, os, re, threading, time, urllib.request, urllib.error, urllib.parse
+import datetime as dt, gzip, html, json, os, re, threading, time, urllib.request, urllib.error, urllib.parse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
@@ -23,6 +23,8 @@ def get(url, headers=None, tries=3, timeout=30, raw=False, data=None):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=h), timeout=timeout) as r:
                 b = r.read()
+                if b[:2] == b"\x1f\x8b":                  # 有的不管要不要都给压缩过的
+                    b = gzip.decompress(b)
                 return (b, dict(r.headers)) if raw else b.decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
             if e.code in (401, 403, 404, 410, 451) or n == tries - 1:

@@ -66,6 +66,7 @@ def 排队():
     影 = load("live/cinema.json", {}).get("my", {})
     柠 = load("live/social.json", {}).get("l8", {})
     游 = 游戏简介()
+    报 = load("live/papers.json", {}).get("by", {})
     Z, T = load("zh.json", {}), load("tr/titles.json", {})
     出, 见 = [], set()
 
@@ -90,14 +91,16 @@ def 排队():
     我 = 热.get("MY", {})
     标(我.get("g"), True, 20, 3)
     for n in (25, None):                                   # 先每排前 25 条，再剩下的
-        for k in ("vi", "news", "tt", "fb", "ig", "th"):
-            标(我.get(k), True, n)
-        for k in ("star_my", "west", "kpop", "my", "odd", "jp", "world", "case"):
-            标(瓜.get(k), k in ("star_my", "my"), n)
+        几 = 8 if n else None                                # 每家先翻最新的八条
+        for cc in ("MY", "WW", "STAR_MY", "STAR_JP"):
+            for L in 报.get(cc, {}).values():
+                标(L, cc in ("MY", "STAR_MY"), 几)
+        for k in ("west", "kpop", "odd", "case"):
+            标(瓜.get(k), False, n)
         标(瓜.get("bsky"), False, n); 标(瓜.get("bsky"), False, n, 3)
         if n:
             标([[f.get("s", "")] for f in list(影.get("films", {}).values()) + 影.get("soon", [])[:40]])
-            for k, i in (("hn", 0), ("phunt", 3), ("hfs", 3), ("lobs", 0), ("devto", 0)):
+            for k, i in (("hn", 0), ("phunt", 3), ("hfs", 3), ("devto", 0)):
                 标(瓜.get(k), False, None, i)
             项(["daily", "weekly", "monthly", "new_month"]); 游项(0, 900)
     标(我.get("yt"), True)
@@ -108,8 +111,8 @@ def 排队():
         for cc in 热:
             if cc != "MY":
                 标(热[cc].get("g"), False, n, 3)
-                for k in ("vi", "news", "tt", "fb", "ig"):
-                    标(热[cc].get(k), False, n)
+                for L in 报.get(cc, {}).values():
+                    标(L, False, 5 if n else None)
         if n:
             项(["new_year", "top"]); 标(瓜.get("masto"))
             项([k for k in 榜 if k.startswith(("daily_l", "weekly_l", "monthly_l"))])
@@ -147,8 +150,8 @@ def 合(夹):
             T[k] = str(z)[:200]; 数 += bool(z)
         for k, z in r["项目"].items():
             Z[k] = {"d": 原.get(k, ""), "z": str(z)[:200]}; 数 += bool(z)      # 空的也记，不再重翻
-    if len(T) > 16000:
-        T = dict(list(T.items())[-11000:])
+    if len(T) > 34000:
+        T = dict(list(T.items())[-26000:])
     类 = lambda k: k[:3] if k[:3] in ("mc:", "xb:") else "gh"
     够 = {t for t, 少 in (("gh", 3000), ("mc:", 1500), ("xb:", 200)) if sum(类(k) == t for k in 原) >= 少}      # 那一类的资料真的有读到，才清那一类
     if len(Z) > 20000:                                     # 很久没上榜的清掉，免得越积越大
