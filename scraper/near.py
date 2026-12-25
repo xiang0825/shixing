@@ -11,6 +11,19 @@ from common import *
      "indonesian": "印尼菜", "arab": "阿拉伯菜", "coffee_shop": "咖啡", "coffee": "咖啡", "bubble_tea": "珍珠奶茶", "tea": "茶", "dim_sum": "点心", "sushi": "寿司", "ramen": "拉面", "hotpot": "火锅", "hot_pot": "火锅", "steamboat": "火锅", "bak_kut_teh": "肉骨茶", "nasi_lemak": "椰浆饭", "chicken_rice": "鸡饭", "peranakan": "娘惹菜", "nyonya": "娘惹菜", "dessert": "甜品", "ice_cream": "冰淇淋", "cake": "蛋糕", "breakfast": "早餐", "bbq": "烧烤", "satay": "沙爹", "fish": "鱼", "taiwanese": "台湾菜", "cantonese": "粤菜", "fried_chicken": "炸鸡", "sandwich": "三明治", "halal": "清真", "middle_eastern": "中东菜", "international": "各国菜", "curry": "咖喱"}
 
 
+# 柔佛海峡中线（经度、纬度）：线以下是新加坡，免得在新山看到对岸的店
+海峡 = [(103.55, 1.20), (103.60, 1.27), (103.63, 1.325), (103.66, 1.385), (103.69, 1.425), (103.72, 1.447), (103.75, 1.452), (103.79, 1.450), (103.82, 1.468), (103.86, 1.470), (103.89, 1.447), (103.92, 1.430), (103.98, 1.430), (104.03, 1.420), (104.08, 1.37), (104.13, 1.28)]
+
+
+def 在新加坡(la, lo):
+    if not (103.55 <= lo <= 104.13 and 1.15 <= la <= 1.48):
+        return False
+    for (a, b), (c, d) in zip(海峡, 海峡[1:]):
+        if a <= lo <= c:
+            return la < b + (d - b) * (lo - a) / (c - a)
+    return False
+
+
 def 中心(g):
     c = g["coordinates"]
     while c and isinstance(c[0], list) and isinstance(c[0][0], list):
@@ -50,7 +63,7 @@ def run(档):
             r = [名[:70], round(la, 4), round(lo, 4), zh[:40] if zh != 名 else "", 附[:30], t.get("opening_hours", "")[:60], w if w.startswith("https://") else ""]
             while r and not r[-1]:
                 r.pop()
-            格["%d_%d" % (math.floor(la * 2), math.floor(lo * 2))][k].append(r); 数[k] += 1
+            格[("sg_" if 在新加坡(la, lo) else "") + "%d_%d" % (math.floor(la * 2), math.floor(lo * 2))][k].append(r); 数[k] += 1
     if sum(数.values()) < 8000:
         raise SystemExit("只有 %d 个地方，太少，不更新" % sum(数.values()))
     夹 = os.path.join(ROOT, "site", "near")
