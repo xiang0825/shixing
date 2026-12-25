@@ -37,8 +37,8 @@ jobs:
         continue-on-error: true
         run: |
           rm -rf /tmp/l ~/llama && mkdir -p /tmp/l && cd /tmp/l      # 全部好了才搬过去，下载到一半的不会被存起来
-          curl -fsSL --retry 3 -o l.tgz https://github.com/ggml-org/llama.cpp/releases/download/b13710/llama-b13710-bin-ubuntu-x64.tar.gz
-          curl -fsSL --retry 3 -o model.gguf https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf
+          curl -fsSL --retry 3 --connect-timeout 20 --speed-time 30 --speed-limit 10240 --max-time 180 -o l.tgz https://github.com/ggml-org/llama.cpp/releases/download/b13710/llama-b13710-bin-ubuntu-x64.tar.gz
+          curl -fsSL --retry 3 --connect-timeout 20 --speed-time 30 --speed-limit 10240 --max-time 600 -o model.gguf https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf
           echo "6ba5cdcfdaba4168a839c376a87619314eaa0fa2722d8e2653572556d8387c1c  l.tgz
           00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4  model.gguf" | sed 's/^ *//' | sha256sum -c -
           tar xzf l.tgz --strip-components=1 && rm l.tgz && mv /tmp/l ~/llama

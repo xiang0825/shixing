@@ -76,9 +76,10 @@ h2{font-size:17px;line-height:1.35;margin:28px 0 4px}
 .poster.none svg{width:26px;height:26px}
 .orig{font-size:13px;color:var(--body);overflow-wrap:anywhere}
 .score{font-weight:700;color:var(--ink)}
-a.name{display:inline-block}
+a.name{display:block;padding:10px 0 4px;margin:-10px 0 -4px}
 .watch{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.go{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--edge);border-radius:var(--r-pill);font-size:13px;font-weight:700}
+.go{position:relative;display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--edge);border-radius:var(--r-pill);font-size:13px;font-weight:700}
+.go::after{content:"";position:absolute;inset:-4px 0}
 .go.free{border-color:var(--price);color:var(--price)}
 .card{background:var(--surface);border:1px solid var(--hairline);border-radius:var(--r-card);padding:14px;margin:12px 0}
 .card p{margin:0 0 8px;font-size:15px}.card p:last-child{margin:0}

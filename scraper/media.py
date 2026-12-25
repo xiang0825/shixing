@@ -39,6 +39,8 @@ def anilist(参, n=50):
 def 中文名(要):
     """日文原名 → 中文名和评分，查过的记着（data/bangumi.json），一天最多新查 120 个。"""
     记, 新 = load("bangumi.json", {}), 0
+    if now().day == 1:                                     # 每月一号把没查到的再查一次：新番的中文名常常晚一点才有
+        记 = {k: v for k, v in 记.items() if v.get("cn")}
     for 名, 年 in 要:
         if not 名 or 名 in 记 or 新 >= int(os.environ.get("BGM_MAX", "120")):
             continue
@@ -50,8 +52,11 @@ def 中文名(要):
         新 += 1; time.sleep(0.6)
         净 = lambda s: re.sub(r"劇場版|映画|TVアニメ|[\W_]", "", s or "").lower()
         像 = lambda x: difflib.SequenceMatcher(None, 净(x["name"]), 净(名)).ratio()
-        中 = next((x for x in r if 净(x["name"]) == 净(名)), None) or next(
-            (x for x in sorted(r, key=像, reverse=True) if 年 and str(x.get("date") or "")[:4] == str(年) and 像(x) >= 0.8), None)
+        原 = lambda s: re.sub(r"\s+", "", s or "").lower()          # 先连符号一起比：《銀魂゜》和《銀魂》是两部
+        同年 = lambda x: not 年 or not x.get("date") or abs(int(x["date"][:4]) - int(年)) <= 1
+        不串 = lambda x: ("総集" in 名) == ("総集" in (x.get("name") or ""))
+        中 = (next((x for x in r if 原(x["name"]) == 原(名) and 同年(x)), None) or next((x for x in r if 净(x["name"]) == 净(名) and 同年(x) and 不串(x)), None)
+             or next((x for x in sorted(r, key=像, reverse=True) if 年 and str(x.get("date") or "")[:4] == str(年) and 不串(x) and 像(x) >= 0.9), None))
         记[名] = {"cn": 简(text(中["name_cn"])), "s": (中.get("rating") or {}).get("score") or 0, "id": 中["id"]} if 中 else {}
     save("bangumi.json", 记)
     return 记
@@ -66,8 +71,8 @@ def 动漫(out):
          "anime_movie": anilist("format:MOVIE,sort:SCORE_DESC,popularity_greater:40000", 40)}
     放 = json.loads(get("https://graphql.anilist.co", JSONH, data=json.dumps({"query":
         "{%s}" % " ".join("p%d:Page(page:%d,perPage:50){airingSchedules(airingAt_greater:%d,airingAt_lesser:%d,sort:TIME){airingAt episode media{isAdult %s}}}" % (
-            i, i, int(n.replace(hour=0, minute=0, second=0).timestamp()), int(n.replace(hour=0, minute=0, second=0).timestamp()) + 7 * 86400, 片段) for i in (1, 2, 3))}).encode()))
-    表 = [a for i in (1, 2, 3) for a in 放["data"]["p%d" % i]["airingSchedules"] if not a["media"]["isAdult"] and a["media"]["popularity"] > 1500 and a["media"]["format"] in ("TV", "TV_SHORT", "ONA")]
+            i, i, int(n.replace(hour=0, minute=0, second=0).timestamp()), int(n.replace(hour=0, minute=0, second=0).timestamp()) + 7 * 86400, 片段) for i in (1, 2, 3, 4, 5))}).encode(), timeout=60))
+    表 = [a for i in (1, 2, 3, 4, 5) for a in 放["data"]["p%d" % i]["airingSchedules"] if not a["media"]["isAdult"] and a["media"]["popularity"] > 1500 and a["media"]["format"] in ("TV", "TV_SHORT", "ONA")]
     全 = {m["id"]: m for L in 榜.values() for m in L}
     全.update({a["media"]["id"]: a["media"] for a in 表})
     记 = 中文名([(m["title"]["native"], m["seasonYear"]) for m in 全.values()])
@@ -100,8 +105,9 @@ def netflix(out):
     def 放(键, rows, 影):
         L = []
         for r in rows:
-            名 = r["show_title"]; k = "n" + ("m" if 影 else "t") + 名
+            名 = r["show_title"]
             季 = re.search(r"Season (\d+)", r["season_title"] or "")
+            k = "n" + ("m" if 影 else "t") + 名 + (":" + 季.group(1) if 季 else "")      # 同一部剧两季同时上榜，要分开
             y = out["items"].setdefault(k, {"n": 名, "u": "https://www.netflix.com/search?q=" + urllib.parse.quote(名), "w": [["Netflix", "https://www.netflix.com/search?q=" + urllib.parse.quote(名), 0]]})
             y["f" if 影 else "t"] = 1
             if 季:
@@ -130,14 +136,17 @@ def itunes(out):
 
 def tvmaze(out):
     """最近七天有更新的剧，按 TVmaze 的关注度排。"""
-    看 = {}
+    看, 坏 = {}, 0
     for i in range(7):
         d = (now() - dt.timedelta(days=i)).strftime("%Y-%m-%d")
         for u in ("https://api.tvmaze.com/schedule/web?date=" + d, "https://api.tvmaze.com/schedule?country=KR&date=" + d, "https://api.tvmaze.com/schedule?country=US&date=" + d,
                   "https://api.tvmaze.com/schedule?country=GB&date=" + d, "https://api.tvmaze.com/schedule?country=JP&date=" + d):
             try:
-                E = get_json(u)
+                E, 坏 = get_json(u, tries=2, timeout=15), 0
             except Exception:
+                坏 += 1
+                if 坏 >= 5:                       # 整个坏了就别一个个等，不然拖过 45 分钟，全站都更新不了
+                    raise RuntimeError("TVmaze 连着五次读不到")
                 continue
             time.sleep(0.6)
             for e in E:

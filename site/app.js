@@ -115,6 +115,7 @@
   }
   /* 找＋价钱＋排序，电脑和手机共用 */
   function 找页(L, 态, 提示, 价档, 画行, 多选, 单位) {
+    if (态.牌 && (!多选 || 多选.indexOf(态.牌) < 0)) 态.牌 = "";        // 换到没有这个牌子的分榜，别留着看不见的条件
     var 数 = el("p", { class: "lead", role: "status" }), 盒 = el("div");
     function 重画() {
       var q = 态.q.toLowerCase().split(/\s+/).filter(Boolean), 段 = 态.价.split("-");
@@ -133,7 +134,7 @@
   function 降价排(L) {
     function 真(x) { return x.b && x.p < x.b ? (x.b - x.p) / x.b : 0; }
     function 标(x) { return x.o > x.p ? (x.o - x.p) / x.o : 0; }
-    return L.filter(function (x) { return !x.x && (真(x) || 标(x)); }).sort(function (a, b) { return (真(b) > 0) - (真(a) > 0) || 真(b) - 真(a) || 标(b) - 标(a); });
+    return L.filter(function (x) { return !x.x && !(x.b && x.p > x.b) && (真(x) || 标(x)); }).sort(function (a, b) { return (真(b) > 0) - (真(a) > 0) || 真(b) - 真(a) || 标(b) - 标(a); });
   }
   function 降价说明() { return el("p", { class: "card note" }, "「降了」是这个网站自己每天记录比出来的，最可信。「标价省」是店家自己写的原价，可能写高了，参考就好。"); }
   function 价头(d) { return el("p", { class: "lead" }, "马来西亚令吉。价钱来自 " + Object.keys(d.shops || {}).join("、") + "，更新：" + (d.updated || "—") + "。买之前点进去再确认一次。"); }
@@ -180,8 +181,9 @@
     多 = 多 || {};
     var 图 = x.im ? el("img", { class: "poster", src: 外(x.im), alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer", width: 56, height: 80 }) : null;
     if (图) 图.addEventListener("error", function () { 图.replaceWith(el("span", { class: "poster none" }, svg(图标.tv))); });
-    return el("div", { class: "row" }, 多.名次 ? el("span", { class: "rank" + (多.名次 < 4 ? " t" : "") }, 多.名次) : null, 图,
-      el("div", { class: "mid" }, el("a", { class: "name", href: 外(x.u), target: "_blank", rel: "noopener" }, x.n), x.o ? el("div", { class: "orig" }, x.o) : null,
+    var 整 = !(x.w && x.w.length), 去 = { href: 外(x.u), target: "_blank", rel: "noopener" };      // 没有平台按钮的，整行都点得到
+    return el(整 ? "a" : "div", 整 ? { class: "row", href: 去.href, target: 去.target, rel: 去.rel } : { class: "row" }, 多.名次 ? el("span", { class: "rank" + (多.名次 < 4 ? " t" : "") }, 多.名次) : null, 图,
+      el("div", { class: "mid" }, 整 ? el("span", { class: "name" }, x.n) : el("a", { class: "name", href: 去.href, target: 去.target, rel: 去.rel }, x.n), x.o ? el("div", { class: "orig" }, x.o) : null,
         el("div", { class: "meta" }, 多.牌 ? el("span", { class: "tag good" }, 多.牌) : null, x.s ? el("span", { class: "score" }, x.s.toFixed(1) + " 分") : null, x.y ? el("span", {}, x.y) : null, x.season > 1 ? el("span", {}, "第 " + x.season + " 季") : null,
           x.ep ? el("span", {}, "共 " + x.ep + " 集") : null, x.ch ? el("span", {}, x.ch) : null, x.e ? el("span", {}, "更到" + x.e) : null, x.pr ? el("span", {}, (x.rent ? "租 " : "买 ") + x.pr) : null, (x.g || []).length ? el("span", {}, x.g.join(" · ")) : null),
         x.w && x.w.length ? el("div", { class: "watch" }, x.w.map(function (a) { return el("a", { class: "go" + (a[2] ? " free" : ""), href: 外(a[1]), target: "_blank", rel: "noopener", "aria-label": x.n + "，去 " + a[0] + " 看" }, a[0] + (a[2] ? " 免费" : "")); })) : null));

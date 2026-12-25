@@ -46,7 +46,7 @@ def directd():
                 for (ram, rom), (缺, 价, 原, vid, 预) in 档.items():
                     短 = re.sub(r"\s*[\[(][^\])]*(?:GB|TB)[^\])]*[\])]", "", t)
                     im = p["images"][0]["src"] if p["images"] else ""
-                    out.append({"id": "dd%d-%d" % (p["id"], rom), "n": re.sub(r"\s+", " ", 短).strip(" -|"), "br": 名, "p": 价, "o": 原, "x": 缺, "s": "DirectD",
+                    out.append({"id": "dd%d-%d-%d" % (p["id"], ram, rom), "n": re.sub(r"\s+", " ", 短).strip(" -|"), "br": 名, "p": 价, "o": 原, "x": 缺, "s": "DirectD",
                                 "u": "https://www.directd.com.my/products/%s?variant=%d" % (p["handle"], vid), "im": im + ("&" if "?" in im else "?") + "width=200" if im else "",
                                 "ram": ram, "ssd": rom, "pre": 预, "used": 1 if re.search(r"pre-?owned|refurb|used|second ?hand", t, re.I) else 0, "c": p["published_at"][:10] if p.get("published_at") else ""})
             if len(v) < 250:
@@ -70,8 +70,9 @@ def apple():
             except ValueError:
                 continue
             if isinstance(d, dict) and d.get("@type") == "Product" and d.get("offers"):
-                o = d["offers"][0] if isinstance(d["offers"], list) else d["offers"]
-                lo = o.get("lowPrice") or o.get("price")
+                O = d["offers"] if isinstance(d["offers"], list) else [d["offers"]]
+                lo = min((float(o.get("lowPrice") or o.get("price") or 1e9) for o in O), default=1e9)
+                lo = 0 if lo >= 1e9 else lo
                 if lo:
                     out.append({"id": "ap" + slug, "n": text(d["name"]), "br": "iPhone", "p": round(float(lo)), "o": 0, "x": 0, "s": "苹果官网", "u": d.get("url") or "https://www.apple.com/my/shop/buy-iphone/" + slug,
                                 "im": re.sub(r"wid=\d+&hei=\d+", "wid=200&hei=200", d.get("image", "") if isinstance(d.get("image"), str) else ""), "ram": 0, "ssd": 0, "起": 1})
