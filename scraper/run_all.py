@@ -2,9 +2,9 @@
 python3 scraper/run_all.py          全部（每天早晚各一次）
 python3 scraper/run_all.py github   只更新 GitHub 榜（每小时一次）"""
 import os, sys, traceback
-import build, github_rank, media, models_rank, pc_price, phone_price, translate
+import build, github_rank, media, models_rank, parts, pc_price, phone_price, translate
 
-全部 = (("GitHub", github_rank.run), ("电脑价格", pc_price.run), ("手机价格", phone_price.run), ("影视", media.run), ("本地模型", models_rank.run))
+全部 = (("GitHub", github_rank.run), ("电脑价格", pc_price.run), ("配件", parts.run), ("手机价格", phone_price.run), ("影视", media.run), ("本地模型", models_rank.run))
 
 
 def 主(只抓GitHub=False):

@@ -117,3 +117,28 @@ a.name{display:block;padding:10px 0 4px;margin:-10px 0 -4px}
 }
 @media (max-width:359px){.thumb{width:48px;height:42px}.num.price{font-size:17px}}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+
+/* 配件和组装 */
+.slot{padding:4px 0}
+.slot-h{display:flex;align-items:center;gap:8px;padding:8px 12px 0}
+.slot-n{flex:1;font-weight:700;font-size:14px;color:var(--body)}
+.slot-n small{font-weight:500}
+.slot .row{padding-top:6px;min-height:0}
+.slot:not(:has(.row)) .slot-h{padding-bottom:8px}
+button.go{background:var(--surface);color:var(--ink);cursor:pointer;font-family:inherit}
+button.go.free{color:var(--price)}
+.sum{font-weight:700}
+.sum .num{font-size:28px;line-height:1.3;margin-left:6px}
+.bad{margin:6px 0 0;font-size:13px;color:var(--warn);background:var(--warn-soft);border-radius:var(--r-tag);padding:4px 8px;display:inline-block}
+.back{margin:12px 0 0}
+.verdict{border-color:var(--price);background:var(--price-soft);font-weight:700}
+.verdict p{font-size:16px}
+.label{display:block;font-size:14px;font-weight:700;margin-bottom:6px}
+.field+.field{margin-top:14px}
+.field .seg,.field .tools{margin:0}
+.field input[type=number]{flex:1 1 120px}
+.card textarea{width:100%;border:1px solid var(--edge);border-radius:var(--r-card);background:var(--surface);color:var(--ink);font:inherit;padding:10px 12px;resize:vertical}
+.card textarea::placeholder{color:var(--body)}
+.card .pill.big{margin-top:14px}
+.card .watch .pill.big{margin-top:0}
+a.pill[aria-current=page]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}

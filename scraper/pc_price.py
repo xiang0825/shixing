@@ -1,5 +1,6 @@
-"""马来西亚电脑价格：Ideal Tech、NB Plaza、苹果官网。只读公开的商品资料，每页之间停一下。"""
+"""马来西亚电脑价格：Ideal Tech、NB Plaza、Brightstar、苹果官网。只读公开的商品资料，每页之间停一下。"""
 import re, time
+import brightstar as bs
 from common import *
 
 # 显卡在 1080p 最高画质下的平均帧数（多款游戏平均）。来源：Tom's Hardware GPU hierarchy，2026-11-18 更新
@@ -56,7 +57,11 @@ def 型号(name):
     name = re.sub(r"\([^()]*,[^()]*\)", " ", name)      # 括号里是配置，DDR5-5600、W11-HSM365 不是型号
     c = [x for x in re.findall(r"\b[A-Z0-9]{2,}[A-Z0-9]*(?:-[A-Z0-9]{2,})+\b|\b\d{2}[A-Z0-9]{8}\b", name.upper())
          if re.search(r"\d", x) and re.search(r"[A-Z]", x) and len(x) >= 8 and not re.match(r"^(I[3579]|R[3579]|CU?[579]|WI-FI|RTX|RX|2-IN|L?P?DDR|W1[01]|CORE|RYZEN|ULTRA|INTEL|AMD|AI-)", x)]
-    return max(c, key=len) if c else ""
+    联想 = next((x for x in c if re.match(r"^\d{2}[A-Z0-9]{8}$", x)), "") or next((x.split("-")[-1] for x in c if re.search(r"-8\d[A-Z0-9]{8}$", x)), "")
+    if 联想:
+        return 联想
+    m = max(c, key=len) if c else ""
+    return re.sub(r"(-\d{3,4})MY[A-Z]*$", r"\1", m)          # Brightstar 写 C13WFO-435MYNN，别家写 C13WFO-435
 
 
 def nbplaza():
@@ -123,6 +128,41 @@ def idealtech():
         头 = {"Modern": "MSI ", "Cyborg": "MSI ", "18C": "Microsoft Surface Laptop Ultra ", "20C": "Microsoft Surface Laptop Ultra "}
         v = next((b + v for a, b in 头.items() if v.startswith(a)), v)
         加(p, v, "本", im, [], url)
+    return out
+
+
+def 句子里的配置(d):
+    """Brightstar 把配置写在说明里：「Powered by the Intel Core 5 205H… 16GB DDR5… 512GB PCIe 4.0 NVMe SSD」。"""
+    d = re.sub("[™®]", "", d)
+    cpu, 找 = "", ((r"Core Ultra ([579]) (?:Series \d )?(\w+)", "CU%s-%s"), (r"Core i([3579])[- ]?(\d{4,5}\w*)", "i%s-%s"), (r"Core ([3579]) (?:Series \d )?(\d{3}\w*)", "C%s-%s"),
+                  (r"Ryzen AI ([579]) (?:HX )?(\d{3}\w*)", "AI %s-%s"), (r"Ryzen ([3579]) (\w*\d{3,4}\w*)", "R%s-%s"), (r"\b(R[3579])-(\d{4}\w*)", "%s-%s"), (r"(Snapdragon X\w*)()", "%s%s"))
+    for r, f in 找:
+        m = re.search(r, d)
+        if m:
+            cpu = f % m.groups(); break
+    ram = re.search(r"\b(8|12|16|24|32|48|64|96|128)\s?GB (?:of )?(?:(?:LP)?DDR\d|(?:high.speed |unified |onboard )?(?:memory|RAM))", d, re.I)
+    ssd = re.search(r"\b(256GB|500GB|512GB|1TB|2TB|4TB)\b[^;]{0,34}?SSD", d, re.I)
+    s = ssd.group(1).upper() if ssd else ""
+    return {"cpu": cpu, "ram": int(ram.group(1)) if ram else 0, "ssd": int(s[:-2]) * (1000 if s.endswith("TB") else 1) if s else 0}
+
+
+def brightstar():
+    out = []
+    本, 机 = ("Gaming Laptop", "Productivity Laptop", "Business Laptop", "Convertible Laptop", "AI Laptop", "Creator Laptop"), ("Custom PC Set", "Gaming Desktop", "Home & Business Desktop", "All-In-One Desktop", "Mini PC")
+    for p in bs.全部():
+        if p["product_type"] not in 本 + 机 or re.search(r"\[(?:demo unit|used|open box)|barebone", p["title"], re.I):
+            continue
+        t, d = text(p["title"]), bs.说明(p)
+        a = sorted((0 if v["available"] else 1,) + bs.价(v) + (v["id"],) for v in p["variants"] if float(v["price"] or 0) >= 900)
+        if not a:
+            continue
+        缺, 价钱, 原, vid = a[0]
+        k = "本" if p["product_type"] in 本 else "机"
+        g = 显卡(t) or (显卡(d) if re.search(r"GeForce|Radeon.{0,4} RX", d) else "")
+        c = 句子里的配置(t + " . " + d)
+        if p["product_type"] == "Custom PC Set" and not (g and c["cpu"]):      # 套餐没写配置，比不了
+            continue
+        out.append(dict(c, id="bs%d" % p["id"], n=re.sub(r"\s*\[[^\]]*\]\s*$", "", t) if k == "机" and "PC Package" in t else re.sub(r"[\[\]]", "", t), k=k, p=价钱, o=原, s="Brightstar", u=bs.链(p, vid), im=bs.图(p), gpu=g, x=缺, m=型号(t)))
     return out
 
 
@@ -211,7 +251,7 @@ def 价表(L, i):
 def run():
     old = {x["id"]: x for x in load("pc.json", {}).get("list", [])}
     L, 店况, 新 = [], load("pc.json", {}).get("shops", {}), 0
-    for 名, f, 最少 in (("NB Plaza", nbplaza, 150), ("Ideal Tech", idealtech, 25), ("苹果官网", apple, 2)):
+    for 名, f, 最少 in (("NB Plaza", nbplaza, 150), ("Ideal Tech", idealtech, 25), ("Brightstar", brightstar, 80), ("苹果官网", apple, 2)):
         try:
             v = f()
             if len(v) < 最少:

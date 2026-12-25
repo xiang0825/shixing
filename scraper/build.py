@@ -19,6 +19,13 @@ def 短名(n):
     return re.sub(r"\s+", " ", n).strip(" -/")
 
 
+def 写(名, 文):
+    p = os.path.join(ROOT, "site", 名)
+    with open(p + ".tmp", "w", encoding="utf-8") as f:
+        f.write(文)
+    os.replace(p + ".tmp", p)
+
+
 def run():
     g, pc, m, zh = load("github.json", {}), load("pc.json", {}), load("models.json", {}), load("zh.json", {})
     库, 榜 = {}, {}
@@ -55,11 +62,14 @@ def run():
          "gh": {"updated": g.get("updated", ""), "repos": 库, "lists": 榜, "cats": g.get("cats", [])},
          "pc": {"updated": pc.get("updated", ""), "shops": pc.get("shops", {}), "list": 出, "best": pc.get("best", {})},
          "ai": {"updated": m.get("updated", ""), "list": m.get("list", []), "picks": 精选()}}
+    件 = load("parts.json", {})
+    if 件:
+        import parts
+        合 = {"updated": 件["updated"], "shops": 件["shops"], "cats": 件["cats"], "list": [{k: v for k, v in x.items() if v} for x in 件["list"]],
+             "gpu": {k: list(v) for k, v in parts.显卡表.items()}, "cpu": {k: list(v[:2]) for k, v in parts.处理器表.items()}}
+        写("parts.js", "window.PARTS=" + json.dumps(合, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + ";\n")
     s = json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    p = os.path.join(ROOT, "site", "data.js")
-    with open(p + ".tmp", "w", encoding="utf-8") as f:
-        f.write("window.D=" + s + ";\n")
-    os.replace(p + ".tmp", p)
+    写("data.js", "window.D=" + s + ";\n")
     print("网页资料：%d KB，GitHub 项目 %d 个（有中文 %d），电脑 %d 台" % (len(s.encode()) // 1024, len(库), sum(1 for r in 库 if r in zh), len(出)))
 
 

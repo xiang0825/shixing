@@ -83,7 +83,7 @@
   /* ---------- 电脑 ---------- */
   var pc = D.pc || { list: [], best: {} }, 号 = {};
   (pc.list || []).forEach(function (x) { 号[x.id] = x; });
-  var 电脑分 = [["best", "最值得买"], ["drop", "降价"], ["game", "游戏本"], ["lap", "办公本"], ["desk", "台式机"], ["all", "全部"]];
+  var 电脑分 = [["best", "最值得买"], ["pick", "帮我配"], ["diy", "自己组"], ["parts", "配件"], ["drop", "降价"], ["game", "游戏本"], ["lap", "办公本"], ["desk", "台式机"], ["all", "全部"]];
   function 图(x) {
     var 空 = function () { return el("span", { class: "thumb none" }, svg(图标.pc)); };
     if (!x.im) return 空();
@@ -140,7 +140,24 @@
   function 价头(d) { return el("p", { class: "lead" }, "马来西亚令吉。价钱来自 " + Object.keys(d.shops || {}).join("、") + "，更新：" + (d.updated || "—") + "。买之前点进去再确认一次。"); }
 
   var 找电脑 = { q: "", 价: "", 排: "p" };
-  function 画电脑(k) {
+  /* 配件和组装：资料和程序另外一份，打开这几页才下载，不拖慢别的页 */
+  var 载过 = 0;
+  function 载(完) {
+    if (window.PARTS && window.拾星组装) return true;
+    if (!载过) {
+      载过 = 1; var 剩 = 2, 坏 = false;
+      ["parts.js", "build.js"].forEach(function (f) {
+        var s = document.createElement("script"); s.src = f;
+        s.onload = function () { if (!--剩 && !坏) 完(); };
+        s.onerror = function () { 坏 = true; 载过 = 0; main.textContent = ""; main.appendChild(el("p", { class: "empty" }, "配件资料没读到，检查一下网络，再点一次。")); };
+        document.head.appendChild(s);
+      });
+    }
+    return false;
+  }
+  window.拾星 = { el: el, svg: svg, 图标: 图标, 列: 列, 外: 外, rm: rm, 量: 量, 图: 图, 电脑行: 电脑行, 选单: 选单, 存: 存, 几天前: 几天前, 价头: 价头, 画: function () { 画(); }, pc: function () { return pc.list; } };
+  function 画电脑(k, 三) {
+    if (k === "pick" || k === "diy" || k === "parts") return 载(function () { if (/^#\/pc\/(pick|diy|parts)/.test(location.hash)) 画(); }) ? window.拾星组装[k](三) : [el("p", { class: "empty" }, "正在读配件资料…")];
     var 头 = 价头(pc);
     if (k === "best") return [el("h1", {}, "现在买什么电脑最值"), 头,
       组("打游戏的台式机", "按「每 RM1,000 买到多少帧」排，越前面越划算；每种显卡只留最便宜的一台。帧数是 1080p 最高画质、多款游戏的平均。", "gamepc", function (a) { return "约 " + a[2] + " 帧 · 每千元 " + a[1] + " 帧"; }),
@@ -284,15 +301,15 @@
       el("div", { class: "card" }, el("p", {}, "GitHub 榜：" + (gh.updated || "—")), Object.keys(店).map(function (k) { return el("p", {}, k + "：" + 店[k]); }), Object.keys(ph.shops || {}).map(function (k) { return 店[k] ? null : el("p", {}, k + "（手机）：" + ph.shops[k]); }), Object.keys(tv.times || {}).map(function (k) { return el("p", {}, k + "：" + tv.times[k]); }), el("p", {}, "本地模型：" + (ai.updated || "—"))),
       el("h2", {}, "资料从哪里来"),
       el("div", { class: "card" }, el("p", {}, 链("GitHub Trending", "https://github.com/trending"), " 和 GitHub 官方搜索。中文简介是翻译的，以原文为准。"),
-        el("p", {}, "电脑价钱：", 链("NB Plaza", "https://www.nbplaza.com.my"), "、", 链("Ideal Tech", "https://idealtech.com.my"), "、", 链("苹果马来西亚", "https://www.apple.com/my/shop/buy-mac"), "。手机：", 链("DirectD", "https://www.directd.com.my"), "。这里只比价，不卖东西，也不收店家的钱。"),
+        el("p", {}, "电脑价钱：", 链("NB Plaza", "https://www.nbplaza.com.my"), "、", 链("Ideal Tech", "https://idealtech.com.my"), "、", 链("Brightstar", "https://brightstarcomp.com"), "、", 链("苹果马来西亚", "https://www.apple.com/my/shop/buy-mac"), "。手机：", 链("DirectD", "https://www.directd.com.my"), "。这里只比价，不卖东西，也不收店家的钱。"),
         el("p", {}, "动漫：", 链("AniList", "https://anilist.co"), "、", 链("Bangumi", "https://bgm.tv"), "；电影电视剧：", 链("Netflix 官方榜", "https://www.netflix.com/tudum/top10/malaysia"), "、", 链("TVmaze", "https://www.tvmaze.com"), "（CC BY-SA）、Apple；中文片名：", 链("Wikidata", "https://www.wikidata.org"), "。只放正版平台的链接，这里不放片子。"),
-        el("p", {}, "显卡帧数：", 链("Tom's Hardware 显卡排行", "https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html"), "（2026 年 11 月）。"),
+        el("p", {}, "显卡帧数：", 链("Tom's Hardware 显卡排行", "https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html"), "；处理器成绩：", 链("Tom's Hardware 处理器排行", "https://www.tomshardware.com/reviews/cpu-hierarchy,4312.html"), "（都是 2026 年 11 月）。"),
         el("p", {}, "模型热度和大小：", 链("Hugging Face", "https://huggingface.co/models?sort=trending"), "；M1 速度：", 链("LLMCheck", "https://llmcheck.net/blog/best-local-llm-16gb-mac/"), "、", 链("willitrunai", "https://willitrunai.com/best-local-llm-for/m1-16gb"), "、", 链("llamaperf", "https://llamaperf.com/gpu/m1-16gb"), "。")),
       el("div", { class: "card note" }, "星数多不代表安全。下载别人的程序之前，先看有没有人回报问题。")];
   }
 
   /* ---------- 换页 ---------- */
-  function 位置() { var h = location.hash.replace(/^#\/?/, "").split("/"); return [h[0] === "me" || 区.some(function (x) { return x[0] === h[0]; }) ? h[0] : "gh", h[1] || ""]; }
+  function 位置() { var h = location.hash.replace(/^#\/?/, "").split("/"); return [h[0] === "me" || 区.some(function (x) { return x[0] === h[0]; }) ? h[0] : "gh", h[1] || "", h.slice(2).join("/")]; }
   var 上次 = "";
   function 画() {
     var p = 位置(), 分 = { gh: 榜名, pc: 电脑分, ph: 手机分, tv: 影分 }[p[0]] || [], 现 = 分.some(function (x) { return x[0] === p[1]; }) ? p[1] : 分.length ? 分[0][0] : "";
@@ -308,9 +325,9 @@
       if (是) pills.scrollTo({ left: a.offsetLeft - pills.clientWidth / 2 + a.offsetWidth / 2 });
     });
     main.textContent = "";
-    var L = p[0] === "gh" ? 画GitHub(现) : p[0] === "pc" ? 画电脑(现) : p[0] === "ph" ? 画手机(现) : p[0] === "tv" ? 画影视(现) : p[0] === "ai" ? 画模型() : 画关于();
+    var L = p[0] === "gh" ? 画GitHub(现) : p[0] === "pc" ? 画电脑(现, p[2]) : p[0] === "ph" ? 画手机(现) : p[0] === "tv" ? 画影视(现) : p[0] === "ai" ? 画模型() : 画关于();
     L.forEach(function (x) { if (x) main.appendChild(x); });
-    var 新 = p[0] + "/" + 现; if (新 !== 上次) window.scrollTo(0, 0); 上次 = 新;
+    var 新 = p[0] + "/" + 现 + "/" + p[2]; if (新 !== 上次) window.scrollTo(0, 0); 上次 = 新;
     var h = main.querySelector("h1"); document.title = (h ? h.textContent + " · " : "") + "拾星";
   }
   var t = (D.built || "").split(" "); document.getElementById("when").textContent = t[0] ? t[0].slice(5).replace("-", "月") + "日 " + t[1] + " 更新" : "";
