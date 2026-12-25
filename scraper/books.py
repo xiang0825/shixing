@@ -74,7 +74,7 @@ def 漫画(out):
 
 def 店(类, n=100):
     out = []
-    for p in get_json("https://www.popularonline.com.my/collections/%s/products.json?limit=%d" % (urllib.parse.quote(类), n))["products"]:
+    for p in get_json("https://www.popularonline.com.my/collections/%s/products.json?limit=%d" % (urllib.parse.quote(类), n), tries=1)["products"]:
         if not p["variants"]:
             continue
         v = min(p["variants"], key=lambda v: (not v["available"], float(v["price"] or 0)))
@@ -92,12 +92,14 @@ def 书店(out):
     旧, 坏 = load("books.json", {}).get("shop", {}), 0
     for 键, 类 in 书榜.items():
         try:
+            if 坏 >= 2:
+                raise RuntimeError("它说太快了，下次再读")
             out["shop"][键] = 店(类)
         except Exception as e:
             坏 += 1
             print("大众书局", 类, "没抓到，用上次的：", str(e)[:80])
             out["shop"][键] = 旧.get(键, [])
-        time.sleep(6)                                # 读太快会被挡（429）
+        time.sleep(6 if 坏 < 2 else 0)               # 读太快会被挡（429）
     if 坏 == len(书榜):
         raise RuntimeError("大众书局读不到")
     return not 坏

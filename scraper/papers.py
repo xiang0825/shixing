@@ -106,7 +106,9 @@ def 一家(cc, x):
 def run():
     单, 旧 = load("papers.json", {}), load("live/papers.json", {})
     活 = [(cc, x) for cc, L in 单.items() for x in L if x[4]]
-    出, 坏, 新 = {cc: {} for cc in 单}, [], 0
+    出, 坏, 新, 刻们 = {cc: {} for cc in 单}, [], 0, {}
+    现, 旧刻 = now().strftime("%Y-%m-%d %H:%M"), 旧.get("at", {})
+    限 = (now() - dt.timedelta(hours=36)).strftime("%Y-%m-%d %H:%M")
 
     def 做(a):
         try:
@@ -116,16 +118,17 @@ def run():
     with F.ThreadPoolExecutor(12) as p:
         for (cc, x), r in zip(活, p.map(做, 活)):
             if isinstance(r, list):
-                出[cc][x[0]] = r; 新 += 1
+                出[cc][x[0]] = r; 新 += 1; 刻们[cc + "/" + x[0]] = 现
             else:
                 坏.append(r)
-                if (旧.get("by", {}).get(cc) or {}).get(x[0]):
-                    出[cc][x[0]] = 旧["by"][cc][x[0]]
+                号, 前 = cc + "/" + x[0], 旧刻.get(cc + "/" + x[0]) or 旧.get("updated", "")
+                if (旧.get("by", {}).get(cc) or {}).get(x[0]) and 前 > 限:      # 一天半都读不到的就不放旧闻了，改成带过去看
+                    出[cc][x[0]], 刻们[号] = 旧["by"][cc][x[0]], 前
     if 坏:
         print("媒体没读到的：", "；".join(坏)[:1500])
     if 新 < len(活) * 0.4:
         raise RuntimeError("媒体只读到 %d 家" % 新)
-    save("live/papers.json", {"updated": now().strftime("%Y-%m-%d %H:%M"), "by": 出})
+    save("live/papers.json", {"updated": now().strftime("%Y-%m-%d %H:%M"), "at": 刻们, "by": 出})
     print("媒体：", {cc: "%d 家 %d 条" % (len(v), sum(map(len, v.values()))) for cc, v in 出.items()})
 
 

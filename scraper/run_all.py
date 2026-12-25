@@ -20,7 +20,7 @@ from common import DATA, load, now, save
 
 
 def 主(只抓=""):
-    做的 = 全部[:2] + (("热榜", lambda: hot.run(False)), 全部[3], ("Steam 折扣", steamsale.run), ("小红书和 Lemon8", social.run), ("媒体", papers.run)) if 只抓 == "github" else [a for a in 全部 if a[0] == 只抓] if 只抓 else 全部
+    做的 = (("GitHub", lambda: github_rank.run(False)), 全部[1], ("热榜", lambda: hot.run(False)), 全部[3], ("Steam 折扣", steamsale.run), ("小红书和 Lemon8", lambda: social.run(False)), ("媒体", papers.run)) if 只抓 == "github" else [a for a in 全部 if a[0] == 只抓] if 只抓 else 全部
     if 只抓 == "github":                      # 每小时那次顺便看：离上次全部抓超过 11 个半小时，就改成全部抓
         t = load("last_full.json", {}).get("t", "") or load("phone.json", {}).get("updated", "")
         if t < (now() - datetime.timedelta(hours=11, minutes=30)).strftime("%Y-%m-%d %H:%M"):

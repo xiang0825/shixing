@@ -62,7 +62,8 @@ def 搜页(q, 页):
              "k": (x.get("license") or {}).get("spdx_id") or ""} for x in r["items"]]
 
 
-def run():
+def run(全部=True):
+    """每小时那次只更新今天、本周、本月的热门和各语言今天的热门；几十个分类一天两次就够，不浪费 GitHub 的机器。"""
     old = load("live/github.json", {})
     out = {"updated": now().strftime("%Y-%m-%d %H:%M"), "lists": {}}
     y, m = today()[:4], today()[:7]
@@ -76,6 +77,9 @@ def run():
     做 += [("t_" + k, lambda q=q: 搜("%s stars:>100 %s" % (q, 活), 100), 5) for k, _, q in 分类]
     做 += [("l_" + 码(n), lambda n=n: 搜('language:"%s" stars:>1000 %s' % (n, 活), 100), 5) for n in 语言]
     做 += [("%s_l_%s" % (s, 码(n)), lambda n=n, s=s: 热门(s, False, n), 1) for n in 语言 for s in ("daily", "weekly", "monthly")]
+    if not 全部 and old.get("lists", {}).get("top"):
+        out["lists"] = dict(old["lists"])
+        做 = [a for a in 做 if a[0].split("_")[0] in ("daily", "weekly", "monthly") and "_l_" not in a[0] or a[0].startswith("daily_l_")]
     新 = set()
     for k, f, 最少 in 做:
         try:
@@ -88,7 +92,7 @@ def run():
             print("GitHub", k, "没抓到：", str(e)[:120])
             if k in old.get("lists", {}):
                 out["lists"][k] = old["lists"][k]
-    if len(新) < 20:
+    if len(新) < min(20, len(做) * 0.4):
         raise RuntimeError("GitHub 这次几乎都没抓到（只有 %d 个榜），网页留着上次的" % len(新))
     # 总星榜记每天的星数，算出「一天涨多少」
     h, d = load("stars.json", {}), today()

@@ -40,9 +40,11 @@ def 小红书():
     return 出
 
 
-def lemon8():
+def lemon8(只要=None):
     出 = {}
     for cc, r in 地区.items():
+        if 只要 and cc not in 只要:
+            continue
         组, 见 = {}, set()
         for 号, 名 in 分类:
             try:
@@ -68,13 +70,13 @@ def lemon8():
     return 出
 
 
-def run():
+def run(全部=True):
     旧, 出, 新 = load("live/social.json", {}), {}, 0
     with F.ThreadPoolExecutor(2) as p:                      # 两家不同的网站，一起读
-        活 = [("xhs", p.submit(小红书)), ("l8", p.submit(lemon8))]
+        活 = [("xhs", p.submit(小红书)), ("l8", p.submit(lemon8, None if 全部 or not 旧.get("l8") else ("MY", "SG")))]
     for 键, f in 活:
         try:
-            出[键] = f.result(); 新 += 1
+            出[键] = {**(旧.get(键, {}) if 键 == "l8" else {}), **f.result()}; 新 += 1
             出[键 + "_t"] = now().strftime("%Y-%m-%d %H:%M")
         except Exception as e:
             print(键, "没抓到，用上次的：", str(e)[:120]); 出[键], 出[键 + "_t"] = 旧.get(键, {}), 旧.get(键 + "_t", "")
