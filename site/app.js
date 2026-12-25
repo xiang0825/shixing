@@ -4,6 +4,7 @@
   var D = window.D || {}, $ = function (i) { return document.getElementById(i); }, main = $("main"), bar = $("bar"), tabs = $("tabs"), nav = $("nav");
   var 图标 = {
     home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z", gh: "M5 20v-7M12 20V4M19 20v-11", buy: "M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2", see: "M4 6h16v12H4zM10 9.5v5l4.5-2.5z", play: "M7 8h10a4 4 0 0 1 4 4v2a3 3 0 0 1-5.4 1.8L15 15H9l-.6.8A3 3 0 0 1 3 14v-2a4 4 0 0 1 4-4zM8 10.5v3M6.5 12h3M16 11v.01M17.5 13v.01",
+    alert: "M12 4l9 16H3zM12 10v4.5M12 17.2v.01", ball: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8l3.8 2.8-1.5 4.4H9.7l-1.5-4.4zM12 3v5M3.6 9.2l4.6 1.6M5.8 18.6l3.9-3.4M18.2 18.6l-3.9-3.4M20.4 9.2l-4.6 1.6", flag: "M5 21V4h14l-2.5 4.5L19 13H5M9.5 4v9M14 4v9M5 8.5h12", gold: "M7 9h10l3 9H4zM9 5h6l1.2 4H7.8z",
     car: "M3 16v-3.5l2-1 2-4.5h9l3 4.5 2 1V16h-2.2M8.8 16h6.4M5 11.5h14M7 14a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM17 14a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
     gossip: "M3 10h18a9 9 0 0 1-18 0zM8 13v.01M12 14.5v.01M16 13v.01M12 10V7",
     back: "M15 5l-7 7 7 7", me: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8v.01", star: "M12 2.5l2.7 6.3 6.8.6-5.2 4.5 1.6 6.7-5.9-3.6-5.9 3.6 1.6-6.7L2.5 9.4l6.8-.6z",
@@ -848,6 +849,9 @@ var 看着 = [];
   var 车签 = [["new", "新车"], ["used", "二手车"], ["top", "最多人买"], ["keep", "养车"]];
   function 画车(k, 三) { if (!要(["car.js"])) return 等(); return window.拾星车(k, 三); }
 
+  /* ---------- 天灾、金价、运动、赛车：从首页上面的大按钮进来 ---------- */
+  var 专页 = { disaster: ["天灾", "live.js", function () { return window.拾星灾(); }], gold: ["金价", "live.js", function () { return window.拾星金(); }], sport: ["运动", "sport.js", function (a, b) { return window.拾星运动(a, b); }], race: ["赛车运动", "sport.js", function (a, b) { return window.拾星赛车(a, b); }] };
+
   /* ---------- 选店家 ---------- */
   function 画店() {
     if (!要(["d-pc.js", "d-ph.js", "d-gear.js", "parts.js"])) return 等(); 收资料(); var 店 = {}, 现 = 记台("shop", "Brightstar");
@@ -984,9 +988,14 @@ var 看着 = [];
   }
 
   /* ---------- 首页 ---------- */
+  function 灾条(z) {      // 有州属要留意才出现；选了城市就只说你那一州
+    if (位.c !== "MY" || !z || !z.z) return null; var 名 = { "Kuala Lumpur": "吉隆坡", "Johor": "柔佛", "Selangor": "雪兰莪", "Perak": "霹雳", "Melaka": "马六甲", "Penang": "槟城", "Pulau Pinang": "槟城", "Sabah": "沙巴", "Sarawak": "砂拉越", "Kedah": "吉打", "Perlis": "玻璃市", "Kelantan": "吉兰丹", "Terengganu": "登嘉楼", "Pahang": "彭亨", "Negeri Sembilan": "森美兰", "Putrajaya": "布城", "Labuan": "纳闽" }, 我 = 名[位.s], L = Object.keys(z.z), a;
+    if ((Date.now() - new Date((z.t || "2000-01-01 00:00").replace(" ", "T") + ":00+08:00")) / 36e5 > 10 || !L.length || 我 && !z.z[我]) return null;
+    a = 我 ? z.z[我] : null; return el("a", { class: "dzbar", href: "#/disaster" }, svg(图标.alert), el("span", {}, 我 ? 我 + "：" + [a[2], a[0] ? a[0] + " 个河流站超过危险线" : "", a[1] ? a[1] + " 个撤离中心开着" : ""].filter(Boolean).join("，") : L.slice(0, 4).join("、") + (L.length > 4 ? "等 " + L.length + " 州" : "") + "现在要留意水灾"));
+  }
   function 首页() {
     var h = D.home || {}, r = 热料(true) || {}, 送 = (h.epic || []).map(送卡); tv = D.tv || tv;
-    return [搜条(), el("div", { class: "quick" }, [["#/near", "eat", "附近吃喝玩"], ["#/trip", "trip", "天气旅行"], ["#/see/cinema", "see", "戏院"], ["#/buy/used", "used", "二手"]].map(function (a) { return el("a", { href: a[0] }, svg(图标[a[1]]), a[2]); })), el("a", { class: "today-btn", href: "#/today" }, svg(图标.sun), el("b", {}, "今天，一分钟看完"), el("span", {}, "最热的事、新片、降价、史低、工作")), 位条("换地区"), 块("大家在搜什么", r.g, 热行, 6, "#/gossip/hot/g"), 块("网上传开的事", r.vi, 闻行, 5, "#/gossip/hot/vi"), 排("YouTube 热门", (r.yt || []).slice(0, 12).map(视卡), "#/gossip/hot/yt", 1),
+    return [搜条(), el("div", { class: "quick" }, [["#/near", "eat", "附近吃喝玩"], ["#/trip", "trip", "天气旅行"], ["#/see/cinema", "see", "戏院"], ["#/buy/used", "used", "二手"], ["#/disaster", "alert", "天灾"], ["#/sport", "ball", "运动"], ["#/race", "flag", "赛车"], ["#/gold", "gold", "金价"]].map(function (a) { return el("a", { href: a[0] }, svg(图标[a[1]]), a[2]); })), 灾条(h.dz), el("a", { class: "today-btn", href: "#/today" }, svg(图标.sun), el("b", {}, "今天，一分钟看完"), el("span", {}, "最热的事、新片、降价、史低、工作")), 位条("换地区"), 块("大家在搜什么", r.g, 热行, 6, "#/gossip/hot/g"), 块("网上传开的事", r.vi, 闻行, 5, "#/gossip/hot/vi"), 排("YouTube 热门", (r.yt || []).slice(0, 12).map(视卡), "#/gossip/hot/yt", 1),
       块("TikTok 正在传", r.tt, 闻行, 4, "#/gossip/app"), 排("大家在听的歌", (r.am || []).slice(0, 15).map(歌卡), "#/see/music", 2),
       位.c === "MY" && (h.cine || []).length ? 排("戏院正在上映", h.cine.map(影小卡), "#/see/cinema") : null,
       el("section", {}, 段头("GitHub 今天最热", "#/gh/daily"), 列((gh.lists.daily || []).slice().sort(function (a, b) { return b[1] - a[1]; }).slice(0, 6), function (x, i) { return 项目(x, i, "daily"); })),
@@ -1055,7 +1064,7 @@ var 看着 = [];
   var 旧址 = { "pc": "buy", "ph": "buy/phone", "tv": "see", "ai": "gh/ai" };
   function 位置() {
     var h = location.hash.replace(/^#\/?/, "").split("/"); if (旧址[h[0]]) { var 新 = h[0] === "pc" && /^(pick|diy|parts)$/.test(h[1]) ? "buy/" + h.slice(1).join("/") : 旧址[h[0]]; history.replaceState(null, "", "#/" + 新); h = 新.split("/"); }
-    if (h[0] === "find") { try { 找词 = decodeURIComponent(h.slice(1).join("/")); } catch (e) { } return ["find", "", ""]; } if (h[0] !== "me" && h[0] !== "box" && h[0] !== "today" && h[0] !== "near" && h[0] !== "trip" && !底.some(function (x) { return x[0] === h[0]; })) h = ["home"];
+    if (h[0] === "find") { try { 找词 = decodeURIComponent(h.slice(1).join("/")); } catch (e) { } return ["find", "", ""]; } if (h[0] !== "me" && h[0] !== "box" && h[0] !== "today" && h[0] !== "near" && h[0] !== "trip" && !专页[h[0]] && !底.some(function (x) { return x[0] === h[0]; })) h = ["home"];
     return [h[0], h[1] || "", h.slice(2).join("/")];
   }
   var 走时 = []; function 离开(f) { 走时.push(f); }
@@ -1065,8 +1074,8 @@ var 看着 = [];
     等着 = null;      // 换了页，之前在等的那几份读好了也不用动现在这一页
     var p = 位置(), 区 = p[0], 签们 = { gh: Object.keys(GH页).map(function (k) { return [k, GH页[k]]; }), see: 看签, play: 玩签, gossip: 瓜签, box: 盒签, job: 职签, car: 车签 }[区] || [], 现 = 签们.some(function (x) { return x[0] === p[1]; }) ? p[1] : 签们.length ? 签们[0][0] : p[1];
     var 挑 = 区 === "buy" && (现 === "diy" && p[2] && p[2].charAt(0) !== "=" || 现 === "phone" && p[2] === "cmp"), 回 = 区 === "buy" ? (挑 ? "buy/" + 现 : "buy") : 区 === "see" ? "see/" + 现 : 区 === "gossip" ? "gossip/hot" : 区 === "car" ? "car/" + 现 : "home";
-    var 子 = 区 === "me" ? "关于" : 区 === "find" ? "搜全部" : 区 === "today" ? "今天" : 区 === "near" ? "附近" : 区 === "trip" ? "天气和旅行" : 区 === "buy" && 买页[现] ? (挑 ? (p[2] === "look" ? "看成品" : p[2] === "cmp" ? "比手机" : "选配件") : 买页[现][0]) : 区 === "see" && p[2] ? (p[2] === "week" ? "动漫更新时间" : (全部页[p[2]] || [""])[0]) : 区 === "gossip" && p[2] ? 热单[p[2]] || "" : 区 === "car" && p[2] && 现 === "new" ? (window.拾星车名 ? window.拾星车名(p[2]) : "车") : "";
-    var 址 = [区, 现, p[2]].join("/").replace(/\/+$/, ""), 顶 = 址 !== 上次, 多口 = /^(me|find|today|near|trip)$/.test(区) || 区 === "buy" && p[2] === "look" || 区 === "car", 高 = window.scrollY;      // 多口＝很多地方都能进来的页，返回就回到刚才那一页
+    var 子 = 专页[区] ? 专页[区][0] : 区 === "me" ? "关于" : 区 === "find" ? "搜全部" : 区 === "today" ? "今天" : 区 === "near" ? "附近" : 区 === "trip" ? "天气和旅行" : 区 === "buy" && 买页[现] ? (挑 ? (p[2] === "look" ? "看成品" : p[2] === "cmp" ? "比手机" : "选配件") : 买页[现][0]) : 区 === "see" && p[2] ? (p[2] === "week" ? "动漫更新时间" : (全部页[p[2]] || [""])[0]) : 区 === "gossip" && p[2] ? 热单[p[2]] || "" : 区 === "car" && p[2] && 现 === "new" ? (window.拾星车名 ? window.拾星车名(p[2]) : "车") : "";
+    var 址 = [区, 现, p[2]].join("/").replace(/\/+$/, ""), 顶 = 址 !== 上次, 多口 = /^(me|find|today|near|trip|disaster|gold|sport|race)$/.test(区) || 区 === "buy" && p[2] === "look" || 区 === "car", 高 = window.scrollY;      // 多口＝很多地方都能进来的页，返回就回到刚才那一页
     // 顶栏：分区首页放名字，里面一层放返回和标题
     bar.textContent = "";
     if (子) bar.appendChild(el("a", { class: "back", href: "#/" + 回, "aria-label": "返回", onclick: function (e) { if (径.length > 1 && (多口 || 径[径.length - 2] === 回)) { e.preventDefault(); history.back(); } } }, svg(图标.back), el("h1", {}, 子)));
@@ -1075,13 +1084,13 @@ var 看着 = [];
     if (!tabs.hidden) 签们.forEach(function (x) { var a = el("a", { href: "#/" + 区 + "/" + x[0], "aria-current": x[0] === 现 ? "page" : null }, x[1]); tabs.appendChild(a); if (x[0] === 现) setTimeout(function () { tabs.scrollLeft = a.offsetLeft - tabs.clientWidth / 2 + a.offsetWidth / 2; }, 0); });
     nav.textContent = ""; 底.forEach(function (x) { nav.appendChild(el("a", { href: "#/" + x[0], "aria-current": x[0] === 区 ? "page" : null }, svg(图标[x[0]]), x[1])); });
     if (窗 && 窗.open && 顶) 窗.close();
-    var L = 区 === "home" ? 首页() : 区 === "gh" ? 画GH(现) : 区 === "buy" ? 画买(现, p[2]) : 区 === "see" ? 画看(现, p[2]) : 区 === "play" ? 画玩(现) : 区 === "gossip" ? 画瓜(现, p[2]) : 区 === "job" ? 画职(现) : 区 === "car" ? 画车(现, p[2]) : 区 === "box" ? 画盒(现, p[2]) : 区 === "find" ? 画找() : 区 === "today" ? 画今天() : 区 === "near" ? 画近() : 区 === "trip" ? 画旅行() : 关于();
+    var L = 专页[区] ? (要([专页[区][1]]) ? 专页[区][2](p[1], p[2]) : 等()) : 区 === "home" ? 首页() : 区 === "gh" ? 画GH(现) : 区 === "buy" ? 画买(现, p[2]) : 区 === "see" ? 画看(现, p[2]) : 区 === "play" ? 画玩(现) : 区 === "gossip" ? 画瓜(现, p[2]) : 区 === "job" ? 画职(现) : 区 === "car" ? 画车(现, p[2]) : 区 === "box" ? 画盒(现, p[2]) : 区 === "find" ? 画找() : 区 === "today" ? 画今天() : 区 === "near" ? 画近() : 区 === "trip" ? 画旅行() : 关于();
     main.textContent = ""; L.forEach(function (x) { if (x) main.appendChild(x); }); main.className = "wrap at-" + 区;
     if (顶) window.scrollTo(0, 0); else if (!留) window.scrollTo(0, Math.min(高, document.documentElement.scrollHeight));
     上次 = [区, 现, 位置()[2]].join("/").replace(/\/+$/, ""); if (顶) { if (径[径.length - 2] === 上次) 径.pop(); else if (径[径.length - 1] !== 上次) 径.push(上次); }
     document.title = (子 || (签们.filter(function (x) { return x[0] === 现; })[0] || ["", ""])[1] || (区 === "buy" ? "买" : "")) + (区 === "home" ? "拾星" : " · 拾星");
   }
-  window.拾星 = { el: el, svg: svg, 图标: 图标, 列: 列, 外: 外, rm: rm, 量: 量, 图: 图, 电脑行: 电脑行, 选单: 选单, 存: 存, 几天前: 几天前, 价头: 价头, 位: function () { return 位; }, 位条: 位条, 国字: 国字, 注: 注, 段: 段, 弹: 弹, 说: 说, 离开: 离开, 照: 照, 万: 万, 台格: 台格, 站组: 站组, 重画: function () { 画(true); }, 画: function () { 画(); }, 要: 要, 载: 载, 站排: 站排, 收钮: 收钮, pc: function () { return pc.list; } };
+  window.拾星 = { el: el, svg: svg, 图标: 图标, 列: 列, 外: 外, rm: rm, 量: 量, 图: 图, 电脑行: 电脑行, 选单: 选单, 存: 存, 几天前: 几天前, 价头: 价头, 位: function () { return 位; }, 位条: 位条, 国字: 国字, 注: 注, 段: 段, 弹: 弹, 说: 说, 离开: 离开, 照: 照, 万: 万, 台格: 台格, 站组: 站组, 重画: function () { 画(true); }, 画: function () { 画(); }, 要: 要, 载: 载, 站排: 站排, 收钮: 收钮, 多久前: 多久前, 远近: 远近, 取档: 取档, 选位: 选位, 英国名: 英国名, 到底: 到底, pc: function () { return pc.list; } };
   if (!window.D) { main.textContent = ""; main.appendChild(el("p", { class: "empty" }, "资料没读到，请重新整理一次页面。")); return; }
   document.querySelector(".skip").addEventListener("click", function (e) { e.preventDefault(); main.focus(); });
   window.addEventListener("hashchange", function () { 画(); }); 画();

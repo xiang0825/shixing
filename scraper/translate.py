@@ -90,6 +90,15 @@ def 排队():
                 见.add(k); 出.append(("项目", k, d, False))
     我 = 热.get("MY", {})
     标(我.get("g"), True, 20, 3)
+    import datetime as dt, newsplace
+    from common import now                                 # 天灾的先翻，大马和附近的在前面
+    for cc in ["MY", "SG", "WW"] + [c for c in 报 if c not in ("MY", "SG", "WW") and not c.startswith("STAR")]:
+        标([a for L in 报.get(cc, {}).values() for a in L if newsplace.看(a[0], "", cc)], cc == "MY", 40)
+    动 = load("live/sports.json", {}) or {}
+    for k in ["本地", "F1", "MotoGP", "羽球", "足球"] + [k for k in 动.get("news") or {} if k not in ("本地", "F1", "MotoGP", "羽球", "足球")]:
+        标((动.get("news") or {}).get(k), False, 40 if k == "本地" else 8)
+    今, 后 = now().strftime("%Y-%m-%d"), (now() + dt.timedelta(days=100)).strftime("%Y-%m-%d")
+    标([[x[4]] for x in 动.get("cal") or [] if 今 <= x[1] and x[0] <= 后])
     for n in (25, None):                                   # 先每排前 25 条，再剩下的
         几 = 8 if n else None                                # 每家先翻最新的八条
         for cc in ("MY", "WW", "STAR_MY", "STAR_JP"):
