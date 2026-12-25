@@ -183,6 +183,10 @@ def 降(L, n):
 def run():
     (小, 主, 分), pc, m = github(), 电脑(), load("models.json", {})
     件, ph, tv, 游, 书, 外 = (load(f, {}) for f in ("parts.json", "phone.json", "media.json", "games.json", "books.json", "gear.json"))
+    番号 = load("bangumi.json", {})
+    for k, x in tv.get("items", {}).items():         # 番组计划的编号，用来直接开 Kazumi 里的那一部
+        if k[0] == "a" and (番号.get(x.get("o") or "") or {}).get("id"):
+            x["bg"] = 番号[x["o"]]["id"]
     for x in tv.get("items", {}).values():          # 马来西亚打不开的平台不放
         x["w"] = [a for a in x.get("w", []) if a[0] not in ("Bilibili", "Tubi")]
     手 = [{k: v for k, v in x.items() if v and k != "c"} for x in ph.get("list", [])]

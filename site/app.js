@@ -109,7 +109,7 @@ var 看着 = [];
     窗 = el("dialog", { class: "sheet", "aria-label": x.n }, el("div", { class: "grab" }), el("button", { class: "x", type: "button", "aria-label": "关闭", onclick: 关 }, svg("M6 6l12 12M18 6L6 18")),
       el("div", { class: "top" + (x.横 ? " h" : "") }, x.无图 ? null : 照(x.im, "pbig", x.n), el("div", { class: "info" }, el("h3", {}, x.n), x.o && x.o !== x.n ? el("p", { class: "orig" }, x.o) : null, (x.行 || []).filter(Boolean).map(function (t) { return el("p", { class: "ln" }, t); }))),
       (x.标 || []).filter(Boolean).length ? el("div", { class: "tags" }, x.标.filter(Boolean).map(function (t) { return el("span", { class: "tag" }, t); })) : null, x.d ? el("p", { class: "d" }, x.d) : null, x.体 || null,
-      el("div", { class: "btns" }, (x.钮 || []).map(function (b, i) { var 类 = "btn" + (i || x.副 ? "" : " main"); return typeof b[1] === "function" ? el("button", { class: 类, type: "button", onclick: function () { 窗.close(); b[1](); } }, b[0]) : el("a", { class: 类, href: 外(b[1]), target: "_blank", rel: "noopener" }, b[0] + (b[2] ? "（免费）" : "")); }), x.钮 && x.钮[0] ? 收钮({ k: x.买 ? "buy" : "fav", t: x.类 || "", n: x.n, im: x.im, u: x.u || x.钮[x.钮.length - 1][1], p: x.买 || 0, 币: x.币, id: x.id }) : null));
+      el("div", { class: "btns" }, (x.钮 || []).map(function (b, i) { var 类 = "btn" + (i || x.副 ? "" : " main"); return typeof b[1] === "function" ? el("button", { class: 类, type: "button", onclick: function () { 窗.close(); b[1](); } }, b[0]) : /^kazumi:\/\/(bangumi\/\d+$|search\?query=)/.test(b[1]) ? el("a", { class: 类, href: b[1], onclick: function () { setTimeout(function () { if (!document.hidden) 说("没有打开的话，Kazumi 要更新到 2.4.0 以上"); }, 2500); } }, b[0]) : el("a", { class: 类, href: 外(b[1]), target: "_blank", rel: "noopener" }, b[0] + (b[2] ? "（免费）" : "")); }), x.钮 && x.钮[0] ? 收钮({ k: x.买 ? "buy" : "fav", t: x.类 || "", n: x.n, im: x.im, u: x.u || x.钮[x.钮.length - 1][1], p: x.买 || 0, 币: x.币, id: x.id }) : null));
     窗.addEventListener("click", function (e) { if (e.target === 窗) 关(); });
     窗.addEventListener("close", function () { document.body.classList.remove("hold"); });
     document.body.appendChild(窗); document.body.classList.add("hold"); 窗.showModal();
@@ -372,8 +372,12 @@ var 看着 = [];
     var 免 = (x.w || []).some(function (a) { return a[2]; });
     return { n: x.n, im: x.im || x.wide, 名次: 多.名次, 角: 多.角 || (免 ? "免费" : ""), sub: 多.sub || [x.s ? "★ " + x.s.toFixed(1) : "", x.min ? 时长(x.min) : "", x.lang || "", x.y && !x.min ? x.y : "", x.ch || ""].filter(Boolean).slice(0, 2).join(" · "), 开: function () { 影详(id, x, 多); } };
   }
+  /* 有装 Kazumi 的人才显示：直接开 App 里那一部的主页（它自己开放的链接，2.4.0 起）。没有编号的就在 App 里搜名字 */
+  function 有K() { return 存.get("kazumi", "") === "1"; }
+  function K开关() { var b = el("button", { class: "ksw", type: "button", role: "switch", "aria-checked": 有K() ? "true" : "false", onclick: function () { var 开 = !有K(); 存.set("kazumi", 开 ? "1" : ""); b.setAttribute("aria-checked", 开 ? "true" : "false"); 说(开 ? "好了，点开动漫就有「去 Kazumi 看」" : "关掉了"); } }, el("span", {}, "我有装 Kazumi，点开可以直接去看"), el("i", { "aria-hidden": "true" })); return b; }
   function 影详(id, x, 多) {
     var 钮 = [];
+    if (id.charAt(0) === "a" && 有K()) 钮.push(["去 Kazumi 看", x.bg ? "kazumi://bangumi/" + x.bg : "kazumi://search?query=" + encodeURIComponent(x.o || x.n)]);
     if (x.buy) 钮.push(["看场次、买票", x.buy]); if (id.charAt(0) === "c") 钮.push([x.buy ? "电影介绍" : "看介绍", x.u]);
     (x.w || []).forEach(function (a) { 钮.push([(id.charAt(0) === "i" ? (x.rent ? "租 " : "买 ") + (x.pr || "") + "，去 " : "去 ") + a[0], a[1], a[2]]); });
     if (id.charAt(0) === "a" && x.en && !(x.w || []).some(function (a) { return a[0] === "YouTube"; })) 钮.push(["到 Muse 免费频道找", "https://www.youtube.com/@MuseAsia/search?query=" + encodeURIComponent(x.en.replace(/\s*(Season \d+|\d+(st|nd|rd|th) Season|Part \d+).*$/i, ""))]);
@@ -503,7 +507,7 @@ var 看着 = [];
     }
     if (三 && 全部页[三]) return [墙(全部页[三][1](), 全部页[三][2])];
     if (k === "movie") return [架(k, "nfm"), 架(k, "apple"), 架(k, "am"), 架(k, "nfg"), 注("Netflix 是官方公布的 " + tv.nf_week + " 那一周。只放正版平台的链接。")];
-    if (k === "anime") return [排("今天更新", 番卡(tv.lists.anime_week, 0), "#/see/anime/week"), 架(k, "free"), 架(k, "hot"), 架(k, "now"), 架(k, "top"), 注("分数是 AniList 的（满分 10）。写着免费的平台，有些集数还是要会员；每个国家能看的也不一样。")];
+    if (k === "anime") return [K开关(), 排("今天更新", 番卡(tv.lists.anime_week, 0), "#/see/anime/week"), 架(k, "free"), 架(k, "hot"), 架(k, "now"), 架(k, "top"), 注("分数是 AniList 的（满分 10）。写着免费的平台，有些集数还是要会员；每个国家能看的也不一样。Kazumi 是另外的开源 App，这里只帮你打开它，看什么来源由你自己在 App 里设定。")];
     if (k === "drama") { var 种 = ["", "韩剧", "华语", "欧美", "日剧", "其他"]; return [架(k, "nft"), el("h2", {}, "最近在更新的剧"), 段(种.map(function (z) { return [z, z || "全部"]; }), 剧种, function (v) { 剧种 = v; 画(); }), 墙((tv.lists.tv_new || []).filter(function (a) { return !剧种 || (tv.items[a[0]] || {}).la === 剧种; }).map(function (a) { return 影卡(a[0]); }).filter(Boolean)), 架(k, "nftg"), 注("剧的资料来自 TVmaze（CC BY-SA）。")]; }
     if (k === "comic") return [架(k, "mh"), 架(k, "mn"), 架(k, "mt"), 架(k, "kr"), 架(k, "cn"), 架(k, "mk"), 注("热度和评分来自 AniList，点开可以去正版平台看。书店的价钱是大众书局。")];
     if (k === "novel") return [架(k, "nh"), 架(k, "nt"), 架(k, "gut"), 架(k, "nl"), 架(k, "nf"), 注("名著来自古登堡计划，作者过世很久、没有版权问题，可以整本免费看。")];

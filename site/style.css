@@ -357,3 +357,9 @@ span.bad{display:inline-block}
 .times2 a.tag small{font-weight:500;color:var(--body);margin-left:4px}
 .where-list .row .name{display:block;text-align:left}
 .where-list .row a.name{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--edge)}
+.ksw{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;margin:12px 0 0;padding:0 14px;border:1px solid var(--hairline);border-radius:var(--r-card);background:var(--surface);text-align:left;font-size:15px}
+.ksw span{flex:1}
+.ksw i{flex:none;position:relative;width:46px;height:28px;border-radius:14px;background:var(--edge);transition:background .15s}
+.ksw i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}
+.ksw[aria-checked=true] i{background:var(--price)}
+.ksw[aria-checked=true] i::after{transform:translateX(18px)}
