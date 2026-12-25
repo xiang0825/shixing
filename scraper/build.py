@@ -88,6 +88,17 @@ def run():
         import parts
         大["parts.js"] = 写("parts.js", "parts", {"updated": 件["updated"], "shops": 件["shops"], "cats": 件["cats"], "list": [{k: v for k, v in x.items() if v} for x in 件["list"]],
                                               "gpu": {k: list(v) for k, v in parts.显卡表.items()}, "cpu": {k: list(v[:2]) for k, v in parts.处理器表.items()}})
+    版 = now().strftime("%m%d%H%M%S")                 # 每次合成换一个版号：手机桌面上的网页一比就知道有没有新的
+    p = os.path.join(ROOT, "site", "index.html")
+    with open(p, encoding="utf-8") as f:
+        t = f.read()
+    t = re.sub(r'(src|href)="((?:data|app|style)\.(?:js|css))(?:\?v=\w*)?"', r'\1="\2?v=%s"' % 版, t)
+    t = re.sub(r'window\.V="\w*"', 'window.V="%s"' % 版, t)
+    with open(p + ".tmp", "w", encoding="utf-8") as f:
+        f.write(t)
+    os.replace(p + ".tmp", p)
+    with open(os.path.join(ROOT, "site", "version.json"), "w", encoding="utf-8") as f:
+        json.dump({"v": 版}, f)
     print("网页资料（KB）：", 大, "GitHub 项目", len(gh["repos"]), "电脑", len(pc["list"]))
 
 

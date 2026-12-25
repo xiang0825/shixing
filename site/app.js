@@ -6,6 +6,7 @@
     home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z", gh: "M5 20v-7M12 20V4M19 20v-11", buy: "M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2", see: "M4 6h16v12H4zM10 9.5v5l4.5-2.5z", play: "M7 8h10a4 4 0 0 1 4 4v2a3 3 0 0 1-5.4 1.8L15 15H9l-.6.8A3 3 0 0 1 3 14v-2a4 4 0 0 1 4-4zM8 10.5v3M6.5 12h3M16 11v.01M17.5 13v.01",
     gossip: "M3 10h18a9 9 0 0 1-18 0zM8 13v.01M12 14.5v.01M16 13v.01M12 10V7",
     back: "M15 5l-7 7 7 7", me: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8v.01", star: "M12 2.5l2.7 6.3 6.8.6-5.2 4.5 1.6 6.7-5.9-3.6-5.9 3.6 1.6-6.7L2.5 9.4l6.8-.6z",
+    again: "M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6",
     pick: "M4 5h16v11H9l-5 4zM8 9h8M8 12h5", diy: "M14 6a4 4 0 0 0 5 5l-8.5 8.5a2.1 2.1 0 0 1-3-3L16 8M14 6l3-3a4 4 0 0 1 4 4l-3 3", lap: "M5 5h14v10H5zM2.5 19h19", pc: "M4 5h16v11H4zM9 20h6M12 16v4", part: "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4",
     gear: "M8 3h8a4 4 0 0 1 4 4v7a7 7 0 0 1-14 0V7a4 4 0 0 1 2-4zM12 3v6", ph: "M7 3h10v18H7zM11 18h2", mob: "M4 13v-1a8 8 0 0 1 16 0v1M4 13h3v6H5a1 1 0 0 1-1-1zM20 13h-3v6h2a1 1 0 0 0 1-1z", drop: "M4 5v7l8 8 7-7-8-8zM8 9v.01"
   };
@@ -51,9 +52,22 @@
     var ul = el("ol", { class: "list" }), box = el("div"), n = 0, 步 = 每次 || 30;
     if (!items.length) return el("p", { class: "empty" }, "没有符合的，换个条件试试。");
     var b = el("button", { class: "more", type: "button", onclick: 加 });
-    function 加() { items.slice(n, n + 步).forEach(function (x, i) { ul.appendChild(el("li", {}, 画(x, n + i))); }); n += 步; b.textContent = "再看 " + Math.max(0, Math.min(步, items.length - n)) + " 个"; b.style.display = n >= items.length ? "none" : ""; }
+    function 加() { items.slice(n, n + 步).forEach(function (x, i) { var r = 画(x, n + i); ul.appendChild(r && r.东 ? el("li", { class: "has" }, r, 星(r.东)) : el("li", {}, r)); }); n += 步; b.textContent = "再看 " + Math.max(0, Math.min(步, items.length - n)) + " 个"; b.style.display = n >= items.length ? "none" : ""; }
     加(); box.appendChild(ul); box.appendChild(b); return box;
   }
+
+  /* ---------- 收起来：收藏和想买的，只存在这台手机 ---------- */
+  function 盒() { try { return JSON.parse(存.get("box", "[]")) || []; } catch (e) { return []; } }
+  function 收着(东) { return 盒().some(function (x) { return x.u === 东.u && x.k === 东.k; }); }
+  function 收放(东) {      // 有就拿掉，没有就放进去；回 true＝现在在里面
+    var L = 盒(), i = L.findIndex(function (x) { return x.u === 东.u && x.k === 东.k; });
+    if (i >= 0) L.splice(i, 1); else L.unshift({ k: 东.k, t: 东.t, n: 东.n, im: 东.im || "", u: 东.u, p: 东.p || 0, id: 东.id || "", at: Date.now() });
+    存.set("box", JSON.stringify(L)); 说(i >= 0 ? "拿掉了" : 东.k === "buy" ? "放进想买的清单了" : "收藏好了"); return i < 0;
+  }
+  function 星(东) {
+    var b = el("button", { class: "star", type: "button", "aria-pressed": 收着(东), "aria-label": (东.k === "buy" ? "想买 " : "收藏 ") + 东.n, onclick: function () { b.setAttribute("aria-pressed", 收放(东)); } }, svg(图标.star)); return b;
+  }
+  function 说(文) { var o = document.querySelector(".toast"); if (o) o.remove(); var t = el("div", { class: "toast", role: "status" }, 文); (窗 && 窗.open ? 窗 : document.body).appendChild(t); setTimeout(function () { t.remove(); }, 1800); }
 
   /* ---------- 海报：横着滑的一排、整面墙、点开的详情 ---------- */
   function 卡(x, 宽) {      // x: {n, sub, im, 角, 名次, 开}
@@ -71,13 +85,14 @@
     加(); return el("div", {}, g, b);
   }
   var 窗 = null;
+  function 收钮(东) { var 字 = function (有) { return 有 ? "已经收好，再点拿掉" : 东.k === "buy" ? "放进想买的清单" : "收藏"; }, b = el("button", { class: "btn", type: "button", "aria-pressed": 收着(东), onclick: function () { var 有 = 收放(东); b.setAttribute("aria-pressed", 有); b.lastChild.textContent = 字(有); } }, svg(图标.star), el("span", {}, 字(收着(东)))); return b; }
   function 弹(x) {      // {n, o, im, 横, 行:[], 标:[], d, 钮:[[字, 网址, 免费]]}
     if (窗) 窗.remove();
     var 关 = function () { 窗.close(); };
     窗 = el("dialog", { class: "sheet", "aria-label": x.n }, el("div", { class: "grab" }), el("button", { class: "x", type: "button", "aria-label": "关闭", onclick: 关 }, svg("M6 6l12 12M18 6L6 18")),
       el("div", { class: "top" + (x.横 ? " h" : "") }, 照(x.im, "pbig", x.n), el("div", { class: "info" }, el("h3", {}, x.n), x.o && x.o !== x.n ? el("p", { class: "orig" }, x.o) : null, (x.行 || []).filter(Boolean).map(function (t) { return el("p", { class: "ln" }, t); }))),
       (x.标 || []).filter(Boolean).length ? el("div", { class: "tags" }, x.标.filter(Boolean).map(function (t) { return el("span", { class: "tag" }, t); })) : null, x.d ? el("p", { class: "d" }, x.d) : null,
-      el("div", { class: "btns" }, (x.钮 || []).map(function (b, i) { return el("a", { class: "btn" + (i ? "" : " main"), href: 外(b[1]), target: "_blank", rel: "noopener" }, b[0] + (b[2] ? "（免费）" : "")); })));
+      el("div", { class: "btns" }, (x.钮 || []).map(function (b, i) { return el("a", { class: "btn" + (i ? "" : " main"), href: 外(b[1]), target: "_blank", rel: "noopener" }, b[0] + (b[2] ? "（免费）" : "")); }), x.钮 && x.钮[0] ? 收钮({ k: x.买 ? "buy" : "fav", t: x.类 || "", n: x.n, im: x.im, u: x.钮[x.钮.length - 1][1], p: x.买 || 0 }) : null));
     窗.addEventListener("click", function (e) { if (e.target === 窗) 关(); });
     窗.addEventListener("close", function () { document.body.classList.remove("hold"); });
     document.body.appendChild(窗); document.body.classList.add("hold"); 窗.showModal();
@@ -88,7 +103,7 @@
   function 要(们) {      // 都读好了回 true；没有就去读，读完自动重画
     var 缺 = 们.filter(function (f) { return 载着[f] !== 2; }); if (!缺.length) return true;
     缺.forEach(function (f) {
-      if (载着[f]) return; 载着[f] = 1; var s = document.createElement("script"); s.src = f;
+      if (载着[f]) return; 载着[f] = 1; var s = document.createElement("script"); s.src = f + (window.V ? "?v=" + window.V : "");
       s.onload = function () { 载着[f] = 2; if (们.every(function (g) { return 载着[g] === 2; })) 画(true); };
       s.onerror = function () { 载着[f] = 0; main.textContent = ""; main.appendChild(el("p", { class: "empty" }, "没读到资料，看一下网络，再点一次。")); }; document.head.appendChild(s);
     });
@@ -100,9 +115,10 @@
   var gh = D.gh || { lists: {}, repos: {}, cats: [] };
   function 项目(x, i, k) {
     var r = gh.repos[x[0]] || {}, s = x[0].split("/"), 期 = { daily: "今天", weekly: "本周", monthly: "本月", top: "比昨天" };
-    return el("a", { class: "row", href: "https://github.com/" + encodeURI(x[0]), target: "_blank", rel: "noopener" }, el("span", { class: "rank" + (i < 3 ? " t" : "") }, i + 1),
+    var 行 = el("a", { class: "row", href: "https://github.com/" + encodeURI(x[0]), target: "_blank", rel: "noopener" }, el("span", { class: "rank" + (i < 3 ? " t" : "") }, i + 1),
       el("span", { class: "mid" }, el("span", { class: "name" }, s[1]), r.d && el("span", { class: "desc" }, r.d), el("span", { class: "meta" }, r.l && el("span", {}, r.l), x[1] > 0 ? el("span", {}, "共 " + 万(r.s) + " 星") : null)),
       el("span", { class: "end" }, x[1] > 0 ? [el("span", { class: "num hot" }, "+" + x[1].toLocaleString("en")), el("span", { class: "sub" }, 期[k] || "新增")] : [el("span", { class: "num" }, 万(r.s || 0)), el("span", { class: "sub" }, "星")]));
+    行.东 = { k: "fav", t: "GitHub", n: s[1], u: "https://github.com/" + x[0] }; return 行;
   }
   function 榜(k) { var L = (gh.lists[k] || []).slice(); if (/^(daily|weekly|monthly)/.test(k)) L.sort(function (a, b) { return b[1] - a[1]; }); return 列(L, function (x, i) { return 项目(x, i, k); }, 25); }
   var 新期 = "new_month", 类现 = "ai";
@@ -140,10 +156,11 @@
   function 配置(x) { return [x.cpu, x.gpu, x.ram && x.ram + "GB 内存", x.ssd && 量(x.ssd) + (x.br ? " 容量" : " 硬盘")].filter(Boolean).map(function (t) { return el("span", { class: "tag" }, t); }); }
   function 电脑行(x, 牌, 坏) {
     var 省 = x.o ? x.o - x.p : 0, 变 = x.b ? x.p - x.b : 0;
-    return el("a", { class: "row", href: 外(x.u), target: "_blank", rel: "noopener" }, 图(x), el("span", { class: "mid" }, el("span", { class: "name" }, x.n),
+    var 行 = el("a", { class: "row", href: 外(x.u), target: "_blank", rel: "noopener" }, 图(x), el("span", { class: "mid" }, el("span", { class: "name" }, x.n),
       el("span", { class: "buy" }, el("span", { class: "num price" }, rm(x.p)), x["起"] ? el("span", { class: "sub" }, "起") : null, 省 ? el("span", { class: "sub was" }, rm(x.o)) : null, 变 ? el("span", { class: "sub " + (变 < 0 ? "down" : "up") }, (变 < 0 ? "降了 " : "涨了 ") + rm(Math.abs(变)) + " · " + 几天前(x.bd)) : null),
       牌 && el("span", { class: "why-t" }, el("span", { class: "tag " + (坏 ? "warn" : "good") }, 牌)), x.cpu || x.gpu || x.ram || x.ssd ? el("span", { class: "meta" }, 配置(x)) : null,
       el("span", { class: "meta" }, el("span", {}, x.s), x.x ? el("span", { class: "tag warn" }, "缺货") : null, x.pre ? el("span", { class: "tag warn" }, "预购") : null, x.used || x.us ? el("span", { class: "tag warn" }, "二手或样品") : null, x.alt && x.alt[0] < x.p ? el("span", { class: "down" }, x.alt[1] + " 只要 " + rm(x.alt[0])) : null)));
+    行.东 = { k: "buy", t: x.s, n: x.n, im: x.im, u: x.u, p: x.p, id: x.id }; return 行;
   }
   function 价头(d) { return 注("马来西亚令吉。价钱来自 " + Object.keys(d.shops || {}).join("、") + "，更新：" + (d.updated || "—") + "。买之前点进去再确认一次。划掉的原价是店家自己写的，可能写高了；「降了」是这里每天自己记录比出来的，最可信。"); }
   function 组(标题, 键, 牌, 坏, 说) {
@@ -228,7 +245,7 @@
     var x = bk.items[id]; if (!x) return null; var 免 = (x.w || []).some(function (a) { return a[2]; });
     return { n: x.n, im: x.im, 名次: i === undefined ? 0 : i + 1, 角: 免 ? "免费" : "", sub: [x.s ? "★ " + x.s.toFixed(1) : "", x.end ? "完结" : "连载中"].filter(Boolean).join(" · "), 开: function () { 弹({ n: x.n, o: x.o, im: x.im, 行: [x.s ? "评分 " + x.s.toFixed(1) + "（满分 10）" : "", x.end ? "已完结" + (x.ch ? "，共 " + x.ch + " 话" : "") : "连载中", x.y ? x.y + " 年开始" : ""], 标: x.g, 钮: (x.w || []).map(function (a) { return ["去 " + a[0], a[1], a[2]]; }).concat([["详细资料", x.u]]) }); } };
   }
-  function 店卡(x, i) { return { n: x.n, im: x.im, 名次: i + 1, 角: x.x ? "缺货" : "", sub: rm(x.p), 开: function () { 弹({ n: x.n, im: x.im, 行: [x.a, rm(x.p) + (x.o ? "（原价 " + rm(x.o) + "）" : ""), x.x ? "现在缺货" : "有货"], 钮: [["去" + x.s + "买", x.u]] }); } }; }
+  function 店卡(x, i) { return { n: x.n, im: x.im, 名次: i + 1, 角: x.x ? "缺货" : "", sub: rm(x.p), 开: function () { 弹({ n: x.n, im: x.im, 买: x.p, 类: x.s, 行: [x.a, rm(x.p) + (x.o ? "（原价 " + rm(x.o) + "）" : ""), x.x ? "现在缺货" : "有货"], 钮: [["去" + x.s + "买", x.u]] }); } }; }
   function 世卡(x, i) { return { n: x.n, im: x.im, 名次: i + 1, 角: x.free ? "免费" : "", sub: x.a, 开: function () { 弹({ n: x.n, im: x.im, 行: [x.a, x.y ? x.y + " 年出版" : ""], 钮: [[x.free ? "免费看全文" : x.borrow ? "免费借来看（要注册）" : "看介绍", x.u, x.free]].concat([["在大众书局找", "https://www.popularonline.com.my/search?q=" + encodeURIComponent(x.n)]]) }); } }; }
   function 古卡(x) { return { n: x.n, im: x.im, 角: "免费", sub: x.a, 开: function () { 弹({ n: x.n, o: x.o, im: x.im, 行: [x.a, "没有版权问题，整本免费"], 钮: [["直接看", x.u, 1]].concat(x.ep ? [["下载电子书（EPUB）", x.ep]] : []) }); } }; }
   function 书们(k) { return (bk.lists[k] || []).map(书卡).filter(Boolean); }
@@ -270,7 +287,7 @@
     var x = gm.apps[a] || (D.home && D.home.apps[a]); if (!x) return el("div", { class: "row" });
     return el("button", { class: "row g", type: "button", onclick: function () { 游详(a, x); } }, i === undefined ? null : el("span", { class: "rank" + (i < 3 ? " t" : "") }, i + 1), 照(x.im, "gimg"), el("span", { class: "mid" }, el("span", { class: "name" }, x.n), el("span", { class: "buy" }, 游价(x)), x.r ? el("span", { class: "meta" }, el("span", {}, x.r + "% 好评"), el("span", {}, 万(x.rc) + " 人评")) : null));
   }
-  function 游详(a, x) { 弹({ n: x.n, im: x.im, 横: 1, 行: [x.free ? "免费" : x.p ? rm(x.p) + (x.off ? "（打 " + (100 - x.off) / 10 + " 折，原价 " + rm(x.o) + "）" : "") : "", x.r ? x.r + "% 好评，" + 万(x.rc) + " 人评过" : "", x.y ? (x.soon ? "预计 " : "") + x.y + " 推出" : ""], 标: x.t, d: x.d, 钮: [["去 Steam", "https://store.steampowered.com/app/" + a]] }); }
+  function 游详(a, x) { 弹({ n: x.n, im: x.im, 横: 1, 买: x.free ? 0 : x.p, 类: "Steam", 行: [x.free ? "免费" : x.p ? rm(x.p) + (x.off ? "（打 " + (100 - x.off) / 10 + " 折，原价 " + rm(x.o) + "）" : "") : "", x.r ? x.r + "% 好评，" + 万(x.rc) + " 人评过" : "", x.y ? (x.soon ? "预计 " : "") + x.y + " 推出" : ""], 标: x.t, d: x.d, 钮: [["去 Steam", "https://store.steampowered.com/app/" + a]] }); }
   function 机行(i, n) { var x = gm.iapps[i]; if (!x) return el("div", { class: "row" }); return el("a", { class: "row", href: 外(x.u), target: "_blank", rel: "noopener" }, el("span", { class: "rank" + (n < 3 ? " t" : "") }, n + 1), 照(x.im, "aimg"), el("span", { class: "mid" }, el("span", { class: "name" }, x.n), el("span", { class: "meta" }, x.a)), el("span", { class: "end" }, el("span", { class: "num price" }, x.p ? rm(x.p) : "免费"))); }
   var 玩签 = [["pc", "电脑游戏"], ["mobile", "手机游戏"], ["free", "免费领"], ["sale", "打折"], ["award", "得奖"]], 付 = "paid", 期 = "hot", 机付 = "free", 机期 = "";
   function 送卡(x) { var d = function (s) { var t = new Date(s); return (t.getMonth() + 1) + "月" + t.getDate() + "日" + t.getHours() + "点"; }; return { n: x.n, im: x.im, 角: x.now ? "现在免费" : "快来了", sub: x.now ? d(x.to) + "前领" : d(x.from) + "开始", 开: function () { 弹({ n: x.n, im: x.im, 横: 1, 行: [x.now ? "现在到 " + d(x.to) + " 免费领，领了就永远是你的" : d(x.from) + " 开始送"], d: x.d !== x.n ? x.d : "", 钮: [["去 Epic " + (x.now ? "领" : "看"), x.u]] }); } }; }
@@ -316,6 +333,47 @@
       (h.drop || []).length ? el("section", {}, el("div", { class: "row-h" }, el("h2", {}, "降价中"), el("a", { href: "#/buy/drop" }, "全部")), 列(h.drop.slice(0, 5), function (x) { return 电脑行(x); })) : null];
   }
 
+  /* ---------- 星星点 7 下：我的收藏、想买的清单。密码只是挡一下旁边的人，东西都只在这台手机里 ---------- */
+  var 点 = [], 开锁 = false, 盒签 = [["buy", "想买的清单"], ["fav", "我的收藏"]];
+  function 点星(e) {
+    var 现 = Date.now(); 点 = 点.filter(function (t) { return 现 - t < 4000; }); 点.push(现);
+    if (点.length >= 7) { e.preventDefault(); 点 = []; 问密码(); }
+  }
+  function 问密码() {
+    if (开锁) { location.hash = "#/box"; return; } if (窗) 窗.remove();
+    var 入 = el("input", { type: "password", inputmode: "numeric", autocomplete: "off", "aria-label": "密码", placeholder: "密码" }), 错 = el("p", { class: "ln", role: "status" });
+    窗 = el("dialog", { class: "sheet", "aria-label": "输入密码" }, el("div", { class: "grab" }), el("button", { class: "x", type: "button", "aria-label": "关闭", onclick: function () { 窗.close(); } }, svg("M6 6l12 12M18 6L6 18")), el("h3", {}, "输入密码"),
+      el("form", { class: "btns", onsubmit: function (e) { e.preventDefault(); if (入.value === "0825") { 开锁 = true; 窗.close(); if (location.hash.indexOf("#/box") === 0) 画(); else location.hash = "#/box"; } else { 错.textContent = "不对，再试一次"; 入.value = ""; 入.focus(); } } }, 入, 错, el("button", { class: "btn main", type: "submit" }, "打开")));
+    窗.addEventListener("close", function () { document.body.classList.remove("hold"); }); document.body.appendChild(窗); 窗.showModal(); 入.focus();
+  }
+  function 现价表() { var m = {}; [pc.list, ph.list, (D.parts || {}).list, 外设.gear, 外设.mob].forEach(function (L) { (L || []).forEach(function (x) { m[x.id] = x; }); }); return m; }
+  function 画盒(k, 三) {
+    if (!开锁) { setTimeout(问密码, 0); return [el("p", { class: "empty" }, "这里要密码。"), el("div", { class: "btns" }, el("button", { class: "btn main", type: "button", onclick: 问密码 }, "输入密码"))]; }
+    if (三 && 三.indexOf("in=") === 0) {      // 从另一台手机搬过来
+      try { var 来 = JSON.parse(decodeURIComponent(escape(atob(三.slice(3).replace(/-/g, "+").replace(/_/g, "/"))))), 有 = 盒(), 加 = 来.filter(function (x) { return x && x.u && x.n && !有.some(function (y) { return y.u === x.u && y.k === x.k; }); }); 存.set("box", JSON.stringify(加.concat(有))); 说("搬进来 " + 加.length + " 样"); } catch (e) { 说("这个链接坏了，重新复制一次"); }
+      history.replaceState(null, "", "#/box/" + k);
+    }
+    var 全 = 盒(), L = 全.filter(function (x) { return x.k === k; }), 价 = {}; if (k === "buy") { if (L.some(function (x) { return x.id; }) && !要(["d-pc.js", "d-ph.js", "parts.js", "d-gear.js"])) return 等(); 收资料(); 价 = 现价表(); }
+    var 现 = function (x) { var y = 价[x.id]; return y ? y.p : x.p; }, 拿掉 = function (x) { 存.set("box", JSON.stringify(盒().filter(function (y) { return !(y.u === x.u && y.k === x.k); }))); 画(); };
+    var 表 = L.length ? el("ol", { class: "list" }, L.map(function (x) {
+      var y = 价[x.id], 差 = y && x.p ? y.p - x.p : 0;
+      return el("li", { class: "has" }, el(/^https:/.test(x.u) ? "a" : "div", /^https:/.test(x.u) ? { class: "row", href: x.u, target: "_blank", rel: "noopener" } : { class: "row" }, 照(x.im, "thumb"), el("span", { class: "mid" }, el("span", { class: "name" }, x.n), 现(x) ? el("span", { class: "buy" }, el("span", { class: "num price" }, rm(现(x))), 差 ? el("span", { class: "sub " + (差 < 0 ? "down" : "up") }, "比放进来时" + (差 < 0 ? "便宜 " : "贵 ") + rm(Math.abs(差))) : null) : null,
+        el("span", { class: "meta" }, x.t ? el("span", {}, x.t) : null, y && y.x ? el("span", { class: "tag warn" }, "现在缺货") : null, el("span", {}, new Date(x.at).getMonth() + 1 + "月" + new Date(x.at).getDate() + "日放的")))), el("button", { class: "star", type: "button", "aria-pressed": true, "aria-label": "拿掉 " + x.n, onclick: function () { 拿掉(x); } }, svg(图标.star)));
+    })) : el("p", { class: "empty" }, k === "buy" ? "还没有东西。看到想买的，点旁边的星星就会放进来。" : "还没有收藏。点项目旁边的星星，或者海报里的「收藏」。");
+    var 出 = [表];
+    if (k === "buy") {
+      var 名 = el("input", { type: "text", placeholder: "自己加一样，例如 椅子", "aria-label": "名字" }), 钱 = el("input", { type: "number", inputmode: "decimal", placeholder: "价钱", "aria-label": "价钱" });
+      if (L.length) 出.push(el("div", { class: "card total" }, el("p", { class: "sum" }, "总共 ", el("span", { class: "num price" }, rm(Math.round(L.reduce(function (s, x) { return s + 现(x); }, 0) * 100) / 100)))));
+      出.push(el("form", { class: "tools own", onsubmit: function (e) { e.preventDefault(); if (!名.value.trim()) return; var A = 盒(); A.unshift({ k: "buy", t: "自己加的", n: 名.value.trim().slice(0, 80), im: "", u: "own:" + Date.now(), p: +钱.value || 0, id: "", at: Date.now() }); 存.set("box", JSON.stringify(A)); 画(); } }, 名, 钱, el("button", { class: "pill big", type: "submit" }, "加")));
+    }
+    if (全.length) {
+      var 字 = L.map(function (x, i) { return (i + 1) + ". " + x.n + (现(x) ? "  " + rm(现(x)) : "") + (/^https:/.test(x.u) ? "\n" + x.u : ""); }).join("\n");
+      出.push(el("div", { class: "watch" }, L.length ? el("a", { class: "go", href: "https://wa.me/?text=" + encodeURIComponent(字), target: "_blank", rel: "noopener" }, "WhatsApp 发给别人") : null,
+        el("button", { class: "go", type: "button", onclick: function () { var 址 = location.origin + location.pathname + "#/box/" + k + "/in=" + btoa(unescape(encodeURIComponent(JSON.stringify(全)))).replace(/\+/g, "-").replace(/\//g, "_"); (navigator.clipboard ? navigator.clipboard.writeText(址) : Promise.reject()).then(function () { 说("复制好了，到另一台手机打开"); }, function () { window.prompt("长按复制", 址); }); } }, "搬到另一台手机")));
+    }
+    出.push(注("这些只存在这台手机里，不会上传，我也看不到。清掉浏览器资料就会不见。iPhone 上，桌面图标打开的和 Safari 打开的是分开存的，固定用一个就好。")); return 出;
+  }
+
   /* ---------- 关于 ---------- */
   function 链(t, u) { return el("a", { class: "in", href: u, target: "_blank", rel: "noopener" }, t); }
   function 关于() {
@@ -332,23 +390,23 @@
   var 旧址 = { "pc": "buy", "ph": "buy/phone", "tv": "see", "ai": "gh/ai" };
   function 位置() {
     var h = location.hash.replace(/^#\/?/, "").split("/"); if (旧址[h[0]]) { var 新 = h[0] === "pc" && /^(pick|diy|parts)$/.test(h[1]) ? "buy/" + h.slice(1).join("/") : 旧址[h[0]]; history.replaceState(null, "", "#/" + 新); h = 新.split("/"); }
-    if (h[0] !== "me" && !底.some(function (x) { return x[0] === h[0]; })) h = ["home"];
+    if (h[0] !== "me" && h[0] !== "box" && !底.some(function (x) { return x[0] === h[0]; })) h = ["home"];
     return [h[0], h[1] || "", h.slice(2).join("/")];
   }
   var 上次 = null, 走过 = 0;
   function 画(留) {
-    var p = 位置(), 区 = p[0], 签们 = { gh: Object.keys(GH页).map(function (k) { return [k, GH页[k]]; }), see: 看签, play: 玩签, gossip: 瓜签 }[区] || [], 现 = 签们.some(function (x) { return x[0] === p[1]; }) ? p[1] : 签们.length ? 签们[0][0] : p[1];
+    var p = 位置(), 区 = p[0], 签们 = { gh: Object.keys(GH页).map(function (k) { return [k, GH页[k]]; }), see: 看签, play: 玩签, gossip: 瓜签, box: 盒签 }[区] || [], 现 = 签们.some(function (x) { return x[0] === p[1]; }) ? p[1] : 签们.length ? 签们[0][0] : p[1];
     var 子 = 区 === "me" ? "关于" : 区 === "buy" && 买页[现] ? (p[2] && 现 === "diy" ? "选配件" : 买页[现][0]) : 区 === "see" && p[2] ? (p[2] === "week" ? "动漫更新时间" : (全部页[p[2]] || [""])[0]) : "";
     var 址 = p.join("/"), 顶 = 址 !== 上次, 高 = window.scrollY;
     // 顶栏：分区首页放名字，里面一层放返回和标题
     bar.textContent = "";
     if (子) bar.appendChild(el("a", { class: "back", href: 区 === "me" ? "#/home" : 区 === "buy" ? (p[2] && 现 === "diy" ? "#/buy/diy" : "#/buy") : "#/see/" + 现, "aria-label": "返回", onclick: function (e) { if (走过 > 1) { e.preventDefault(); history.back(); } } }, svg(图标.back), el("h1", {}, 子)));
-    else { bar.appendChild(el("a", { class: "logo", href: "#/home" }, svg(图标.star), el(区 === "home" ? "h1" : "span", {}, "拾星"))); bar.appendChild(el("a", { class: "about", href: "#/me", "aria-label": "关于和更新时间" }, svg(图标.me))); }
+    else { bar.appendChild(el("a", { class: "logo", href: "#/home", onclick: 点星 }, svg(图标.star), el(区 === "home" ? "h1" : "span", {}, "拾星"))); bar.appendChild(el("button", { class: "about", type: "button", "aria-label": "重新读最新的", onclick: function () { 查新(true); } }, svg(图标.again))); bar.appendChild(el("a", { class: "about", href: "#/me", "aria-label": "关于和更新时间" }, svg(图标.me))); }
     tabs.textContent = ""; tabs.hidden = !签们.length || !!子;
     if (!tabs.hidden) 签们.forEach(function (x) { var a = el("a", { href: "#/" + 区 + "/" + x[0], "aria-current": x[0] === 现 ? "page" : null }, x[1]); tabs.appendChild(a); if (x[0] === 现) setTimeout(function () { tabs.scrollLeft = a.offsetLeft - tabs.clientWidth / 2 + a.offsetWidth / 2; }, 0); });
     nav.textContent = ""; 底.forEach(function (x) { nav.appendChild(el("a", { href: "#/" + x[0], "aria-current": x[0] === 区 ? "page" : null }, svg(图标[x[0]]), x[1])); });
     if (窗 && 窗.open && 顶) 窗.close();
-    var L = 区 === "home" ? 首页() : 区 === "gh" ? 画GH(现) : 区 === "buy" ? 画买(现, p[2]) : 区 === "see" ? 画看(现, p[2]) : 区 === "play" ? 画玩(现) : 区 === "gossip" ? 画瓜(现) : 关于();
+    var L = 区 === "home" ? 首页() : 区 === "gh" ? 画GH(现) : 区 === "buy" ? 画买(现, p[2]) : 区 === "see" ? 画看(现, p[2]) : 区 === "play" ? 画玩(现) : 区 === "gossip" ? 画瓜(现) : 区 === "box" ? 画盒(现, p[2]) : 关于();
     main.textContent = ""; L.forEach(function (x) { if (x) main.appendChild(x); }); main.className = "wrap at-" + 区;
     if (顶) { 走过++; window.scrollTo(0, 0); } else if (!留) window.scrollTo(0, Math.min(高, document.documentElement.scrollHeight));
     上次 = 址; document.title = (子 || (签们.filter(function (x) { return x[0] === 现; })[0] || ["", ""])[1] || (区 === "buy" ? "买" : "")) + (区 === "home" ? "拾星" : " · 拾星");
@@ -357,7 +415,20 @@
   if (!window.D) { main.textContent = ""; main.appendChild(el("p", { class: "empty" }, "资料没读到，请重新整理一次页面。")); return; }
   document.querySelector(".skip").addEventListener("click", function (e) { e.preventDefault(); main.focus(); });
   window.addEventListener("hashchange", function () { 画(); }); 画();
-  // 放在手机桌面的网页会一直留在后台：隔了半小时以上再打开，就重新读一次最新的
-  var 开的 = Date.now();
-  document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - 开的 > 18e5) location.reload(); });
+  /* 有没有新版：打开时、从后台回来时、开着每五分钟，各比一次版号。有新的就换；正在打字或看详情就先提醒，不打断 */
+  function 换新(v) { try { sessionStorage.setItem("换过", v); } catch (e) { } location.replace(location.pathname + "?v=" + v + location.hash); }
+  function 查新(手动) {
+    if (!window.fetch || location.protocol === "file:") { if (手动) location.reload(); return; }
+    fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+      var 换过 = ""; try { 换过 = sessionStorage.getItem("换过") || ""; } catch (e) { }
+      if (!j.v || j.v === window.V) { if (手动) 说("已经是最新的，" + (D.built || "").slice(11) + " 更新"); return; }
+      var 忙 = (窗 && 窗.open) || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "") || /^#\/(buy\/(pick|diy)|box)/.test(location.hash);
+      if (手动 || (!忙 && 换过 !== j.v)) return 换新(j.v);
+      if (!document.querySelector(".fresh")) document.body.appendChild(el("button", { class: "fresh", type: "button", onclick: function () { 换新(j.v); } }, "有新的，点一下更新"));
+    }).catch(function () { if (手动) 说("没连上网络，等一下再试"); });
+  }
+  查新();
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) 查新(); });
+  window.addEventListener("pageshow", function (e) { if (e.persisted) 查新(); });
+  setInterval(function () { if (!document.hidden) 查新(); }, 3e5);
 })();

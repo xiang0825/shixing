@@ -18,11 +18,12 @@
   }
   function 行(x, 尾, 多) {
     var 省 = x.o ? x.o - x.p : 0, 变 = x.b ? x.p - x.b : 0;
-    return el("div", { class: "row" }, S.图(x), el("div", { class: "mid" },
+    var 整 = el("div", { class: "row" }, S.图(x), el("div", { class: "mid" },
       el("a", { class: "name", href: S.外(x.u), target: "_blank", rel: "noopener" }, x.n, 多 > 1 ? " ×" + 多 : ""),
       el("span", { class: "buy" }, el("span", { class: "num price" }, rm(x.p * (多 || 1))), 省 ? el("span", { class: "sub was" }, rm(x.o)) : null, 变 < 0 ? el("span", { class: "sub down" }, "降了 " + rm(-变) + " · " + S.几天前(x.bd)) : null),
       el("span", { class: "meta" }, 标(x).map(function (t) { return el("span", { class: "tag" }, t); })),
       el("span", { class: "meta" }, el("span", {}, x.s), x.x ? el("span", { class: "tag warn" }, "缺货") : null, x.us ? el("span", { class: "tag warn" }, "二手") : null), 尾 || null));
+    整.东 = { k: "buy", t: x.s, n: x.n, im: x.im, u: x.u, p: x.p, id: x.id }; return 整;
   }
 
   /* ---------- 装不装得上 ---------- */
