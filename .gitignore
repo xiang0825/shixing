@@ -1,3 +1,7 @@
 .DS_Store
 __pycache__/
 *.tmp
+site/data.js
+site/d-*.js
+site/parts.js
+site/version.json

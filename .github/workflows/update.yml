@@ -77,9 +77,9 @@ jobs:
             git add data/zh.json
             git diff --cached --quiet || { git commit -q -m "新翻译 $(TZ=Asia/Kuala_Lumpur date '+%m-%d %H:%M')" && git push || true; }
           else
-            git add data site/*.js site/*.html site/*.json
+            git add data
             git diff --cached --quiet || git commit -m "资料更新 $(TZ=Asia/Kuala_Lumpur date '+%m-%d %H:%M')"
-            git pull -q --rebase && git push
+            git pull -q --rebase -X theirs && git push      # 撞上别的改动时，以刚抓到的资料为准
           fi
       - uses: actions/configure-pages@v6
         if: steps.grab.outputs.fresh == 'true'

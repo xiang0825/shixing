@@ -11,7 +11,7 @@
 ## 怎么更新
 GitHub 榜和吃瓜每小时一次，其他每天早上 7:20 和晚上 7:20（马来西亚时间）。也可以在 Actions 页面手动点。
 抓资料的程序在 `scraper/`，只用 Python 自带的库：`python3 scraper/run_all.py`。哪一家抓不到，就留着上次的资料。
-网页在 `site/`，双击 `site/index.html` 也能看。样子的规矩在 `DESIGN.md`。
+网页在 `site/`。想在电脑上直接看，先跑 `python3 scraper/build.py` 合成资料，再双击 `site/index.html`。样子的规矩在 `DESIGN.md`。
 
 ## 资料来源
 见网页右上角的「关于」。价钱、分数、帧数只供参考，以各家网站为准。
