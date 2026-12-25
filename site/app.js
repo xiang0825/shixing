@@ -1,15 +1,18 @@
-/* 拾星：资料在 data.js（window.D），这里只负责画出来。所有外来文字都用 textContent 放进去，不当网页代码执行。 */
+/* 拾星。资料分几份 js，点到哪个分区才读哪一份。所有外来文字都用文字节点放进去，不当网页代码执行。 */
 (function () {
   "use strict";
-  var D = window.D || {}, main = document.getElementById("main"), pills = document.getElementById("pills"), nav = document.getElementById("nav");
+  var D = window.D || {}, $ = function (i) { return document.getElementById(i); }, main = $("main"), bar = $("bar"), tabs = $("tabs"), nav = $("nav");
   var 图标 = {
-    gh: "M5 20v-7M12 20V4M19 20v-11", pc: "M4 5h16v11H4zM9 20h6M12 16v4",
-    ph: "M7 3h10v18H7zM11 18h2", tv: "M4 6h16v12H4zM10 9.5v5l4.5-2.5z",
-    ai: "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4", me: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8v.01"
+    home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z", gh: "M5 20v-7M12 20V4M19 20v-11", buy: "M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2", see: "M4 6h16v12H4zM10 9.5v5l4.5-2.5z", play: "M7 8h10a4 4 0 0 1 4 4v2a3 3 0 0 1-5.4 1.8L15 15H9l-.6.8A3 3 0 0 1 3 14v-2a4 4 0 0 1 4-4zM8 10.5v3M6.5 12h3M16 11v.01M17.5 13v.01",
+    gossip: "M3 10h18a9 9 0 0 1-18 0zM8 13v.01M12 14.5v.01M16 13v.01M12 10V7",
+    back: "M15 5l-7 7 7 7", me: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8v.01", star: "M12 2.5l2.7 6.3 6.8.6-5.2 4.5 1.6 6.7-5.9-3.6-5.9 3.6 1.6-6.7L2.5 9.4l6.8-.6z",
+    pick: "M4 5h16v11H9l-5 4zM8 9h8M8 12h5", diy: "M14 6a4 4 0 0 0 5 5l-8.5 8.5a2.1 2.1 0 0 1-3-3L16 8M14 6l3-3a4 4 0 0 1 4 4l-3 3", lap: "M5 5h14v10H5zM2.5 19h19", pc: "M4 5h16v11H4zM9 20h6M12 16v4", part: "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4",
+    gear: "M8 3h8a4 4 0 0 1 4 4v7a7 7 0 0 1-14 0V7a4 4 0 0 1 2-4zM12 3v6", ph: "M7 3h10v18H7zM11 18h2", mob: "M4 13v-1a8 8 0 0 1 16 0v1M4 13h3v6H5a1 1 0 0 1-1-1zM20 13h-3v6h2a1 1 0 0 0 1-1z", drop: "M4 5v7l8 8 7-7-8-8zM8 9v.01"
   };
-  var 区 = [["gh", "GitHub"], ["pc", "电脑"], ["ph", "手机"], ["tv", "影视"], ["ai", "模型"]];
+  var 底 = [["home", "首页"], ["gh", "GitHub"], ["buy", "买"], ["gossip", "吃瓜"], ["see", "看"], ["play", "玩"]];
   var 存 = { get: function (k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
 
+  /* ---------- 小工具 ---------- */
   function el(t, a) {
     var e = document.createElement(t), i, k;
     for (k in a || {}) {
@@ -29,311 +32,331 @@
     var s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS("http://www.w3.org/2000/svg", "path");
     s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", d); s.appendChild(p); return s;
   }
-  function 外(u) { return /^https:\/\//.test(u || "") ? u : "#"; }               // 只放 https 的外链
-  function 万(n) { return n >= 1e4 ? (n / 1e4).toFixed(n >= 1e6 ? 0 : 1).replace(/\.0$/, "") + " 万" : n.toLocaleString("en") + " "; }
-  function rm(n) { return "RM " + n.toLocaleString("en"); }
+  function 外(u) { return /^https:\/\//.test(u || "") ? u : "#"; }
+  function 万(n) { return n >= 1e4 ? (n / 1e4).toFixed(n >= 1e6 ? 0 : 1).replace(/\.0$/, "") + " 万" : (n || 0).toLocaleString("en"); }
+  function rm(n) { return "RM " + (n % 1 ? n.toFixed(2) : n.toLocaleString("en")); }
   function 量(n) { return n >= 1000 ? (n / 1000).toFixed(n % 1000 ? 1 : 0) + "TB" : n + "GB"; }
   function 几天前(d) { var n = Math.floor((Date.now() - new Date(d + "T00:00:00+08:00")) / 864e5); return n <= 0 ? "今天" : n + " 天前"; }
-
-  /* ---------- 一次先画 30 条，多的点「再看」 ---------- */
+  function 注(文) { return el("details", { class: "why" }, el("summary", {}, "说明"), el("p", {}, 文)); }
+  function 段(项, 现, 选, 说) {      // 一排互斥的选择
+    return el("div", { class: "seg", role: "group", "aria-label": 说 || "选择" }, 项.map(function (o) { return el("button", { class: "pill", type: "button", "aria-pressed": o[0] === 现, onclick: function () { 选(o[0]); } }, o[1]); }));
+  }
+  function 照(源, 类, 备) {
+    var 空 = function () { return el("span", { class: 类 + " none" }, 备 ? el("span", {}, 备) : svg(图标.see)); };
+    if (!源) return 空();
+    var i = el("img", { class: 类, src: 外(源), alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer" });
+    i.addEventListener("error", function () { i.replaceWith(空()); }); return i;
+  }
   function 列(items, 画, 每次) {
     var ul = el("ol", { class: "list" }), box = el("div"), n = 0, 步 = 每次 || 30;
     if (!items.length) return el("p", { class: "empty" }, "没有符合的，换个条件试试。");
     var b = el("button", { class: "more", type: "button", onclick: 加 });
-    function 加() {
-      items.slice(n, n + 步).forEach(function (x, i) { ul.appendChild(el("li", {}, 画(x, n + i))); });
-      n += 步; b.textContent = "再看 " + Math.min(步, items.length - n) + " 个（还有 " + (items.length - n) + "）"; b.hidden = n >= items.length;
-      b.style.display = b.hidden ? "none" : "";
-    }
+    function 加() { items.slice(n, n + 步).forEach(function (x, i) { ul.appendChild(el("li", {}, 画(x, n + i))); }); n += 步; b.textContent = "再看 " + Math.max(0, Math.min(步, items.length - n)) + " 个"; b.style.display = n >= items.length ? "none" : ""; }
     加(); box.appendChild(ul); box.appendChild(b); return box;
   }
 
-  /* ---------- GitHub ---------- */
-  var gh = D.gh || { lists: {}, repos: {}, cats: [] };
-  var 榜名 = [["daily", "今天", "今天涨星最多的项目"], ["weekly", "本周", "这个星期涨星最多的项目"], ["monthly", "本月", "这个月涨星最多的项目"],
-    ["top", "总星榜", "所有项目里星最多的 100 个"], ["new_year", "今年新出", "今年才建、现在星最多的"], ["new_month", "本月新出", "这个月才建、现在星最多的"]]
-    .concat((gh.cats || []).map(function (c) { return ["t_" + c[0], c[1], c[1] + "：最近三个月还在更新、星最多的"]; }));
-  var 期 = { daily: "今天", weekly: "本周", monthly: "本月", top: "比昨天" };
-
-  function 项目(k) {
-    return function (x, i) {
-      var r = gh.repos[x[0]] || {}, s = x[0].split("/");
-      return el("a", { class: "row", href: "https://github.com/" + encodeURI(x[0]), target: "_blank", rel: "noopener" },
-        el("span", { class: "rank" + (i < 3 ? " t" : "") }, i + 1),
-        el("span", { class: "mid" },
-          el("span", { class: "name" }, s[1], " ", el("small", {}, s[0])),
-          r.d && el("p", { class: "desc" }, r.d),
-          el("span", { class: "meta" }, r.l && el("span", {}, r.l), x[1] ? el("span", {}, "总共 " + 万(r.s) + "星") : null, r.k && r.k !== "NOASSERTION" ? el("span", {}, r.k) : null, /^new/.test(k) && r.c ? el("span", {}, r.c.slice(5).replace("-", "月") + "日建") : null)),
-        el("span", { class: "end" }, x[1] > 0 ? [el("span", { class: "num hot" }, "+" + x[1].toLocaleString("en")), el("br"), el("span", { class: "sub" }, 期[k] || "新增")]
-          : [el("span", { class: "num" }, 万(r.s || 0).trim()), el("br"), el("span", { class: "sub" }, "星")]));
-    };
+  /* ---------- 海报：横着滑的一排、整面墙、点开的详情 ---------- */
+  function 卡(x, 宽) {      // x: {n, sub, im, 角, 名次, 开}
+    return el("button", { class: 宽 ? "card-w" : "card-p", type: "button", onclick: x.开 }, el("span", { class: "pic" }, 照(x.im, "pimg", x.n), x.名次 ? el("span", { class: "no" }, x.名次) : null, x.角 ? el("span", { class: "corner" + (/缺货|已播|快来了/.test(x.角) ? " off" : "") }, x.角) : null),
+      el("span", { class: "t" }, x.n), x.sub ? el("span", { class: "s" }, x.sub) : null);
   }
-  function 画GitHub(sub) {
-    var b = 榜名.filter(function (x) { return x[0] === sub; })[0] || 榜名[0], k = b[0], 有中文 = gh.lists[k + "_zh"], out = [el("h1", {}, b[2])];
-    var 中 = 有中文 && 存.get("zh", "") === "1", L = (中 ? 有中文 : gh.lists[k]) || [];
-    out.push(el("p", { class: "lead" }, "点一下打开项目。每小时更新，上次：" + (gh.updated || "—") + "（马来西亚时间）"));
-    if (有中文) out.push(el("div", { class: "seg" }, [["", "全部语言"], ["1", "中文项目"]].map(function (o) {
-      return el("button", { class: "pill", type: "button", "aria-pressed": (中 ? "1" : "") === o[0], onclick: function () { 存.set("zh", o[0]); 画(); } }, o[1]);
-    })));
-    if (/^(daily|weekly|monthly)$/.test(k)) L = L.slice().sort(function (a, b) { return b[1] - a[1]; });
-    out.push(列(L, 项目(k), 30));
-    return out;
+  function 排(标题, 卡们, 去, 宽, 注文) {
+    if (!卡们.length) return null;
+    return el("section", { class: "shelf" }, el("div", { class: "row-h" }, el("h2", {}, 标题), 去 ? el("a", { href: 去 }, "全部") : null), 注文 ? el("p", { class: "lead" }, 注文) : null, el("div", { class: "strip" }, 卡们.map(function (x) { return 卡(x, 宽); })));
+  }
+  function 墙(卡们, 宽, 大) {
+    if (!卡们.length) return el("p", { class: "empty" }, "这里暂时没有。");
+    var g = el("div", { class: "wall" + (宽 ? " w" : "") + (大 ? " two" : "") }), n = 0, b = el("button", { class: "more", type: "button", onclick: 加 });
+    function 加() { 卡们.slice(n, n + 24).forEach(function (x) { g.appendChild(卡(x, 宽)); }); n += 24; b.textContent = "再看更多"; b.style.display = n >= 卡们.length ? "none" : ""; }
+    加(); return el("div", {}, g, b);
+  }
+  var 窗 = null;
+  function 弹(x) {      // {n, o, im, 横, 行:[], 标:[], d, 钮:[[字, 网址, 免费]]}
+    if (窗) 窗.remove();
+    var 关 = function () { 窗.close(); };
+    窗 = el("dialog", { class: "sheet", "aria-label": x.n }, el("div", { class: "grab" }), el("button", { class: "x", type: "button", "aria-label": "关闭", onclick: 关 }, svg("M6 6l12 12M18 6L6 18")),
+      el("div", { class: "top" + (x.横 ? " h" : "") }, 照(x.im, "pbig", x.n), el("div", { class: "info" }, el("h3", {}, x.n), x.o && x.o !== x.n ? el("p", { class: "orig" }, x.o) : null, (x.行 || []).filter(Boolean).map(function (t) { return el("p", { class: "ln" }, t); }))),
+      (x.标 || []).filter(Boolean).length ? el("div", { class: "tags" }, x.标.filter(Boolean).map(function (t) { return el("span", { class: "tag" }, t); })) : null, x.d ? el("p", { class: "d" }, x.d) : null,
+      el("div", { class: "btns" }, (x.钮 || []).map(function (b, i) { return el("a", { class: "btn" + (i ? "" : " main"), href: 外(b[1]), target: "_blank", rel: "noopener" }, b[0] + (b[2] ? "（免费）" : "")); })));
+    窗.addEventListener("click", function (e) { if (e.target === 窗) 关(); });
+    窗.addEventListener("close", function () { document.body.classList.remove("hold"); });
+    document.body.appendChild(窗); document.body.classList.add("hold"); 窗.showModal();
   }
 
-  /* ---------- 电脑 ---------- */
-  var pc = D.pc || { list: [], best: {} }, 号 = {};
-  (pc.list || []).forEach(function (x) { 号[x.id] = x; });
-  var 电脑分 = [["best", "最值得买"], ["pick", "帮我配"], ["diy", "自己组"], ["parts", "配件"], ["drop", "降价"], ["game", "游戏本"], ["lap", "办公本"], ["desk", "台式机"], ["all", "全部"]];
-  function 图(x) {
-    var 空 = function () { return el("span", { class: "thumb none" }, svg(图标.pc)); };
-    if (!x.im) return 空();
-    var i = el("img", { class: "thumb", src: 外(x.im), alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer", width: 64, height: 52 });
-    i.addEventListener("error", function () { i.replaceWith(空()); }); return i;
-  }
-  function 配置(x) {
-    return [x.cpu, x.gpu, x.ram && x.ram + "GB 内存", x.ssd && 量(x.ssd) + (x.br ? " 容量" : " 硬盘")].filter(Boolean).map(function (t) { return el("span", { class: "tag" }, t); });
-  }
-  function 电脑行(x, 牌, 坏) {
-    var 省 = x.o ? x.o - x.p : 0, 变 = x.b ? x.p - x.b : 0;
-    return el("a", { class: "row", href: 外(x.u), target: "_blank", rel: "noopener" }, 图(x),
-      el("span", { class: "mid" }, el("span", { class: "name" }, x.n),
-        el("span", { class: "buy" }, el("span", { class: "num price" }, rm(x.p)), x["起"] ? el("span", { class: "sub" }, "起") : null,
-          省 ? el("span", { class: "sub was" }, rm(x.o)) : null, 省 ? el("span", { class: "sub" }, "标价省 " + rm(省)) : null),
-        牌 && el("span", { class: "why" }, el("span", { class: "tag " + (坏 ? "warn" : "good") }, 牌)),
-        el("span", { class: "meta" }, 配置(x)),
-        el("span", { class: "meta" }, el("span", {}, x.s), x.x ? el("span", { class: "tag warn" }, "缺货") : null, x.pre ? el("span", { class: "tag warn" }, "预购，要等") : null, x.used ? el("span", { class: "tag" }, "二手") : null,
-          变 ? el("span", { class: 变 < 0 ? "down" : "up" }, (变 < 0 ? "降了 " : "涨了 ") + rm(Math.abs(变)) + " · " + 几天前(x.bd)) : null,
-          x.alt && x.alt[0] < x.p ? el("span", { class: "down" }, x.alt[1] + " 更便宜：" + rm(x.alt[0])) : null)));
-  }
-  function 组(标题, 说明, 键, 牌, 坏) {
-    var L = (pc.best[键] || []).filter(function (a) { return 号[a[0]]; });
-    if (!L.length) return null;
-    return el("section", {}, el("h2", {}, 标题), el("p", { class: "lead" }, 说明), 列(L, function (a) { return 电脑行(号[a[0]], 牌 && 牌(a), 坏); }, 6));
-  }
-  function 选单(态, 键, 说, o, 变) {
-    return el("select", { "aria-label": 说, onchange: function (e) { 态[键] = e.target.value; 变(); } }, o.map(function (x) { var p = el("option", { value: x[0] }, x[1]); p.selected = 态[键] === x[0]; return p; }));
-  }
-  /* 找＋价钱＋排序，电脑和手机共用 */
-  function 找页(L, 态, 提示, 价档, 画行, 多选, 单位) {
-    if (态.牌 && (!多选 || 多选.indexOf(态.牌) < 0)) 态.牌 = "";        // 换到没有这个牌子的分榜，别留着看不见的条件
-    var 数 = el("p", { class: "lead", role: "status" }), 盒 = el("div");
-    function 重画() {
-      var q = 态.q.toLowerCase().split(/\s+/).filter(Boolean), 段 = 态.价.split("-");
-      var R = L.filter(function (x) {
-        var 字 = [x.n, x.br, x.cpu, x.gpu, x.ram && x.ram + "gb", x.ssd && 量(x.ssd), x.s].join(" ").toLowerCase();
-        return q.every(function (w) { return 字.indexOf(w) >= 0; }) && (!态.价 || (x.p >= +段[0] && x.p < +段[1])) && (!态.牌 || x.br === 态.牌);
-      });
-      R.sort(态.排 === "-p" ? function (a, b) { return b.p - a.p; } : function (a, b) { return a.p - b.p; });
-      数.textContent = "找到 " + R.length + " " + 单位; 盒.textContent = ""; 盒.appendChild(列(R, function (x) { return 画行(x); }));
-    }
-    var 框 = el("input", { type: "search", placeholder: 提示, "aria-label": "找" + 单位, oninput: function (e) { 态.q = e.target.value; 重画(); } }); 框.value = 态.q;
-    重画();
-    return [el("div", { class: "tools" }, 框, 多选 && 选单(态, "牌", "牌子", [["", "所有牌子"]].concat(多选.map(function (b) { return [b, b]; })), 重画),
-      选单(态, "价", "价钱", [["", "所有价钱"]].concat(价档), 重画), 选单(态, "排", "排序", [["p", "便宜先"], ["-p", "贵的先"]], 重画)), 数, 盒];
-  }
-  function 降价排(L) {
-    function 真(x) { return x.b && x.p < x.b ? (x.b - x.p) / x.b : 0; }
-    function 标(x) { return x.o > x.p ? (x.o - x.p) / x.o : 0; }
-    return L.filter(function (x) { return !x.x && !(x.b && x.p > x.b) && (真(x) || 标(x)); }).sort(function (a, b) { return (真(b) > 0) - (真(a) > 0) || 真(b) - 真(a) || 标(b) - 标(a); });
-  }
-  function 降价说明() { return el("p", { class: "card note" }, "「降了」是这个网站自己每天记录比出来的，最可信。「标价省」是店家自己写的原价，可能写高了，参考就好。"); }
-  function 价头(d) { return el("p", { class: "lead" }, "马来西亚令吉。价钱来自 " + Object.keys(d.shops || {}).join("、") + "，更新：" + (d.updated || "—") + "。买之前点进去再确认一次。"); }
-
-  var 找电脑 = { q: "", 价: "", 排: "p" };
-  /* 配件和组装：资料和程序另外一份，打开这几页才下载，不拖慢别的页 */
-  var 载过 = 0;
-  function 载(完) {
-    if (window.PARTS && window.拾星组装) return true;
-    if (!载过) {
-      载过 = 1; var 剩 = 2, 坏 = false;
-      ["parts.js", "build.js"].forEach(function (f) {
-        var s = document.createElement("script"); s.src = f;
-        s.onload = function () { if (!--剩 && !坏) 完(); };
-        s.onerror = function () { 坏 = true; 载过 = 0; main.textContent = ""; main.appendChild(el("p", { class: "empty" }, "配件资料没读到，检查一下网络，再点一次。")); };
-        document.head.appendChild(s);
-      });
-    }
+  /* ---------- 按需读资料 ---------- */
+  var 载着 = {};
+  function 要(们) {      // 都读好了回 true；没有就去读，读完自动重画
+    var 缺 = 们.filter(function (f) { return 载着[f] !== 2; }); if (!缺.length) return true;
+    缺.forEach(function (f) {
+      if (载着[f]) return; 载着[f] = 1; var s = document.createElement("script"); s.src = f;
+      s.onload = function () { 载着[f] = 2; if (们.every(function (g) { return 载着[g] === 2; })) 画(true); };
+      s.onerror = function () { 载着[f] = 0; main.textContent = ""; main.appendChild(el("p", { class: "empty" }, "没读到资料，看一下网络，再点一次。")); }; document.head.appendChild(s);
+    });
     return false;
   }
-  window.拾星 = { el: el, svg: svg, 图标: 图标, 列: 列, 外: 外, rm: rm, 量: 量, 图: 图, 电脑行: 电脑行, 选单: 选单, 存: 存, 几天前: 几天前, 价头: 价头, 画: function () { 画(); }, pc: function () { return pc.list; } };
-  function 画电脑(k, 三) {
-    if (k === "pick" || k === "diy" || k === "parts") return 载(function () { if (/^#\/pc\/(pick|diy|parts)/.test(location.hash)) 画(); }) ? window.拾星组装[k](三) : [el("p", { class: "empty" }, "正在读配件资料…")];
-    var 头 = 价头(pc);
-    if (k === "best") return [el("h1", {}, "现在买什么电脑最值"), 头,
-      组("打游戏的台式机", "按「每 RM1,000 买到多少帧」排，越前面越划算；每种显卡只留最便宜的一台。帧数是 1080p 最高画质、多款游戏的平均。", "gamepc", function (a) { return "约 " + a[2] + " 帧 · 每千元 " + a[1] + " 帧"; }),
-      组("游戏笔记本", "每一档显卡里最便宜、内存 16GB 起的一台。多花不到 5% 就能上一档的，直接推上一档。", "gamelap", function (a) { return a[1] + " 里最便宜"; }),
-      组("读书办公的笔记本", "16GB 内存、512GB 硬盘起，处理器不旧，从最便宜的排起。", "office"),
-      组("办公台式机", "同样 16GB＋512GB 起，接屏幕就能用（写着 All-in-One 的自带屏幕）。", "officepc"),
-      组("苹果电脑", "官网最低配的价钱。", "mac"),
-      组("便宜，可是别买", "价钱低，处理器太旧或内存太小，开几个网页就慢。多加几百块差很多。", "avoid", function () { return "会慢"; }, true)];
-    var L = pc.list, 名 = 电脑分.filter(function (x) { return x[0] === k; })[0][1];
-    if (k === "drop") return [el("h1", {}, "降价的电脑"), 头, 降价说明(), 列(降价排(L), function (x) { return 电脑行(x); })];
-    if (k === "game") L = L.filter(function (x) { return x.k === "本" && /RTX|RX/.test(x.gpu || ""); });
-    if (k === "lap") L = L.filter(function (x) { return x.k === "本" && !/RTX|RX/.test(x.gpu || ""); });
-    if (k === "desk") L = L.filter(function (x) { return x.k === "机"; });
-    return [el("h1", {}, 名 === "全部" ? "全部电脑" : 名), 头].concat(找页(L, 找电脑, "找：asus、rtx 5060、16gb…",
-      [["0-3000", "RM 3,000 以下"], ["3000-5000", "3,000～5,000"], ["5000-8000", "5,000～8,000"], ["8000-999999", "8,000 以上"]], 电脑行, null, "台"));
+  var 等 = function () { return [el("p", { class: "empty" }, "正在读…")]; };
+
+  /* ---------- GitHub ---------- */
+  var gh = D.gh || { lists: {}, repos: {}, cats: [] };
+  function 项目(x, i, k) {
+    var r = gh.repos[x[0]] || {}, s = x[0].split("/"), 期 = { daily: "今天", weekly: "本周", monthly: "本月", top: "比昨天" };
+    return el("a", { class: "row", href: "https://github.com/" + encodeURI(x[0]), target: "_blank", rel: "noopener" }, el("span", { class: "rank" + (i < 3 ? " t" : "") }, i + 1),
+      el("span", { class: "mid" }, el("span", { class: "name" }, s[1]), r.d && el("span", { class: "desc" }, r.d), el("span", { class: "meta" }, r.l && el("span", {}, r.l), x[1] > 0 ? el("span", {}, "共 " + 万(r.s) + " 星") : null)),
+      el("span", { class: "end" }, x[1] > 0 ? [el("span", { class: "num hot" }, "+" + x[1].toLocaleString("en")), el("span", { class: "sub" }, 期[k] || "新增")] : [el("span", { class: "num" }, 万(r.s || 0)), el("span", { class: "sub" }, "星")]));
+  }
+  function 榜(k) { var L = (gh.lists[k] || []).slice(); if (/^(daily|weekly|monthly)/.test(k)) L.sort(function (a, b) { return b[1] - a[1]; }); return 列(L, function (x, i) { return 项目(x, i, k); }, 25); }
+  var 新期 = "new_month", 类现 = "ai";
+  var GH页 = {
+    daily: "今天", weekly: "本周", monthly: "本月", top: "总榜", "new": "新出的", cat: "分类", ai: "本地 AI"
+  };
+  function 画GH(k) {
+    if (k === "ai") return 画模型();
+    if (k === "new") return [段([["new_month", "本月新出"], ["new_year", "今年新出"]], 新期, function (v) { 新期 = v; 画(); }), 榜(新期)];
+    if (k === "cat") return [段(gh.cats || [], 类现, function (v) { 类现 = v; 画(); }), 榜("t_" + 类现)];
+    var 中 = gh.lists[k + "_zh"] && 存.get("zh", "") === "1";
+    return [gh.lists[k + "_zh"] ? 段([["", "全部"], ["1", "中文项目"]], 中 ? "1" : "", function (v) { 存.set("zh", v); 画(); }) : null, 榜(k + (中 ? "_zh" : "")), 注("每小时更新，上次 " + gh.updated + "。中文简介是翻译的，以原文为准。星多不代表安全，下载别人的程序之前先看有没有人回报问题。")];
   }
 
-  /* ---------- 手机 ---------- */
-  var ph = D.ph || { list: [], best: [], brands: [] }, 机 = {};
-  (ph.list || []).forEach(function (x) { 机[x.id] = x; });
-  var 手机分 = [["best", "各价位最值"], ["drop", "降价"], ["iphone", "iPhone"], ["android", "安卓"], ["all", "全部"]], 找手机 = { q: "", 价: "", 排: "p", 牌: "" };
-  function 画手机(k) {
-    var 头 = 价头(ph), 档 = [["0-800", "RM 800 以下"], ["800-1500", "800～1,500"], ["1500-3000", "1,500～3,000"], ["3000-99999", "3,000 以上"]];
-    if (k === "best") return [el("h1", {}, "各个价位买哪台手机"), 头, el("p", { class: "lead" }, "只看全新、有货、256GB 容量起、内存 8GB 起的（一千以下放宽到 128GB、4GB），从最便宜的排。处理器和拍照好不好这里比不出来，看中了再去查评测。")].concat(ph.best.map(function (b) {
-      var L = b[2].map(function (i) { return 机[i]; }).filter(Boolean);
-      return L.length ? el("section", {}, el("h2", {}, b[1] > 9e4 ? "RM " + b[0].toLocaleString("en") + " 以上" : b[0] ? "RM " + b[0].toLocaleString("en") + "～" + b[1].toLocaleString("en") : "RM " + b[1].toLocaleString("en") + " 以下"), 列(L, function (x) { return 电脑行(x); }, 6)) : null;
-    }));
-    if (k === "drop") return [el("h1", {}, "降价的手机"), 头, 降价说明(), 列(降价排(ph.list), function (x) { return 电脑行(x); })];
-    var L = ph.list.filter(function (x) { return k === "all" || (x.br === "iPhone") === (k === "iphone"); });
-    return [el("h1", {}, k === "all" ? "全部手机" : k === "iphone" ? "iPhone" : "安卓手机"), 头].concat(找页(L, 找手机, "找：galaxy s26、512gb…", 档, 电脑行, k === "iphone" ? null : ph.brands.filter(function (b) { return k === "all" || b !== "iPhone"; }), "台"));
-  }
-
-  /* ---------- 影视 ---------- */
-  var tv = D.tv || { items: {}, lists: {}, times: {} };
-  var 影分 = [["week", "新番表"], ["anime_hot", "动漫热门"], ["anime_now", "本季新番"], ["anime_top", "动漫高分"], ["anime_movie", "动画电影"], ["film", "电影"], ["drama", "电视剧"]];
-  function 影行(id, 多) {
-    var x = tv.items[id]; if (!x) return el("div", { class: "row" }, "资料缺了");
-    多 = 多 || {};
-    var 图 = x.im ? el("img", { class: "poster", src: 外(x.im), alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer", width: 56, height: 80 }) : null;
-    if (图) 图.addEventListener("error", function () { 图.replaceWith(el("span", { class: "poster none" }, svg(图标.tv))); });
-    var 台 = (x.w || []).slice();
-    // Muse Asia 是官方授权给东南亚的免费 YouTube 频道；没有现成免费来源的，给一个去频道里找的按钮
-    if (id.charAt(0) === "a" && x.en && !台.some(function (a) { return a[0] === "YouTube"; })) 台.push(["Muse 频道找", "https://www.youtube.com/@MuseAsia/search?query=" + encodeURIComponent(x.en.replace(/\s*(Season \d+|\d+(st|nd|rd|th) Season|Part \d+).*$/i, "")), 0]);
-    var 整 = !台.length, 去 = { href: 外(x.u), target: "_blank", rel: "noopener" };      // 没有平台按钮的，整行都点得到
-    return el(整 ? "a" : "div", 整 ? { class: "row", href: 去.href, target: 去.target, rel: 去.rel } : { class: "row" }, 多.名次 ? el("span", { class: "rank" + (多.名次 < 4 ? " t" : "") }, 多.名次) : null, 图,
-      el("div", { class: "mid" }, 整 ? el("span", { class: "name" }, x.n) : el("a", { class: "name", href: 去.href, target: 去.target, rel: 去.rel }, x.n), x.o ? el("div", { class: "orig" }, x.o) : null,
-        el("div", { class: "meta" }, 多.牌 ? el("span", { class: "tag good" }, 多.牌) : null, x.s ? el("span", { class: "score" }, x.s.toFixed(1) + " 分") : null, x.y ? el("span", {}, x.y) : null, x.season > 1 ? el("span", {}, "第 " + x.season + " 季") : null,
-          x.ep ? el("span", {}, "共 " + x.ep + " 集") : null, x.ch ? el("span", {}, x.ch) : null, x.e ? el("span", {}, "更到" + x.e) : null, x.pr ? el("span", {}, (x.rent ? "租 " : "买 ") + x.pr) : null, (x.g || []).length ? el("span", {}, x.g.join(" · ")) : null),
-        台.length ? el("div", { class: "watch" }, 台.map(function (a) { return el("a", { class: "go" + (a[2] ? " free" : ""), href: 外(a[1]), target: "_blank", rel: "noopener", "aria-label": x.n + "，去 " + a[0] + " 看" }, a[0] + (a[2] ? " 免费" : "")); })) : null));
-  }
-  function 免费键() {
-    var 开 = 存.get("free", "") === "1";
-    return [开, el("div", { class: "seg" }, [["", "全部"], ["1", "免费能看的"]].map(function (o) {
-      return el("button", { class: "pill", type: "button", "aria-pressed": (开 ? "1" : "") === o[0], onclick: function () { 存.set("free", o[0]); 画(); } }, o[1]);
-    }))];
-  }
-  function 有免费(id) { var x = tv.items[id]; return x && (x.w || []).some(function (a) { return a[2]; }); }
-  function 榜块(标题, 说明, 键, 牌, 每) {
-    var L = tv.lists[键] || []; if (!L.length) return null;
-    return el("section", {}, el("h2", {}, 标题), el("p", { class: "lead" }, 说明), 列(L, function (a, i) { return 影行(a[0], { 名次: i + 1, 牌: 牌 && 牌(a) }); }, 每 || 10));
-  }
-  function 哪里看() {      // 想看的片不在榜上：用 Google 查，它会列出当地哪些正版平台有（JustWatch 在马来西亚打不开）
-    var 框 = el("input", { type: "search", placeholder: "想看哪部？查哪个平台有", "aria-label": "片名" });
-    return el("form", { class: "tools", onsubmit: function (e) {
-      e.preventDefault(); var q = 框.value.trim(); if (q) window.open("https://www.google.com/search?q=" + encodeURIComponent(q + " where to watch Malaysia"), "_blank", "noopener");
-    } }, 框, el("button", { class: "pill big", type: "submit" }, "去查"));
-  }
-  var 哪天 = 0, 剧种 = "";
-  function 画影视(k) {
-    var 免 = 免费键(), 时 = tv.times || {}, 周日 = "日一二三四五六";
-    if (k === "week") {
-      var 零 = new Date(); 零.setHours(0, 0, 0, 0);
-      var 天 = [0, 1, 2, 3, 4, 5, 6].map(function (n) { var d = new Date(零); d.setDate(d.getDate() + n); return d; });
-      var 选 = el("div", { class: "seg days", role: "group", "aria-label": "哪一天" }, 天.map(function (d, n) {
-        return el("button", { class: "pill", type: "button", "aria-pressed": n === 哪天, onclick: function () { 哪天 = n; 画(); } }, n === 0 ? "今天" : n === 1 ? "明天" : "周" + 周日[d.getDay()]);
-      }));
-      var 起 = 天[哪天].getTime() / 1000, 现 = Date.now() / 1000;
-      var L = (tv.lists.anime_week || []).filter(function (a) { return a[1] >= 起 && a[1] < 起 + 86400 && (!免[0] || 有免费(a[0])); });
-      return [el("h1", {}, "新番什么时候更新"), el("p", { class: "lead" }, "时间是日本首播换成你手机的时间，各平台上架可能晚一点。写着免费的平台，有些集数还是要会员。「Muse 频道找」是官方免费的 YouTube 频道，不一定每部都有。"), 选, 免[1],
-        L.length ? 列(L, function (a) { var d = new Date(a[1] * 1000); return 影行(a[0], { 牌: ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + " 第 " + a[2] + " 集" + (a[1] < 现 ? " 已播" : "") }); }, 40) : el("p", { class: "empty" }, "这一天没有，换一天看看。")];
-    }
-    if (k.slice(0, 5) === "anime") {
-      var 说 = { anime_hot: ["最近最多人看的动漫", "按这几天的热度排。"], anime_now: ["本季新番", "这一季开播的，按追的人数排。"], anime_top: ["评分最高的动漫", "只算很多人看过的，适合补番。"], anime_movie: ["评分最高的动画电影", "一部看完，不用追。"] }[k];
-      var M = (tv.lists[k] || []).filter(function (a) { return !免[0] || 有免费(a[0]); });
-      return [el("h1", {}, 说[0]), el("p", { class: "lead" }, 说[1] + "分数是 AniList 的（满分 10）。写着免费的平台，有些集数还是要会员；每个国家能看的也不一样。「Muse 频道找」是官方免费的 YouTube 频道，不一定每部都有。更新：" + (时["动漫"] || "—")), 免[1], 列(M, function (a, i) { return 影行(a[0], { 名次: i + 1 }); }, 30)];
-    }
-    if (k === "film") return [el("h1", {}, "现在大家在看什么电影"), el("p", { class: "lead" }, "点片名或按钮，去正版平台看。"), 哪里看(),
-      榜块("Netflix 马来西亚前 10", "Netflix 官方公布，" + tv.nf_week + " 那一周。", "nf_my_film", function (a) { return a[1] > 1 ? "上榜 " + a[1] + " 周" : "新上榜"; }),
-      榜块("Apple 马来西亚最多人买和租", "Apple TV 的电影店，不用月费，一部一部付。", "film_apple", null, 10),
-      榜块("Netflix 全球最多人看", "同一周，全世界加起来。", "nf_film", function (a) { return "看了 " + 万(a[2]) + "次"; })];
-    var 种 = ["", "韩剧", "华语", "欧美", "日剧", "其他"], N = (tv.lists.tv_new || []).filter(function (a) { return !剧种 || tv.items[a[0]].la === 剧种; });
-    return [el("h1", {}, "现在大家在追什么剧"), el("p", { class: "lead" }, "点剧名或按钮，去正版平台看。"), 哪里看(),
-      榜块("Netflix 马来西亚前 10", "Netflix 官方公布，" + tv.nf_week + " 那一周。", "nf_my_tv", function (a) { return a[1] > 1 ? "上榜 " + a[1] + " 周" : "新上榜"; }),
-      el("section", {}, el("h2", {}, "最近七天有更新的剧"), el("p", { class: "lead" }, "按关注的人数排。灰字写着在哪个台或平台播。更新：" + (时["电视剧"] || "—")),
-        el("div", { class: "seg" }, 种.map(function (z) { return el("button", { class: "pill", type: "button", "aria-pressed": z === 剧种, onclick: function () { 剧种 = z; 画(); } }, z || "全部"); })),
-        列(N, function (a, i) { return 影行(a[0], { 名次: i + 1 }); }, 15)),
-      榜块("Netflix 全球最多人看", "同一周，全世界加起来。", "nf_tv", function (a) { return "看了 " + 万(a[2]) + "次"; })];
-  }
-
-  /* ---------- 本地模型 ---------- */
-  var ai = D.ai || { list: [], picks: [] }, 内存档 = [8, 16, 24, 32, 64];
-  function 判(gb, 存量) {
-    var 可 = 存量 * 0.72;                                                     // 系统自己要留一些
-    return gb <= 可 * 0.65 ? ["跑得动", "good"] : gb <= 可 ? ["勉强，要关别的程序", ""] : ["跑不动", "warn"];
-  }
+  /* ---------- 本地 AI ---------- */
+  var ai = D.ai || { list: [], picks: [] };
+  function 判(gb, 存量) { var 可 = 存量 * 0.72; return gb <= 可 * 0.65 ? ["跑得动", "good"] : gb <= 可 ? ["勉强", ""] : ["跑不动", "warn"]; }
   function 画模型() {
-    var m = +存.get("mem", "16");
-    var 选 = el("div", { class: "seg", role: "group", "aria-label": "你的电脑内存" }, 内存档.map(function (g) {
-      return el("button", { class: "pill", type: "button", "aria-pressed": g === m, onclick: function () { 存.set("mem", g); 画(); } }, g + "GB");
-    }));
-    var 推 = ai.picks.filter(function (x) { return 判(x.gb, m)[1] !== "warn"; });
-    var 全 = 存.get("all", "") === "1", L = ai.list.map(function (x) { return [x, 判(x.gb, m)]; }).filter(function (a) { return 全 || a[1][1] !== "warn"; });
-    推.sort(function (a, b) { return (b.top && m === 16 ? 1 : 0) - (a.top && m === 16 ? 1 : 0); });
-    return [el("h1", {}, "你的电脑跑得动哪些 AI"), el("p", { class: "lead" }, "先选电脑的内存大小。模型下载后不用上网、不用付钱。"), 选,
-      m <= 24 ? el("section", {}, el("h2", {}, "好用的"), el("p", { class: "lead" }, "速度是网上别人在苹果 M1、16GB 上量的，新一点的电脑会快很多。"),
-        列(推, function (x) {
-          var j = 判(x.gb, m);
-          return el("div", { class: "row" }, el("span", { class: "mid" }, el("span", { class: "name" }, x.n), el("p", { class: "desc" }, x.w),
-            el("span", { class: "meta" }, x.top && m === 16 ? el("span", { class: "tag good" }, "16GB 首选") : null, el("span", { class: "tag " + j[1] }, j[0]))),
-            el("span", { class: "end" }, el("span", { class: "num" }, x.gb + " GB"), el("br"), el("span", { class: "sub" }, x.v)));
-        })) : null,
-      el("section", {}, el("h2", {}, "最近最热的模型"), el("p", { class: "lead" }, "Hugging Face 上这几天最多人下载和点赞的，按热度排。大小是常用的压缩版。更新：" + (ai.updated || "—")),
-        el("div", { class: "seg" }, [["", "只看跑得动的"], ["1", "全部"]].map(function (o) {
-          return el("button", { class: "pill", type: "button", "aria-pressed": (全 ? "1" : "") === o[0], onclick: function () { 存.set("all", o[0]); 画(); } }, o[1]);
-        })),
-        列(L, function (a, i) {
-          var x = a[0], j = a[1];
-          return el("a", { class: "row", href: "https://huggingface.co/" + encodeURI(x.n), target: "_blank", rel: "noopener" }, el("span", { class: "rank" + (i < 3 ? " t" : "") }, i + 1),
-            el("span", { class: "mid" }, el("span", { class: "name" }, x.a), el("span", { class: "meta" }, el("span", { class: "tag " + j[1] }, j[0]), x.see ? el("span", {}, "看得懂图片") : null, el("span", {}, 万(x.dl) + "次下载"))),
-            el("span", { class: "end" }, el("span", { class: "num" }, x.gb + " GB"), el("br"), el("span", { class: "sub" }, x.b + "B 参数")));
-        }, 20))];
+    var m = +存.get("mem", "16"), 推 = ai.picks.filter(function (x) { return 判(x.gb, m)[1] !== "warn"; }).sort(function (a, b) { return (b.top && m === 16 ? 1 : 0) - (a.top && m === 16 ? 1 : 0); });
+    var L = ai.list.map(function (x) { return [x, 判(x.gb, m)]; }).filter(function (a) { return a[1][1] !== "warn"; });
+    return [el("p", { class: "lead" }, "你的电脑内存多大？"), 段([8, 16, 24, 32, 64].map(function (g) { return [g, g + "GB"]; }), m, function (v) { 存.set("mem", v); 画(); }),
+      m <= 24 ? el("h2", {}, "推荐") : null, m <= 24 ? 列(推, function (x) { var j = 判(x.gb, m); return el("div", { class: "row" }, el("span", { class: "mid" }, el("span", { class: "name" }, x.n), el("span", { class: "desc" }, x.w), el("span", { class: "meta" }, x.top && m === 16 ? el("span", { class: "tag good" }, "首选") : null, el("span", { class: "tag " + j[1] }, j[0]))), el("span", { class: "end" }, el("span", { class: "num" }, x.gb + " GB"), el("span", { class: "sub" }, x.v))); }) : null,
+      el("h2", {}, "最近最热、又跑得动的"), 列(L, function (a, i) { var x = a[0], j = a[1]; return el("a", { class: "row", href: "https://huggingface.co/" + encodeURI(x.n), target: "_blank", rel: "noopener" }, el("span", { class: "rank" + (i < 3 ? " t" : "") }, i + 1), el("span", { class: "mid" }, el("span", { class: "name" }, x.a), el("span", { class: "meta" }, el("span", { class: "tag " + j[1] }, j[0]), x.see ? el("span", {}, "看得懂图") : null, el("span", {}, 万(x.dl) + " 次下载"))), el("span", { class: "end" }, el("span", { class: "num" }, x.gb + " GB"), el("span", { class: "sub" }, x.b + "B"))); }, 20),
+      注("速度是网上别人在苹果 M1、16GB 上量的，新一点的电脑会快很多。大小是常用的压缩版。模型下载后不用上网、不用付钱。更新：" + ai.updated)];
+  }
+
+  /* ---------- 买 ---------- */
+  var pc = { list: [], best: {} }, 号 = {}, ph = { list: [], best: [], brands: [] }, 机 = {}, 外设 = { gear: [], mob: [], gcats: [], mcats: [] };
+  function 收资料() {
+    if (D.pc && pc !== D.pc) { pc = D.pc; 号 = {}; pc.list.forEach(function (x) { 号[x.id] = x; }); }
+    if (D.ph && ph !== D.ph) { ph = D.ph; 机 = {}; ph.list.forEach(function (x) { 机[x.id] = x; }); }
+    if (D.gear) 外设 = D.gear;
+  }
+  function 图(x) { return 照(x.im, "thumb"); }
+  function 配置(x) { return [x.cpu, x.gpu, x.ram && x.ram + "GB 内存", x.ssd && 量(x.ssd) + (x.br ? " 容量" : " 硬盘")].filter(Boolean).map(function (t) { return el("span", { class: "tag" }, t); }); }
+  function 电脑行(x, 牌, 坏) {
+    var 省 = x.o ? x.o - x.p : 0, 变 = x.b ? x.p - x.b : 0;
+    return el("a", { class: "row", href: 外(x.u), target: "_blank", rel: "noopener" }, 图(x), el("span", { class: "mid" }, el("span", { class: "name" }, x.n),
+      el("span", { class: "buy" }, el("span", { class: "num price" }, rm(x.p)), x["起"] ? el("span", { class: "sub" }, "起") : null, 省 ? el("span", { class: "sub was" }, rm(x.o)) : null, 变 ? el("span", { class: "sub " + (变 < 0 ? "down" : "up") }, (变 < 0 ? "降了 " : "涨了 ") + rm(Math.abs(变)) + " · " + 几天前(x.bd)) : null),
+      牌 && el("span", { class: "why-t" }, el("span", { class: "tag " + (坏 ? "warn" : "good") }, 牌)), x.cpu || x.gpu || x.ram || x.ssd ? el("span", { class: "meta" }, 配置(x)) : null,
+      el("span", { class: "meta" }, el("span", {}, x.s), x.x ? el("span", { class: "tag warn" }, "缺货") : null, x.pre ? el("span", { class: "tag warn" }, "预购") : null, x.used || x.us ? el("span", { class: "tag warn" }, "二手或样品") : null, x.alt && x.alt[0] < x.p ? el("span", { class: "down" }, x.alt[1] + " 只要 " + rm(x.alt[0])) : null)));
+  }
+  function 价头(d) { return 注("马来西亚令吉。价钱来自 " + Object.keys(d.shops || {}).join("、") + "，更新：" + (d.updated || "—") + "。买之前点进去再确认一次。划掉的原价是店家自己写的，可能写高了；「降了」是这里每天自己记录比出来的，最可信。"); }
+  function 组(标题, 键, 牌, 坏, 说) {
+    var L = (pc.best[键] || []).filter(function (a) { return 号[a[0]]; }); if (!L.length) return null;
+    return el("section", {}, el("h2", {}, 标题), 说 ? el("p", { class: "lead" }, 说) : null, 列(L, function (a) { return 电脑行(号[a[0]], 牌 && 牌(a), 坏); }, 5));
+  }
+  function 选单(态, 键, 说, o, 变) { return el("select", { "aria-label": 说, onchange: function (e) { 态[键] = e.target.value; 变(); } }, o.map(function (x) { var p = el("option", { value: x[0] }, x[1]); p.selected = 态[键] === x[0]; return p; })); }
+  function 找页(L, 态, 提示, 价档, 画行, 多选, 单位) {
+    if (态.牌 && (!多选 || 多选.indexOf(态.牌) < 0)) 态.牌 = "";
+    var 数 = el("p", { class: "lead", role: "status" }), 盒 = el("div");
+    function 重画() {
+      var q = 态.q.toLowerCase().split(/\s+/).filter(Boolean), 界 = 态.价.split("-");
+      var R = L.filter(function (x) { var 字 = [x.n, x.br, x.cpu, x.gpu, x.ram && x.ram + "gb", x.ssd && 量(x.ssd), x.s].join(" ").toLowerCase(); return !x.x && q.every(function (w) { return 字.indexOf(w) >= 0; }) && (!态.价 || (x.p >= +界[0] && x.p < +界[1])) && (!态.牌 || x.br === 态.牌); });
+      R.sort(态.排 === "-p" ? function (a, b) { return b.p - a.p; } : function (a, b) { return a.p - b.p; });
+      数.textContent = "有货 " + R.length + " " + 单位; 盒.textContent = ""; 盒.appendChild(列(R, function (x) { return 画行(x); }, 20));
+    }
+    var 框 = el("input", { type: "search", placeholder: 提示, "aria-label": "找" + 单位, oninput: function (e) { 态.q = e.target.value; 重画(); } }); 框.value = 态.q; 重画();
+    return [el("div", { class: "tools" }, 框, 多选 && 选单(态, "牌", "牌子", [["", "牌子"]].concat(多选.map(function (b) { return [b, b]; })), 重画), 价档 && 选单(态, "价", "价钱", [["", "价钱"]].concat(价档), 重画), 选单(态, "排", "排序", [["p", "便宜先"], ["-p", "贵的先"]], 重画)), 数, 盒];
+  }
+  var 态们 = {}, 态 = function (k) { return 态们[k] = 态们[k] || { q: "", 价: "", 排: "p", 牌: "" }; }, 面 = {};
+  function 切(页, 项) { var 现 = 面[页] || 项[0][0]; return [现, 段(项, 现, function (v) { 面[页] = v; 画(); })]; }
+  var 本价 = [["0-3000", "3,000 以下"], ["3000-5000", "3,000～5,000"], ["5000-8000", "5,000～8,000"], ["8000-999999", "8,000 以上"]];
+  function 降价排(L) {
+    function 真(x) { return x.b && x.p < x.b ? (x.b - x.p) / x.b : 0; } function 标(x) { return x.o > x.p ? (x.o - x.p) / x.o : 0; }
+    return L.filter(function (x) { return !x.x && !x.us && !(x.b && x.p > x.b) && (真(x) || 标(x)); }).sort(function (a, b) { return (真(b) > 0) - (真(a) > 0) || 真(b) - 真(a) || 标(b) - 标(a); });
+  }
+  var 买页 = {
+    pick: ["帮我配电脑", "说需求或预算，配给你", "pick"], diy: ["自己组电脑", "一样一样挑，装不上会挡", "diy"], laptop: ["笔记本", "推荐和全部价钱", "lap"], desktop: ["台式整机", "买来就能用", "pc"],
+    parts: ["电脑配件", "处理器、显卡、内存…", "part"], gear: ["电脑外设", "鼠标、键盘、耳机…", "gear"], phone: ["手机", "各价位最值的", "ph"], mob: ["手机配件", "耳机、充电宝、手表…", "mob"], drop: ["降价中", "谁真的降了", "drop"]
+  };
+  function 买首页() { return [el("div", { class: "tiles" }, Object.keys(买页).map(function (k) { var p = 买页[k]; return el("a", { class: "tile" + (k === "pick" ? " hi" : ""), href: "#/buy/" + k }, svg(图标[p[2]]), el("b", {}, p[0]), el("span", {}, p[1])); })), el("p", { class: "foot" }, "全部是马来西亚的价钱")]; }
+  function 画买(k, 三) {
+    if (!买页[k]) return 买首页();
+    if (k === "pick" || k === "diy" || k === "parts") { if (!要(["d-pc.js", "parts.js"]) || !要(["build.js"])) return 等(); 收资料(); return window.拾星组装[k](三); }
+    if (k === "laptop" || k === "desktop") {
+      if (!要(["d-pc.js"])) return 等(); 收资料(); var 本 = k === "laptop", c = 切(k, 本 ? [["good", "推荐"], ["game", "游戏本"], ["work", "办公本"]] : [["good", "推荐"], ["all", "全部"]]);
+      if (c[0] === "good") return [c[1]].concat(本 ? [组("打游戏", "gamelap", function (a) { return a[1] + " 最便宜"; }, false, "每一档显卡里最便宜的一台"), 组("读书办公", "office", null, false, "16GB 内存、512GB 硬盘起，处理器不旧"), 组("便宜，可是别买", "avoid", function () { return "会慢"; }, true, "处理器太旧或内存太小")]
+        : [组("打游戏", "gamepc", function (a) { return "约 " + a[2] + " 帧"; }, false, "越前面越划算（同样的钱帧数最多）"), 组("办公", "officepc"), 组("苹果", "mac", null, false, "官网最低配的价钱")], 价头(pc));
+      var L = pc.list.filter(function (x) { return 本 ? x.k === "本" && (c[0] === "game") === /RTX|RX/.test(x.gpu || "") : x.k === "机"; });
+      return [c[1]].concat(找页(L, 态(k + c[0]), "找：asus、rtx 5060…", 本价, 电脑行, null, "台"), 价头(pc));
+    }
+    if (k === "phone") {
+      if (!要(["d-ph.js"])) return 等(); 收资料(); var p = 切(k, [["good", "推荐"], ["android", "安卓"], ["iphone", "iPhone"]]);
+      if (p[0] === "good") return [p[1]].concat(ph.best.map(function (b) { var L = b[2].map(function (i) { return 机[i]; }).filter(Boolean); return L.length ? el("section", {}, el("h2", {}, b[1] > 9e4 ? rm(b[0]) + " 以上" : b[0] ? rm(b[0]) + "～" + b[1].toLocaleString("en") : rm(b[1]) + " 以下"), 列(L, function (x) { return 电脑行(x); }, 6)) : null; }), 注("只看全新、有货、256GB 容量起、内存 8GB 起的（一千以下放宽到 128GB、4GB），从最便宜的排。处理器和拍照好不好这里比不出来，看中了再去查评测。"), 价头(ph));
+      return [p[1]].concat(找页(ph.list.filter(function (x) { return (x.br === "iPhone") === (p[0] === "iphone"); }), 态("ph" + p[0]), "找：galaxy s26、512gb…", [["0-800", "800 以下"], ["800-1500", "800～1,500"], ["1500-3000", "1,500～3,000"], ["3000-99999", "3,000 以上"]], 电脑行, p[0] === "iphone" ? null : ph.brands.filter(function (b) { return b !== "iPhone"; }), "台"), 价头(ph));
+    }
+    if (k === "gear" || k === "mob") {
+      if (!要(["d-gear.js"])) return 等(); 收资料(); var 类们 = k === "gear" ? 外设.gcats : 外设.mcats, 全 = k === "gear" ? 外设.gear : 外设.mob, 现 = 面[k] || 类们[0][0], M = 全.filter(function (x) { return x.c === 现 && !x.us; }), 牌 = {};
+      M.forEach(function (x) { if (x.br) 牌[x.br] = (牌[x.br] || 0) + 1; });
+      return [段(类们, 现, function (v) { 面[k] = v; 画(); })].concat(找页(M, 态(k + 现), "找牌子、型号…", [["0-50", "50 以下"], ["50-150", "50～150"], ["150-400", "150～400"], ["400-99999", "400 以上"]], 电脑行, Object.keys(牌).sort(), "件"), 价头(外设));
+    }
+    if (!要(["d-pc.js", "d-ph.js", "d-gear.js", "parts.js"])) return 等(); 收资料();
+    var d = 切("drop", [["pc", "电脑"], ["ph", "手机"], ["parts", "配件"], ["gear", "外设"], ["mob", "手机配件"]]), 源 = { pc: pc, ph: ph, parts: D.parts, gear: 外设, mob: 外设 }[d[0]];
+    return [d[1], 列(降价排(d[0] === "gear" ? 外设.gear : d[0] === "mob" ? 外设.mob : 源.list), function (x) { return 电脑行(x); }, 20), 价头(源)];
+  }
+
+  /* ---------- 看：影视和书 ---------- */
+  var tv = { items: {}, lists: {} }, bk = { items: {}, lists: {}, shop: {}, world: {}, gut: [] };
+  function 时长(m) { return m ? (m >= 60 ? Math.floor(m / 60) + " 小时 " : "") + (m % 60 ? m % 60 + " 分" : "") : ""; }
+  function 影卡(id, 多) {
+    var x = (tv.items[id] || (D.home && D.home.items[id])); if (!x) return null; 多 = 多 || {};
+    var 免 = (x.w || []).some(function (a) { return a[2]; });
+    return { n: x.n, im: x.im || x.wide, 名次: 多.名次, 角: 多.角 || (免 ? "免费" : ""), sub: 多.sub || [x.s ? "★ " + x.s.toFixed(1) : "", x.min ? 时长(x.min) : "", x.lang || "", x.y && !x.min ? x.y : "", x.ch || ""].filter(Boolean).slice(0, 2).join(" · "), 开: function () { 影详(id, x, 多); } };
+  }
+  function 影详(id, x, 多) {
+    var 钮 = [];
+    if (x.buy) 钮.push(["看场次、买票", x.buy]); if (id.charAt(0) === "c") 钮.push([x.buy ? "电影介绍" : "看介绍", x.u]);
+    (x.w || []).forEach(function (a) { 钮.push([(id.charAt(0) === "i" ? (x.rent ? "租 " : "买 ") + (x.pr || "") + "，去 " : "去 ") + a[0], a[1], a[2]]); });
+    if (id.charAt(0) === "a" && x.en && !(x.w || []).some(function (a) { return a[0] === "YouTube"; })) 钮.push(["到 Muse 免费频道找", "https://www.youtube.com/@MuseAsia/search?query=" + encodeURIComponent(x.en.replace(/\s*(Season \d+|\d+(st|nd|rd|th) Season|Part \d+).*$/i, ""))]);
+    if (id.charAt(0) === "t") 钮.push(["Google 查哪里看", "https://www.google.com/search?q=" + encodeURIComponent((x.o || x.n) + " where to watch Malaysia")]);
+    if (/^[at]/.test(id)) 钮.push(["详细资料", x.u]); if (id.charAt(0) === "c") 钮.push(["看预告片", "https://www.youtube.com/results?search_query=" + encodeURIComponent(x.n.replace(/\s*[（(].*$/, "") + " " + (x.o || "") + " official trailer")]);
+    弹({ n: x.n, o: x.o, im: x.im || x.wide, 横: !x.im, 行: [多.牌, x.s ? "评分 " + x.s.toFixed(1) + "（满分 10）" : "", x.min ? "片长 " + 时长(x.min) : "", x.lang ? "语言 " + x.lang + (x.zh ? "，有中文" : "") : "", x.age ? "分级 " + (/^\d/.test(x.age) ? x.age + " 岁以上" : x.age) : "", x.ep ? "共 " + x.ep + " 集" : "", x.e ? "更到" + x.e : "", x.ch ? "在 " + x.ch + " 播" : "", x.y && !x.min ? x.y + " 年" : ""], 标: (x.g || []).concat(x.ver || []), 钮: 钮 });
+  }
+  function 影们(键, f) { return (tv.lists[键] || []).map(function (a, i) { return 影卡(a[0], f ? f(a, i) : {}); }).filter(Boolean); }
+  var 周 = function (a, i) { return { 名次: i + 1, 牌: a[1] > 1 ? "上榜 " + a[1] + " 周" : "新上榜", sub: a[1] > 1 ? "上榜 " + a[1] + " 周" : "新上榜" }; }, 名 = function (a, i) { return { 名次: i + 1 }; };
+  function 时分(t) { var d = new Date(t * 1000); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
+  function 番卡(L, 哪) {
+    var 零 = new Date(); 零.setHours(0, 0, 0, 0); 零.setDate(零.getDate() + 哪); var 起 = 零.getTime() / 1000, 现 = Date.now() / 1000;
+    return (L || []).filter(function (a) { return a[1] >= 起 && a[1] < 起 + 86400; }).map(function (a) { return 影卡(a[0], { sub: 时分(a[1]) + " 第 " + a[2] + " 集", 牌: 时分(a[1]) + " 更新第 " + a[2] + " 集" + (a[1] < 现 ? "（已播）" : ""), 角: a[1] < 现 ? "已播" : "" }); }).filter(Boolean);
+  }
+  function 书卡(id, i) {
+    var x = bk.items[id]; if (!x) return null; var 免 = (x.w || []).some(function (a) { return a[2]; });
+    return { n: x.n, im: x.im, 名次: i === undefined ? 0 : i + 1, 角: 免 ? "免费" : "", sub: [x.s ? "★ " + x.s.toFixed(1) : "", x.end ? "完结" : "连载中"].filter(Boolean).join(" · "), 开: function () { 弹({ n: x.n, o: x.o, im: x.im, 行: [x.s ? "评分 " + x.s.toFixed(1) + "（满分 10）" : "", x.end ? "已完结" + (x.ch ? "，共 " + x.ch + " 话" : "") : "连载中", x.y ? x.y + " 年开始" : ""], 标: x.g, 钮: (x.w || []).map(function (a) { return ["去 " + a[0], a[1], a[2]]; }).concat([["详细资料", x.u]]) }); } };
+  }
+  function 店卡(x, i) { return { n: x.n, im: x.im, 名次: i + 1, 角: x.x ? "缺货" : "", sub: rm(x.p), 开: function () { 弹({ n: x.n, im: x.im, 行: [x.a, rm(x.p) + (x.o ? "（原价 " + rm(x.o) + "）" : ""), x.x ? "现在缺货" : "有货"], 钮: [["去" + x.s + "买", x.u]] }); } }; }
+  function 世卡(x, i) { return { n: x.n, im: x.im, 名次: i + 1, 角: x.free ? "免费" : "", sub: x.a, 开: function () { 弹({ n: x.n, im: x.im, 行: [x.a, x.y ? x.y + " 年出版" : ""], 钮: [[x.free ? "免费看全文" : x.borrow ? "免费借来看（要注册）" : "看介绍", x.u, x.free]].concat([["在大众书局找", "https://www.popularonline.com.my/search?q=" + encodeURIComponent(x.n)]]) }); } }; }
+  function 古卡(x) { return { n: x.n, im: x.im, 角: "免费", sub: x.a, 开: function () { 弹({ n: x.n, o: x.o, im: x.im, 行: [x.a, "没有版权问题，整本免费"], 钮: [["直接看", x.u, 1]].concat(x.ep ? [["下载电子书（EPUB）", x.ep]] : []) }); } }; }
+  function 书们(k) { return (bk.lists[k] || []).map(书卡).filter(Boolean); }
+  function 店们(k) { return (bk.shop[k] || []).map(店卡); }
+  var 看签 = [["cinema", "戏院"], ["movie", "电影"], ["anime", "动漫"], ["drama", "电视剧"], ["comic", "漫画"], ["novel", "小说"], ["book", "书"]];
+  var 世期 = "daily", 剧种 = "", 哪天 = 0;
+  // 每个「全部」页：标题、内容、横图与否
+  var 全部页 = {
+    nfm: ["Netflix 马来西亚前 10", function () { return 影们("nf_my_film", 周); }, 1], nfg: ["Netflix 全球最多人看", function () { return 影们("nf_film", 名); }, 1], apple: ["Apple 最多人租和买", function () { return 影们("film_apple", 名); }], am: ["高分动画电影", function () { return 影们("anime_movie", 名); }],
+    hot: ["最近最多人看的动漫", function () { return 影们("anime_hot", 名); }], now: ["本季新番", function () { return 影们("anime_now", 名); }], top: ["评分最高的动漫", function () { return 影们("anime_top", 名); }],
+    free: ["免费能看的动漫", function () { var 见 = {}; return ["anime_hot", "anime_now", "anime_top"].reduce(function (o, k) { (tv.lists[k] || []).forEach(function (a) { var x = tv.items[a[0]]; if (x && !见[a[0]] && (x.w || []).some(function (w) { return w[2]; })) { 见[a[0]] = 1; o.push(影卡(a[0])); } }); return o; }, []); }],
+    nft: ["Netflix 马来西亚前 10", function () { return 影们("nf_my_tv", 周); }, 1], nftg: ["Netflix 全球最多人看", function () { return 影们("nf_tv", 名); }, 1],
+    mh: ["最近最热的漫画", function () { return 书们("manga_hot"); }], mn: ["新开的漫画", function () { return 书们("manga_new"); }], mt: ["评分最高的漫画", function () { return 书们("manga_top"); }], kr: ["韩漫", function () { return 书们("kr"); }], cn: ["国漫", function () { return 书们("cn"); }], mk: ["书店新到的漫画", function () { return 店们("kn_comic"); }],
+    nh: ["最近最热的轻小说", function () { return 书们("novel_hot"); }], nt: ["评分最高的轻小说", function () { return 书们("novel_top"); }], gut: ["整本免费的中文名著", function () { return bk.gut.map(古卡); }], nf: ["英文小说畅销", function () { return 店们("kn_fic"); }], nl: ["书店新到的轻小说", function () { return 店们("kn_ln"); }],
+    bc: ["中文书畅销", function () { return 店们("kn_cn"); }], be: ["英文书畅销", function () { return 店们("kn_en"); }], bn: ["非小说畅销", function () { return 店们("kn_non"); }], bp: ["大众书局畅销", function () { return 店们("kn_pop"); }]
+  };
+  function 架(签, k, n) { var p = 全部页[k], L = p[1](); return 排(p[0], L.slice(0, n || 15), L.length > 6 ? "#/see/" + 签 + "/" + k : null, p[2]); }
+  function 画看(k, 三) {
+    var 书的 = k === "comic" || k === "novel" || k === "book";
+    if (!要([书的 ? "d-book.js" : "d-tv.js"])) return 等(); if (D.tv) tv = D.tv; if (D.book) bk = D.book;
+    if (三 === "week") {
+      var 日 = "日一二三四五六", 天 = [0, 1, 2, 3, 4, 5, 6].map(function (n) { var d = new Date(); d.setDate(d.getDate() + n); return [n, n === 0 ? "今天" : n === 1 ? "明天" : "周" + 日[d.getDay()]]; });
+      return [el("div", { class: "days" }, 段(天, 哪天, function (v) { 哪天 = v; 画(); }, "哪一天")), 墙(番卡(tv.lists.anime_week, 哪天)), 注("时间是日本首播换成你手机的时间，各平台上架可能晚一点。")];
+    }
+    if (三 && 全部页[三]) return [墙(全部页[三][1](), 全部页[三][2])];
+    if (k === "cinema") { var c = 切("cinema", [["cinema", "正在上映"], ["cinema_soon", "即将上映"]]); return [c[1], 墙(影们(c[0]), 0, true), 注("资料来自 GSC 官网，别家戏院上的片大致一样。更新：" + ((tv.times || {})["戏院（GSC）"] || "—"))]; }
+    if (k === "movie") return [架(k, "nfm"), 架(k, "apple"), 架(k, "am"), 架(k, "nfg"), 注("Netflix 是官方公布的 " + tv.nf_week + " 那一周。只放正版平台的链接。")];
+    if (k === "anime") return [排("今天更新", 番卡(tv.lists.anime_week, 0), "#/see/anime/week"), 架(k, "free"), 架(k, "hot"), 架(k, "now"), 架(k, "top"), 注("分数是 AniList 的（满分 10）。写着免费的平台，有些集数还是要会员；每个国家能看的也不一样。")];
+    if (k === "drama") { var 种 = ["", "韩剧", "华语", "欧美", "日剧", "其他"]; return [架(k, "nft"), el("h2", {}, "最近在更新的剧"), 段(种.map(function (z) { return [z, z || "全部"]; }), 剧种, function (v) { 剧种 = v; 画(); }), 墙((tv.lists.tv_new || []).filter(function (a) { return !剧种 || (tv.items[a[0]] || {}).la === 剧种; }).map(function (a) { return 影卡(a[0]); }).filter(Boolean)), 架(k, "nftg"), 注("剧的资料来自 TVmaze（CC BY-SA）。")]; }
+    if (k === "comic") return [架(k, "mh"), 架(k, "mn"), 架(k, "mt"), 架(k, "kr"), 架(k, "cn"), 架(k, "mk"), 注("热度和评分来自 AniList，点开可以去正版平台看。书店的价钱是 Kinokuniya 马来西亚。")];
+    if (k === "novel") return [架(k, "nh"), 架(k, "nt"), 架(k, "gut"), 架(k, "nf"), 架(k, "nl"), 注("名著来自古登堡计划，作者过世很久、没有版权问题，可以整本免费看。")];
+    return [架(k, "bc"), 架(k, "be"), 架(k, "bn"), 架(k, "bp"), el("h2", {}, "全世界在看"), 段([["daily", "今天"], ["weekly", "本周"], ["monthly", "本月"], ["yearly", "今年"]], 世期, function (v) { 世期 = v; 画(); }), 墙((bk.world[世期] || []).map(世卡)), 注("书店价钱来自 Kinokuniya 马来西亚和大众书局；「全世界在看」来自 Open Library。")];
+  }
+
+  /* ---------- 玩 ---------- */
+  var gm = { steam: {}, apps: {}, ios: {}, iapps: {}, epic: [], awards: {} };
+  function 游价(x) { return x.free ? el("span", { class: "num price" }, "免费") : x.p ? [el("span", { class: "num price" }, rm(x.p)), x.off ? el("span", { class: "tag good" }, "-" + x.off + "%") : null, x.o > x.p ? el("span", { class: "sub was" }, rm(x.o)) : null] : el("span", { class: "sub" }, "还没定价"); }
+  function 游行(a, i) {
+    var x = gm.apps[a] || (D.home && D.home.apps[a]); if (!x) return el("div", { class: "row" });
+    return el("button", { class: "row g", type: "button", onclick: function () { 游详(a, x); } }, i === undefined ? null : el("span", { class: "rank" + (i < 3 ? " t" : "") }, i + 1), 照(x.im, "gimg"), el("span", { class: "mid" }, el("span", { class: "name" }, x.n), el("span", { class: "buy" }, 游价(x)), x.r ? el("span", { class: "meta" }, el("span", {}, x.r + "% 好评"), el("span", {}, 万(x.rc) + " 人评")) : null));
+  }
+  function 游详(a, x) { 弹({ n: x.n, im: x.im, 横: 1, 行: [x.free ? "免费" : x.p ? rm(x.p) + (x.off ? "（打 " + (100 - x.off) / 10 + " 折，原价 " + rm(x.o) + "）" : "") : "", x.r ? x.r + "% 好评，" + 万(x.rc) + " 人评过" : "", x.y ? (x.soon ? "预计 " : "") + x.y + " 推出" : ""], 标: x.t, d: x.d, 钮: [["去 Steam", "https://store.steampowered.com/app/" + a]] }); }
+  function 机行(i, n) { var x = gm.iapps[i]; if (!x) return el("div", { class: "row" }); return el("a", { class: "row", href: 外(x.u), target: "_blank", rel: "noopener" }, el("span", { class: "rank" + (n < 3 ? " t" : "") }, n + 1), 照(x.im, "aimg"), el("span", { class: "mid" }, el("span", { class: "name" }, x.n), el("span", { class: "meta" }, x.a)), el("span", { class: "end" }, el("span", { class: "num price" }, x.p ? rm(x.p) : "免费"))); }
+  var 玩签 = [["pc", "电脑游戏"], ["mobile", "手机游戏"], ["free", "免费领"], ["sale", "打折"], ["award", "得奖"]], 付 = "paid", 期 = "hot", 机付 = "free", 机期 = "";
+  function 送卡(x) { var d = function (s) { var t = new Date(s); return (t.getMonth() + 1) + "月" + t.getDate() + "日" + t.getHours() + "点"; }; return { n: x.n, im: x.im, 角: x.now ? "现在免费" : "快来了", sub: x.now ? d(x.to) + "前领" : d(x.from) + "开始", 开: function () { 弹({ n: x.n, im: x.im, 横: 1, 行: [x.now ? "现在到 " + d(x.to) + " 免费领，领了就永远是你的" : d(x.from) + " 开始送"], d: x.d !== x.n ? x.d : "", 钮: [["去 Epic " + (x.now ? "领" : "看"), x.u]] }); } }; }
+  function 画玩(k) {
+    if (!要(["d-game.js"])) return 等(); gm = D.game; var s = gm.steam || {}, 时 = gm.times || {};
+    if (k === "pc") {
+      var 键 = 期 === "hot" ? (付 === "paid" ? "hot" : "free") : 期 === "play" || 期 === "soon" ? 期 : 期 + (付 === "paid" ? "" : "_free");
+      return [段([["paid", "要付钱的"], ["free", "免费的"]], 付, function (v) { 付 = v; if (期 === "play" || 期 === "soon") 期 = "hot"; 画(); }), 段([["hot", "现在"], ["week", "本周"], ["month", "本月"], ["year", "今年"], ["play", "最多人在玩"], ["soon", "快推出"]], 期, function (v) { 期 = v; 画(); }), 列(s[键] || [], 游行, 25),
+        注("Steam 的资料，价钱是马币。周榜是官方每周畅销榜（全球，" + s.week_of + " 那一周），月榜、年榜是把每一周的名次加起来算的。更新：" + (时.Steam || "—"))];
+    }
+    if (k === "mobile") { var o = gm.ios || {}; return [段([["free", "免费"], ["paid", "付费"], ["gross", "最赚钱"]], 机付, function (v) { 机付 = v; 画(); }), 段([["", "今天"], ["_month", "本月"], ["_year", "今年"]], 机期, function (v) { 机期 = v; 画(); }), 列(o[机付 + 机期] || [], 机行, 25), 注("iPhone 马来西亚的官方榜。苹果只公布当天的，本月和今年是这里从 " + o.since + " 开始每天记、自己加起来的（记了 " + o.days + " 天）。安卓的榜 Google 没有公开资料，两边的热门游戏大致一样。更新：" + (时["iPhone 游戏榜"] || "—"))]; }
+    if (k === "free") return [墙((gm.epic || []).map(送卡), 1), el("h2", {}, "本来就免费、最多人玩"), 列(s.free || [], 游行, 15), 注("上面是 Epic 送的，要在期限内领，领了就永远是你的。")];
+    if (k === "sale") return [列(s.sale || [], 游行, 25), 注("Steam 正在打折、又最多人买的。更新：" + (时.Steam || "—"))];
+    var w = gm.awards || {}; return [el("h2", {}, "历年年度游戏"), 列(w.goty || [], function (g) { return el("a", { class: "row", href: "https://store.steampowered.com/search/?term=" + encodeURIComponent(g[2]), target: "_blank", rel: "noopener" }, el("span", { class: "year" }, g[0]), el("span", { class: "mid" }, el("span", { class: "name" }, g[1]), el("span", { class: "meta" }, g[2]))); }, 15),
+      el("h2", {}, w.tga_year + " 年游戏大奖"), 列(w.tga || [], 奖行, 20), el("h2", {}, "手机年度最佳"), 列(w.mobile || [], 奖行), el("details", { class: "why" }, el("summary", {}, "资料来源"), el("p", {}, "年度游戏是 The Game Awards 颁的。"), (w.src || []).map(function (a) { return el("p", {}, 链(a[0], a[1])); }))];
+  }
+  function 奖行(a) { return el("div", { class: "row" }, el("span", { class: "mid" }, el("span", { class: "meta" }, a[0]), el("span", { class: "name" }, a[1] || a[2]), a[1] ? el("span", { class: "meta" }, a[2]) : null), el("span", { class: "end" }, el("span", { class: "sub" }, a[3]))); }
+
+  /* ---------- 吃瓜 ---------- */
+  var 瓜签 = [["hot", "热搜"], ["star", "明星"], ["my", "大马"], ["case", "社会案件"], ["world", "国际"]], 热源 = "weibo", 星源 = "star";
+  function 多久前(t) { var m = Math.max(0, Math.round((Date.now() / 1000 - t) / 60)); return !t ? "" : m < 60 ? m + " 分钟前" : m < 1440 ? Math.floor(m / 60) + " 小时前" : Math.floor(m / 1440) + " 天前"; }
+  function 热行(x, i) {
+    return el("a", { class: "row", href: 外(x[1]), target: "_blank", rel: "noopener" }, el("span", { class: "rank" + (i < 3 ? " t" : "") }, i + 1), x[4] ? 照(x[4], "nimg") : null,
+      el("span", { class: "mid" }, el("span", { class: "news" }, x[0]), el("span", { class: "meta" }, /^.{1,2}$/.test(x[3]) ? el("span", { class: "tag hot" }, x[3]) : x[3] ? el("span", {}, x[3]) : null, x[2] ? el("span", {}, 万(x[2]) + (x[4] ? " 次看" : " 热度")) : null)));
+  }
+  function 闻行(x) { return el("a", { class: "row", href: 外(x[1]), target: "_blank", rel: "noopener" }, el("span", { class: "mid" }, el("span", { class: "news" }, x[0]), el("span", { class: "meta" }, el("span", {}, x[3]), el("span", {}, 多久前(x[2])))), x[4] ? 照(x[4], "nimg") : null); }
+  function 画瓜(k) {
+    if (!要(["d-gossip.js"])) return 等(); var g = D.gossip, L = g.lists, 尾 = 注("每小时更新，上次 " + g.updated + "。标题照原来的写，真假以原报道为准。");
+    if (k === "hot") return [段([["weibo", "微博"], ["douyin", "抖音"], ["bili", "B 站"], ["my_hot", "大马"], ["toutiao", "头条"], ["baidu", "百度"]].filter(function (a) { return L[a[0]]; }), 热源, function (v) { 热源 = v; 画(); }), 列(L[热源] || [], 热行, 30), 尾];
+    if (k === "star") return [段([["star", "港台"], ["kpop", "韩星（英文）"]], 星源, function (v) { 星源 = v; 画(); }), 列(L[星源] || [], 闻行, 25), 尾];
+    return [列(L[k] || [], 闻行, 30), 尾];
+  }
+
+  /* ---------- 首页 ---------- */
+  function 首页() {
+    var h = D.home || {}; tv = D.tv || tv;
+    var 番 = 番卡(h.week, 0), 送 = (h.epic || []).map(送卡);
+    return [排("戏院正在上映", (h.cinema || []).map(function (a) { return 影卡(a[0]); }).filter(Boolean), "#/see/cinema"),
+      el("section", {}, el("div", { class: "row-h" }, el("h2", {}, "GitHub 今天最热"), el("a", { href: "#/gh/daily" }, "全部")), 列((gh.lists.daily || []).slice().sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5), function (x, i) { return 项目(x, i, "daily"); })),
+      (h.gossip || []).length ? el("section", {}, el("div", { class: "row-h" }, el("h2", {}, "大家在吃什么瓜"), el("a", { href: "#/gossip/hot" }, "全部")), 列(h.gossip, 热行)) : null,
+      排("今天更新的动漫", 番, "#/see/anime/week"), 排("今天免费领的游戏", 送, "#/play/free", 1),
+      (h.steam || []).length ? 排("Steam 热卖", h.steam.map(function (a, i) { var x = h.apps[a]; return x && { n: x.n, im: x.im, 名次: i + 1, 角: x.off ? "-" + x.off + "%" : "", sub: x.p ? rm(x.p) : "免费", 开: function () { 游详(a, x); } }; }).filter(Boolean), "#/play/pc", 1) : null,
+      (h.drop || []).length ? el("section", {}, el("div", { class: "row-h" }, el("h2", {}, "降价中"), el("a", { href: "#/buy/drop" }, "全部")), 列(h.drop.slice(0, 5), function (x) { return 电脑行(x); })) : null];
   }
 
   /* ---------- 关于 ---------- */
   function 链(t, u) { return el("a", { class: "in", href: u, target: "_blank", rel: "noopener" }, t); }
-  function 画关于() {
-    var 店 = pc.shops || {};
-    return [el("h1", {}, "关于这个网站"),
-      el("div", { class: "card" }, el("p", {}, "GitHub 榜每小时更新，其他每天早上和晚上各更新一次。不用登录，没有广告，不记录你是谁。"), el("p", {}, "放到手机桌面：iPhone 用 Safari 打开，点分享 → 加到主屏幕；安卓用 Chrome 打开，点右上三点 → 加到主屏幕。")),
-      el("h2", {}, "资料更新时间"),
-      el("div", { class: "card" }, el("p", {}, "GitHub 榜：" + (gh.updated || "—")), Object.keys(店).map(function (k) { return el("p", {}, k + "：" + 店[k]); }), Object.keys(ph.shops || {}).map(function (k) { return 店[k] ? null : el("p", {}, k + "（手机）：" + ph.shops[k]); }), Object.keys(tv.times || {}).map(function (k) { return el("p", {}, k + "：" + tv.times[k]); }), el("p", {}, "本地模型：" + (ai.updated || "—"))),
-      el("h2", {}, "资料从哪里来"),
-      el("div", { class: "card" }, el("p", {}, 链("GitHub Trending", "https://github.com/trending"), " 和 GitHub 官方搜索。中文简介是翻译的，以原文为准。"),
-        el("p", {}, "电脑价钱：", 链("NB Plaza", "https://www.nbplaza.com.my"), "、", 链("Ideal Tech", "https://idealtech.com.my"), "、", 链("Brightstar", "https://brightstarcomp.com"), "、", 链("苹果马来西亚", "https://www.apple.com/my/shop/buy-mac"), "。手机：", 链("DirectD", "https://www.directd.com.my"), "。这里只比价，不卖东西，也不收店家的钱。"),
-        el("p", {}, "动漫：", 链("AniList", "https://anilist.co"), "、", 链("Bangumi", "https://bgm.tv"), "；电影电视剧：", 链("Netflix 官方榜", "https://www.netflix.com/tudum/top10/malaysia"), "、", 链("TVmaze", "https://www.tvmaze.com"), "（CC BY-SA）、Apple；中文片名：", 链("Wikidata", "https://www.wikidata.org"), "。只放正版平台的链接，这里不放片子。"),
-        el("p", {}, "显卡帧数：", 链("Tom's Hardware 显卡排行", "https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html"), "；处理器成绩：", 链("Tom's Hardware 处理器排行", "https://www.tomshardware.com/reviews/cpu-hierarchy,4312.html"), "（都是 2026 年 11 月）。"),
-        el("p", {}, "模型热度和大小：", 链("Hugging Face", "https://huggingface.co/models?sort=trending"), "；M1 速度：", 链("LLMCheck", "https://llmcheck.net/blog/best-local-llm-16gb-mac/"), "、", 链("willitrunai", "https://willitrunai.com/best-local-llm-for/m1-16gb"), "、", 链("llamaperf", "https://llamaperf.com/gpu/m1-16gb"), "。")),
-      el("div", { class: "card note" }, "星数多不代表安全。下载别人的程序之前，先看有没有人回报问题。")];
+  function 关于() {
+    var 时 = D.times || {};
+    return [el("div", { class: "card" }, el("p", {}, "GitHub 榜和吃瓜每小时更新，其他每天早上和晚上各更新一次。不用登录，没有广告，不记录你是谁。"), el("p", {}, "放到手机桌面：iPhone 用 Safari 打开，点分享，再点「加到主屏幕」；安卓用 Chrome 打开，点右上三点，再点「加到主屏幕」。")),
+      el("h2", {}, "资料更新时间"), el("div", { class: "card times" }, Object.keys(时).filter(function (k) { return 时[k]; }).map(function (k) { return el("p", {}, el("span", {}, k), el("span", {}, 时[k].slice(5))); })),
+      el("h2", {}, "资料从哪里来"), el("div", { class: "card" }, el("p", {}, 链("GitHub", "https://github.com/trending"), "、", 链("Hugging Face", "https://huggingface.co/models?sort=trending"), "；模型速度：", 链("LLMCheck", "https://llmcheck.net/blog/best-local-llm-16gb-mac/"), "、", 链("willitrunai", "https://willitrunai.com/best-local-llm-for/m1-16gb")),
+        el("p", {}, "价钱：", 链("NB Plaza", "https://www.nbplaza.com.my"), "、", 链("Ideal Tech", "https://idealtech.com.my"), "、", 链("Brightstar", "https://brightstarcomp.com"), "、", 链("DirectD", "https://www.directd.com.my"), "、", 链("苹果", "https://www.apple.com/my"), "。只比价，不卖东西，也不收店家的钱。"),
+        el("p", {}, "显卡和处理器成绩：", 链("Tom's Hardware", "https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html"), "（2026 年 11 月）"), el("p", {}, "影视：", 链("GSC", "https://www.gsc.com.my"), "、", 链("Netflix 官方榜", "https://www.netflix.com/tudum/top10/malaysia"), "、", 链("AniList", "https://anilist.co"), "、", 链("Bangumi", "https://bgm.tv"), "、", 链("TVmaze", "https://www.tvmaze.com"), "、Apple、", 链("Wikidata", "https://www.wikidata.org")),
+        el("p", {}, "游戏：", 链("Steam", "https://store.steampowered.com"), "、", 链("Epic", "https://store.epicgames.com"), "、App Store"), el("p", {}, "书：", 链("Kinokuniya", "https://www.kinokuniya.com.my"), "、", 链("大众书局", "https://www.popularonline.com.my"), "、", 链("Open Library", "https://openlibrary.org"), "、", 链("古登堡计划", "https://www.gutenberg.org")), el("p", {}, "影视和书只放正版平台的链接，这里不放片子。"))];
   }
 
   /* ---------- 换页 ---------- */
-  function 位置() { var h = location.hash.replace(/^#\/?/, "").split("/"); return [h[0] === "me" || 区.some(function (x) { return x[0] === h[0]; }) ? h[0] : "gh", h[1] || "", h.slice(2).join("/")]; }
-  var 上次 = "";
-  function 画() {
-    var p = 位置(), 分 = { gh: 榜名, pc: 电脑分, ph: 手机分, tv: 影分 }[p[0]] || [], 现 = 分.some(function (x) { return x[0] === p[1]; }) ? p[1] : 分.length ? 分[0][0] : "";
-    nav.textContent = "";
-    区.forEach(function (x) { nav.appendChild(el("a", { href: "#/" + x[0], "aria-current": x[0] === p[0] ? "page" : null }, svg(图标[x[0]]), x[1])); });
-    var 换区 = 上次.split("/")[0] !== p[0];
-    if (换区 || !pills.children.length) {
-      pills.textContent = ""; pills.style.display = 分.length ? "" : "none"; pills.scrollLeft = 0;
-      分.forEach(function (x) { pills.appendChild(el("a", { class: "pill", href: "#/" + p[0] + "/" + x[0], "data-k": x[0] }, x[1])); });
-    }
-    [].forEach.call(pills.children, function (a) {
-      var 是 = a.getAttribute("data-k") === 现; if (是) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-      if (是) pills.scrollTo({ left: a.offsetLeft - pills.clientWidth / 2 + a.offsetWidth / 2 });
-    });
-    main.textContent = "";
-    var L = p[0] === "gh" ? 画GitHub(现) : p[0] === "pc" ? 画电脑(现, p[2]) : p[0] === "ph" ? 画手机(现) : p[0] === "tv" ? 画影视(现) : p[0] === "ai" ? 画模型() : 画关于();
-    L.forEach(function (x) { if (x) main.appendChild(x); });
-    var 新 = p[0] + "/" + 现 + "/" + p[2]; if (新 !== 上次) window.scrollTo(0, 0); 上次 = 新;
-    var h = main.querySelector("h1"); document.title = (h ? h.textContent + " · " : "") + "拾星";
+  var 旧址 = { "pc": "buy", "ph": "buy/phone", "tv": "see", "ai": "gh/ai" };
+  function 位置() {
+    var h = location.hash.replace(/^#\/?/, "").split("/"); if (旧址[h[0]]) { var 新 = h[0] === "pc" && /^(pick|diy|parts)$/.test(h[1]) ? "buy/" + h.slice(1).join("/") : 旧址[h[0]]; history.replaceState(null, "", "#/" + 新); h = 新.split("/"); }
+    if (h[0] !== "me" && !底.some(function (x) { return x[0] === h[0]; })) h = ["home"];
+    return [h[0], h[1] || "", h.slice(2).join("/")];
   }
-  var t = (D.built || "").split(" "); document.getElementById("when").textContent = t[0] ? t[0].slice(5).replace("-", "月") + "日 " + t[1] + " 更新" : "";
+  var 上次 = null, 走过 = 0;
+  function 画(留) {
+    var p = 位置(), 区 = p[0], 签们 = { gh: Object.keys(GH页).map(function (k) { return [k, GH页[k]]; }), see: 看签, play: 玩签, gossip: 瓜签 }[区] || [], 现 = 签们.some(function (x) { return x[0] === p[1]; }) ? p[1] : 签们.length ? 签们[0][0] : p[1];
+    var 子 = 区 === "me" ? "关于" : 区 === "buy" && 买页[现] ? (p[2] && 现 === "diy" ? "选配件" : 买页[现][0]) : 区 === "see" && p[2] ? (p[2] === "week" ? "动漫更新时间" : (全部页[p[2]] || [""])[0]) : "";
+    var 址 = p.join("/"), 顶 = 址 !== 上次, 高 = window.scrollY;
+    // 顶栏：分区首页放名字，里面一层放返回和标题
+    bar.textContent = "";
+    if (子) bar.appendChild(el("a", { class: "back", href: 区 === "me" ? "#/home" : 区 === "buy" ? (p[2] && 现 === "diy" ? "#/buy/diy" : "#/buy") : "#/see/" + 现, "aria-label": "返回", onclick: function (e) { if (走过 > 1) { e.preventDefault(); history.back(); } } }, svg(图标.back), el("h1", {}, 子)));
+    else { bar.appendChild(el("a", { class: "logo", href: "#/home" }, svg(图标.star), el(区 === "home" ? "h1" : "span", {}, "拾星"))); bar.appendChild(el("a", { class: "about", href: "#/me", "aria-label": "关于和更新时间" }, svg(图标.me))); }
+    tabs.textContent = ""; tabs.hidden = !签们.length || !!子;
+    if (!tabs.hidden) 签们.forEach(function (x) { var a = el("a", { href: "#/" + 区 + "/" + x[0], "aria-current": x[0] === 现 ? "page" : null }, x[1]); tabs.appendChild(a); if (x[0] === 现) setTimeout(function () { tabs.scrollLeft = a.offsetLeft - tabs.clientWidth / 2 + a.offsetWidth / 2; }, 0); });
+    nav.textContent = ""; 底.forEach(function (x) { nav.appendChild(el("a", { href: "#/" + x[0], "aria-current": x[0] === 区 ? "page" : null }, svg(图标[x[0]]), x[1])); });
+    if (窗 && 窗.open && 顶) 窗.close();
+    var L = 区 === "home" ? 首页() : 区 === "gh" ? 画GH(现) : 区 === "buy" ? 画买(现, p[2]) : 区 === "see" ? 画看(现, p[2]) : 区 === "play" ? 画玩(现) : 区 === "gossip" ? 画瓜(现) : 关于();
+    main.textContent = ""; L.forEach(function (x) { if (x) main.appendChild(x); }); main.className = "wrap at-" + 区;
+    if (顶) { 走过++; window.scrollTo(0, 0); } else if (!留) window.scrollTo(0, Math.min(高, document.documentElement.scrollHeight));
+    上次 = 址; document.title = (子 || (签们.filter(function (x) { return x[0] === 现; })[0] || ["", ""])[1] || (区 === "buy" ? "买" : "")) + (区 === "home" ? "拾星" : " · 拾星");
+  }
+  window.拾星 = { el: el, svg: svg, 图标: 图标, 列: 列, 外: 外, rm: rm, 量: 量, 图: 图, 电脑行: 电脑行, 选单: 选单, 存: 存, 几天前: 几天前, 价头: 价头, 注: 注, 段: 段, 画: function () { 画(); }, pc: function () { return pc.list; } };
   if (!window.D) { main.textContent = ""; main.appendChild(el("p", { class: "empty" }, "资料没读到，请重新整理一次页面。")); return; }
   document.querySelector(".skip").addEventListener("click", function (e) { e.preventDefault(); main.focus(); });
-  window.addEventListener("hashchange", 画); 画();
+  window.addEventListener("hashchange", function () { 画(); }); 画();
   // 放在手机桌面的网页会一直留在后台：隔了半小时以上再打开，就重新读一次最新的
   var 开的 = Date.now();
   document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - 开的 > 18e5) location.reload(); });

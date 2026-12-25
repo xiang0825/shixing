@@ -1,14 +1,14 @@
 """抓资料、翻译、做网页。哪一样抓不到就留着上次的，别的照常更新。
 python3 scraper/run_all.py          全部（每天早晚各一次）
-python3 scraper/run_all.py github   只更新 GitHub 榜（每小时一次）"""
+python3 scraper/run_all.py github   只更新 GitHub 榜和吃瓜（每小时一次）"""
 import os, sys, traceback
-import build, github_rank, media, models_rank, parts, pc_price, phone_price, translate
+import books, build, games, gear, github_rank, gossip, media, models_rank, parts, pc_price, phone_price, translate
 
-全部 = (("GitHub", github_rank.run), ("电脑价格", pc_price.run), ("配件", parts.run), ("手机价格", phone_price.run), ("影视", media.run), ("本地模型", models_rank.run))
+全部 = (("GitHub", github_rank.run), ("吃瓜", gossip.run), ("电脑价格", pc_price.run), ("配件", parts.run), ("手机价格", phone_price.run), ("外设", gear.run), ("影视", media.run), ("游戏", games.run), ("书", books.run), ("本地模型", models_rank.run))
 
 
 def 主(只抓GitHub=False):
-    做的, 坏 = 全部[:1] if 只抓GitHub else 全部, 0
+    做的, 坏 = 全部[:2] if 只抓GitHub else 全部, 0
     for 名, 做 in 做的:
         try:
             做()

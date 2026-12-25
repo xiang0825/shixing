@@ -9,7 +9,7 @@ JSONH = {"Content-Type": "application/json", "Accept": "application/json"}
 免费台 = {"YouTube": "YouTube", "iQ": "爱奇艺"}
 收费台 = {"Netflix": "Netflix", "Crunchyroll": "Crunchyroll", "Disney Plus": "Disney+", "Amazon Prime Video": "Prime Video", "Max": "HBO Max", "Hulu": "", "HIDIVE": "", "Viu": "Viu", "WeTV": "WeTV"}
 片段 = """id idMal title{romaji english native} averageScore popularity trending episodes status format season seasonYear genres
- nextAiringEpisode{episode airingAt} externalLinks{site url type} coverImage{medium} siteUrl"""
+ nextAiringEpisode{episode airingAt} externalLinks{site url type} coverImage{large} siteUrl"""
 类名 = {"Action": "动作", "Adventure": "冒险", "Comedy": "搞笑", "Drama": "剧情", "Ecchi": "", "Fantasy": "奇幻", "Horror": "恐怖", "Mahou Shoujo": "魔法少女", "Mecha": "机甲", "Music": "音乐",
       "Mystery": "推理", "Psychological": "心理", "Romance": "恋爱", "Sci-Fi": "科幻", "Slice of Life": "日常", "Sports": "运动", "Supernatural": "超自然", "Thriller": "悬疑",
       "Science-Fiction": "科幻", "Crime": "犯罪", "Family": "家庭", "History": "历史", "Medical": "医疗", "Legal": "律政", "Espionage": "谍战", "War": "战争", "Children": "儿童", "Food": "美食"}
@@ -85,7 +85,7 @@ def 动漫(out):
                 if k and k not in 看:
                     看[k] = [k, e["url"], 1 if e["site"] in 免费台 else 0]
         x = {"n": b.get("cn") or m["title"]["english"] or m["title"]["romaji"], "o": m["title"]["native"] or "", "en": m["title"]["english"] or m["title"]["romaji"] or "", "s": round((m["averageScore"] or 0) / 10, 1), "bs": b.get("s", 0),
-             "pop": m["popularity"], "ep": m["episodes"] or 0, "y": m["seasonYear"] or 0, "g": 类(m["genres"]), "im": m["coverImage"]["medium"], "u": m["siteUrl"],
+             "pop": m["popularity"], "ep": m["episodes"] or 0, "y": m["seasonYear"] or 0, "g": 类(m["genres"]), "im": m["coverImage"]["large"], "u": m["siteUrl"],
              "w": sorted(看.values(), key=lambda a: -a[2])[:5]}
         out["items"]["a%d" % m["id"]] = {k: v for k, v in x.items() if v}
     for k, L in 榜.items():
@@ -120,6 +120,65 @@ def netflix(out):
     按 = lambda c: sorted((r for r in 全 if r["category"].startswith(c)), key=lambda r: -int(r["weekly_views"] or 0))[:20]
     放("nf_film", 按("Films"), True)
     放("nf_tv", 按("TV"), False)
+    图, 号 = netflix封面()
+    for y in out["items"].values():
+        if y["n"] in 图:
+            y["wide"] = 图[y["n"]]
+        if y["n"] in 号:
+            y["u"] = "https://www.netflix.com/title/" + 号[y["n"]]
+            y["w"] = [["Netflix", y["u"], 0]]
+
+
+def netflix封面():
+    """官方前十页里每部都有编号和横图：片名 → (编号, 图)。拿不到就算了，照样有榜。"""
+    图, 号 = {}, {}
+    for u in ("malaysia", "malaysia/tv", "", "tv"):
+        try:
+            t = get("https://www.netflix.com/tudum/top10/" + u, timeout=60)
+        except Exception:
+            continue
+        for 源, 名 in re.findall(r'<img class="desktop-only" src="([^"]+)"[^>]*/?><button>([^<]+)</button>', t):
+            图.setdefault(text(名), text(源))
+        for 名, i in re.findall(r'"title":"((?:[^"\\]|\\.)+)","videoId":(\d+)', t):
+            try:
+                号.setdefault(json.loads('"%s"' % 名), i)
+            except ValueError:
+                pass
+        time.sleep(1)
+    return 图, 号
+
+
+def 戏院(out):
+    """GSC 官网：正在上映、快上映的，海报、片长、语言、买票链接。同一部的 IMAX、Infinity Vision 版并在一起。"""
+    种 = {"Action": "动作", "Science Fiction": "科幻", "Horror": "恐怖", "Comedy": "喜剧", "Animation": "动画", "Drama": "剧情", "Romance": "爱情", "Thriller": "惊悚", "Adventure": "冒险", "Fantasy": "奇幻", "Family": "合家欢", "Crime": "犯罪", "Concert": "演唱会", "Documentary": "纪录片", "Mystery": "悬疑", "Musical": "歌舞", "War": "战争"}
+    语 = {"ENG": "英语", "MAL": "马来语", "BM": "马来语", "MLY": "马来语", "CHI": "中文", "MAN": "华语", "CAN": "粤语", "JPN": "日语", "KOR": "韩语", "TAM": "淡米尔语", "HIN": "印地语", "THA": "泰语", "IND": "印尼语", "TEL": "泰卢固语", "MYL": "马拉雅拉姆语", "ARA": "阿拉伯语"}
+    for 键, u in (("cinema", "now-showing"), ("cinema_soon", "coming-soon")):
+        t, L, 见 = get("https://www.gsc.com.my/movies/%s/" % u, timeout=60), [], {}
+        for c in re.split(r'<div class="movie-poster-card"', t)[1:]:
+            名 = text((re.search(r'class="title-text"[^>]*>(.*?)</span>', c, re.S) or [0, ""])[1])
+            图 = re.search(r'<img src="(https://poster[^"]+)"', c)
+            详 = re.search(r'href="(/movie/[^"]+)"', c)
+            买 = re.search(r'href="(https://epaymentwebapp[^"]+)"', c)
+            片 = {k: text(v) for k, v in re.findall(r'<img src="/img/i-(\w+)\.svg"[^>]*>(.*?)</span>', c, re.S)}
+            净 = re.sub(r"^\s*\([^)]*\)\s*", "", 名).strip()
+            if not 净 or not 图:
+                continue
+            版 = re.match(r"^\s*\(([^)]*)\)", 名)
+            if 净.lower() in 见:
+                y = out["items"][见[净.lower()]]
+                if 版 and 版.group(1) not in y.setdefault("ver", []):
+                    y["ver"].append(版.group(1))
+                if not 版:                                         # 普通版的海报和链接最合适当封面
+                    y.update({"im": 图.group(1), "buy": 买.group(1) if 买 else y.get("buy", "")})
+                continue
+            长 = re.search(r"(\d+) hrs? (\d+) min", 片.get("clock", ""))
+            分 = int(长.group(1)) * 60 + int(长.group(2)) if 长 else 0
+            k = "c" + re.sub(r"[^a-z0-9]+", "-", 净.lower())[:50]
+            见[净.lower()] = k
+            out["items"][k] = {a: b for a, b in {"n": 净, "f": 1, "y": now().year, "im": 图.group(1), "u": "https://www.gsc.com.my" + (详.group(1) if 详 else ""), "buy": 买.group(1) if 买 else "", "min": 分, "g": [种.get(x.strip(), "") for x in 片.get("tag", "").split(",") if 种.get(x.strip())][:2],
+                               "lang": 语.get(片.get("chat", "").split(",")[0].strip().upper(), 片.get("chat", "")), "zh": 1 if re.search(r"CHI|MAN", 片.get("keyboard", "") + 片.get("chat", "")) else 0, "age": 片.get("lpf", ""), "ver": [版.group(1)] if 版 else []}.items() if b}
+            L.append([k])
+        out["lists"][键] = L
 
 
 def itunes(out):
@@ -128,7 +187,7 @@ def itunes(out):
         k = "i" + e["id"]["attributes"]["im:id"]
         名 = e["im:name"]["label"]
         链 = e["link"][0] if isinstance(e["link"], list) else e["link"]
-        out["items"][k] = {"n": re.sub(r"\s*\((19|20)\d\d\)$", "", 名), "y": int(e["im:releaseDate"]["label"][:4]), "im": e["im:image"][-1]["label"], "f": 1, "pr": (e.get("im:rentalPrice") or e["im:price"])["label"], "rent": 1 if e.get("im:rentalPrice") else 0,
+        out["items"][k] = {"n": re.sub(r"\s*\((19|20)\d\d\)$", "", 名), "y": int(e["im:releaseDate"]["label"][:4]), "im": re.sub(r"/\d+x\d+bb\.\w+$", "/340x510bb.jpg", e["im:image"][-1]["label"]), "f": 1, "pr": (e.get("im:rentalPrice") or e["im:price"])["label"], "rent": 1 if e.get("im:rentalPrice") else 0,
                            "u": 链["attributes"]["href"], "w": [["Apple TV", 链["attributes"]["href"], 0]]}
         L.append([k])
     out["lists"]["film_apple"] = L
@@ -173,7 +232,7 @@ def 查中文片名(out):
     键 = lambda k, x: ("F:" if x.get("f") else "S:") + x["n"]
     片种 = {"F": set("Q11424 Q24862 Q29168811 Q506240 Q202866 Q24869 Q226730 Q18011172 Q20650540 Q93204 Q130232 Q157443 Q200092".split()),
           "S": set("Q5398426 Q1259759 Q526877 Q63952888 Q581714 Q117467246 Q15416 Q21191270 Q3464665 Q1366112 Q113687694 Q98807719 Q7725310".split())}
-    名 = sorted({键(k, x) for k, x in I.items() if k[0] in "ni" and 键(k, x) not in 记})
+    名 = sorted({键(k, x) for k, x in I.items() if k[0] in "nic" and 键(k, x) not in 记})
 
     def 问(q):
         r = json.loads(get("https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(q), {"Accept": "application/sparql-results+json"}, timeout=70))
@@ -195,7 +254,7 @@ def 查中文片名(out):
                         if b["t"].rsplit("/", 1)[-1] in 片种[种]:
                             r.setdefault(种 + ":" + b["n"], []).append((int(b["y"]), b["z"]))
             for x in 组:
-                年 = next((v.get("y") for k, v in I.items() if k[0] == "i" and 键(k, v) == x), 0)
+                年 = next((v.get("y") for k, v in I.items() if k[0] in "ic" and 键(k, v) == x), 0)
                 合 = sorted(((abs(y - 年) if 年 else now().year - y, z) for y, z in r.get(x, []) if (abs(y - 年) <= 1 if 年 else y >= now().year - 2)))
                 记[x] = 合[0][1] if 合 else ""
     except Exception as e:
@@ -213,7 +272,7 @@ def 查中文片名(out):
 def run():
     旧, out, 新 = load("media.json", {}), {"items": {}, "lists": {}, "nf_week": ""}, 0
     组 = {"动漫": (动漫, ("anime_hot", "anime_now", "anime_top", "anime_movie", "anime_week")), "Netflix": (netflix, ("nf_my_film", "nf_my_tv", "nf_film", "nf_tv")),
-         "Apple 电影": (itunes, ("film_apple",)), "电视剧": (tvmaze, ("tv_new",))}
+         "Apple 电影": (itunes, ("film_apple",)), "戏院（GSC）": (戏院, ("cinema", "cinema_soon")), "电视剧": (tvmaze, ("tv_new",))}
     时 = 旧.get("times", {})
     for 名, (f, 键) in 组.items():
         一 = {"items": {}, "lists": {}, "nf_week": ""}

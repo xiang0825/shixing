@@ -70,7 +70,7 @@ jobs:
             git add data/zh.json
             git diff --cached --quiet || { git commit -q -m "新翻译 $(TZ=Asia/Kuala_Lumpur date '+%m-%d %H:%M')" && git push || true; }
           else
-            git add data site/data.js site/parts.js
+            git add data site/*.js
             git diff --cached --quiet || git commit -m "资料更新 $(TZ=Asia/Kuala_Lumpur date '+%m-%d %H:%M')"
             git pull -q --rebase && git push
           fi
