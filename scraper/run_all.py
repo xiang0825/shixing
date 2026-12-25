@@ -1,15 +1,15 @@
 """抓资料、翻译、做网页。哪一样抓不到就留着上次的，别的照常更新。
 python3 scraper/run_all.py          全部（每天早晚各一次）
-python3 scraper/run_all.py github   只更新 GitHub 榜和吃瓜（每小时一次）
+python3 scraper/run_all.py github   只更新 GitHub 榜、吃瓜、热榜、二手（每小时一次）
 python3 scraper/run_all.py 书       只抓一样（名字看下面那张表）"""
 import os, sys, traceback
-import books, build, games, gear, github_rank, gossip, media, models_rank, parts, pc_price, phone_price, translate
+import books, build, games, gear, github_rank, gossip, hot, jobs, media, models_rank, parts, pc_price, phone_price, translate, used
 
-全部 = (("GitHub", github_rank.run), ("吃瓜", gossip.run), ("电脑价格", pc_price.run), ("配件", parts.run), ("手机价格", phone_price.run), ("外设", gear.run), ("影视", media.run), ("游戏", games.run), ("书", books.run), ("本地模型", models_rank.run))
+全部 = (("GitHub", github_rank.run), ("吃瓜", gossip.run), ("热榜", hot.run), ("二手", used.run), ("找工作", jobs.run), ("电脑价格", pc_price.run), ("配件", parts.run), ("手机价格", phone_price.run), ("外设", gear.run), ("影视", media.run), ("游戏", games.run), ("书", books.run), ("本地模型", models_rank.run))
 
 
 def 主(只抓=""):
-    做的, 坏 = 全部[:2] if 只抓 == "github" else [a for a in 全部 if a[0] == 只抓] if 只抓 else 全部, 0
+    做的, 坏 = 全部[:2] + (("热榜", lambda: hot.run(False)), 全部[3]) if 只抓 == "github" else [a for a in 全部 if a[0] == 只抓] if 只抓 else 全部, 0
     if not 做的:
         sys.exit("没有「%s」，可以写：%s" % (只抓, "、".join(a[0] for a in 全部)))
     for 名, 做 in 做的:

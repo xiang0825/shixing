@@ -10,10 +10,22 @@ from common import *
       "Bilibili Comics": ("", 0), "Kakao Page": ("Kakao（韩文）", 0), "KakaoPage": ("Kakao（韩文）", 0), "Naver Series": ("Naver（韩文）", 0), "Naver": ("Naver（韩文）", 0), "Shonen Jump Plus": ("少年 Jump+（日文）", 1), "Shounen Jump Plus": ("少年 Jump+（日文）", 1), "INKR": ("INKR", 0), "Pocket Comics": ("Pocket Comics", 0), "Comikey": ("Comikey", 1), "Azuki": ("Azuki", 0), "J-Novel Club": ("J-Novel Club", 0), "Yen Press": ("Yen Press", 0), "Amazon": ("", 0)}
 
 
-def anilist(参, n=40):
-    r = json.loads(get("https://graphql.anilist.co", media.JSONH, data=json.dumps({"query": "{Page(perPage:%d){media(type:MANGA,isAdult:false,%s){%s}}}" % (n, 参, 漫片段)}).encode()))
-    time.sleep(1.5)
-    return r["data"]["Page"]["media"]
+def anilist(参, n=150):
+    """一页最多 50 部，要更多就往下翻。"""
+    L = []
+    for 页 in range(1, (n + 49) // 50 + 1):
+        q = "{Page(page:%d,perPage:50){media(type:MANGA,isAdult:false,%s){%s}}}" % (页, 参, 漫片段)
+        try:
+            v = json.loads(get("https://graphql.anilist.co", media.JSONH, data=json.dumps({"query": q}).encode()))["data"]["Page"]["media"]
+        except Exception:
+            if not L:
+                raise
+            break                                    # 后面几页没读到，有前面的就用前面的
+        time.sleep(1.6)
+        L += v
+        if len(v) < 50:
+            break
+    return L[:n]
 
 
 def 中文书名(要):
@@ -38,7 +50,7 @@ def 中文书名(要):
 def 漫画(out):
     榜 = {"manga_hot": anilist('format:MANGA,countryOfOrigin:"JP",sort:TRENDING_DESC'), "manga_top": anilist('format:MANGA,countryOfOrigin:"JP",sort:SCORE_DESC,popularity_greater:40000'),
          "manga_new": anilist('format:MANGA,countryOfOrigin:"JP",startDate_greater:%d0000,sort:POPULARITY_DESC' % (now().year - 1)),
-         "kr": anilist('countryOfOrigin:"KR",format_not:NOVEL,sort:TRENDING_DESC'), "cn": anilist('countryOfOrigin:"CN",format_not:NOVEL,sort:TRENDING_DESC', 30),
+         "kr": anilist('countryOfOrigin:"KR",format_not:NOVEL,sort:TRENDING_DESC'), "cn": anilist('countryOfOrigin:"CN",format_not:NOVEL,sort:TRENDING_DESC', 50),
          "novel_hot": anilist("format:NOVEL,sort:TRENDING_DESC"), "novel_top": anilist("format:NOVEL,sort:SCORE_DESC,popularity_greater:8000")}
     全 = {m["id"]: m for L in 榜.values() for m in L}
     记 = 中文书名([(m["title"]["native"], (m["startDate"] or {}).get("year")) for m in 全.values()])
@@ -60,7 +72,7 @@ def 漫画(out):
       "fic": "english-department-fiction-hot-picks", "nonf": "english-department-non-fiction-new-arrivals", "manga": "101003-manga"}      # 大众书局的榜
 
 
-def 店(类, n=40):
+def 店(类, n=100):
     out = []
     for p in get_json("https://www.popularonline.com.my/collections/%s/products.json?limit=%d" % (urllib.parse.quote(类), n))["products"]:
         if not p["variants"]:
@@ -94,24 +106,24 @@ def 书店(out):
 def 世界(out):
     for k in ("daily", "weekly", "monthly", "yearly"):
         L = []
-        for w in get_json("https://openlibrary.org/trending/%s.json?limit=60" % k, timeout=60)["works"]:
+        for w in get_json("https://openlibrary.org/trending/%s.json?limit=100" % k, timeout=60)["works"]:
             if not w.get("title") or not w.get("author_name") or re.search(r"erotic|sex\b|porn|kama ?sutra", w["title"], re.I):
                 continue
             L.append({x: y for x, y in {"n": w["title"][:110], "a": ", ".join(w["author_name"][:2])[:60], "y": w.get("first_publish_year") or 0, "im": "https://covers.openlibrary.org/b/id/%d-M.jpg" % w["cover_i"] if w.get("cover_i") else "",
                                        "u": "https://openlibrary.org" + w["key"], "free": 1 if w.get("ebook_access") == "public" else 0, "borrow": 1 if w.get("ebook_access") == "borrowable" else 0}.items() if y})
-        out["world"][k] = L[:40]
+        out["world"][k] = L[:100]
         time.sleep(1.5)
 
 
 def 免费(out):
     L = []
-    for n in (1, 2):
+    for n in range(1, 7):
         for b in get_json("https://gutendex.com/books/?languages=zh&sort=popular&page=%d" % n, timeout=60)["results"]:
             f = b["formats"]
             网 = next((f[k] for k in f if k.startswith("text/html")), "https://www.gutenberg.org/ebooks/%d" % b["id"])
             L.append({"n": media.简(b["title"].split(";")[0].split(":")[0])[:60], "o": b["title"][:80], "a": ", ".join(x["name"] for x in b["authors"][:2])[:50], "u": 网, "ep": f.get("application/epub+zip", ""), "im": f.get("image/jpeg", "")})
         time.sleep(1.5)
-    out["gut"] = L[:60]
+    out["gut"] = L
 
 
 def run():

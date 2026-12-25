@@ -140,6 +140,27 @@ main>div:first-child>.list{margin-top:14px}
 .card.note{background:var(--warn-soft);color:var(--warn);border-color:transparent;font-size:14px}
 .times p{display:flex;justify-content:space-between;gap:12px;font-size:14px}
 
+/* 位置、到别的网站找、热词 */
+.where{display:flex;align-items:center;gap:7px;width:100%;min-height:46px;margin:12px 0 2px;padding:0 14px;border:1px solid var(--hairline);border-radius:var(--r-card);background:var(--surface);font-size:15px;text-align:left}
+.where svg{flex:none;width:20px;height:20px;color:var(--price)}
+.where b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.where span{flex:none;color:var(--cold);font-size:14px}
+.sites .lead{margin:6px 0 0}
+.sites .pill{gap:5px}
+.sites .pill svg{width:14px;height:14px;color:var(--body);stroke-width:2.4}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips .pill{max-width:100%;gap:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips small{font-size:12px;font-weight:500;color:var(--body)}
+.orig2{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;color:var(--body);line-height:1.45;margin-top:2px}
+.news,.row .desc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card-q .pimg{aspect-ratio:1}
+.rank.s{font-size:12px}
+.sheet select{width:100%;min-height:50px;border:1px solid var(--edge);border-radius:var(--r-pill);background:var(--surface);padding:0 18px;font-size:16px}
+.go1{flex-wrap:nowrap}
+.tools.go1 input{flex:1 1 auto}
+.tools.go1 select{flex:0 0 116px}
+.tile:last-child:nth-child(even){grid-column:1/-1;min-height:0}
+
 /* 选择和筛选：放不下就横着滑，不换行 */
 .seg{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--pad)*-1);padding:10px var(--pad) 8px}
 .seg+.seg{padding-top:0}

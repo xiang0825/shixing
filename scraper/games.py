@@ -23,10 +23,16 @@ def 周榜(起=0):
     return r.get("start_date", 0), [x["appid"] for x in r.get("ranks", []) if x.get("appid")]
 
 
-def 搜(参):
-    h = get_json("https://store.steampowered.com/search/results/?query&start=0&count=50&cc=my&l=schinese&infinite=1&ndl=1&" + 参)["results_html"]
-    time.sleep(1.5)
-    return list(dict.fromkeys(int(x) for x in re.findall(r'data-ds-appid="(\d+)"', h)))
+def 搜(参, 几页=4):
+    L = []
+    for n in range(几页):
+        h = get_json("https://store.steampowered.com/search/results/?query&start=%d&count=50&cc=my&l=schinese&infinite=1&ndl=1&%s" % (n * 50, 参))["results_html"]
+        time.sleep(1.5)
+        v = [int(x) for x in re.findall(r'data-ds-appid="(\d+)"', h)]
+        L += v
+        if len(v) < 40:
+            break
+    return list(dict.fromkeys(L))
 
 
 def 详情(ids):
@@ -83,14 +89,14 @@ def steam(out):
     榜 = {"hot": 搜("filter=topsellers&category1=998"), "free": 搜("filter=topsellers&maxprice=free&category1=998"), "week": 周[str(最新)], "month": 合(全周[:4]), "year": 合([w for w in 全周 if w >= 年头 - 6 * 86400]),
          "sale": 搜("filter=topsellers&specials=1&category1=998"), "soon": 搜("filter=popularcomingsoon&category1=998"),
          "play": [x["appid"] for x in get_json(API + "ISteamChartsService/GetMostPlayedGames/v1/")["response"]["ranks"]]}
-    料 = 详情([a for L in 榜.values() for a in L[:80]])
+    料 = 详情([a for L in 榜.values() for a in L])
     免 = lambda a: 料[a].get("free")
-    收 = {k: [a for a in L if a in 料][:n] for k, L, n in ((k, L, 80) for k, L in 榜.items())}
+    收 = {k: [a for a in L if a in 料] for k, L in 榜.items()}
     out["steam"] = {"week_of": dt.datetime.fromtimestamp(最新, MY).strftime("%Y-%m-%d"), "weeks": len(全周),
-                    "hot": [a for a in 收["hot"] if not 免(a)][:40], "free": [a for a in 收["free"] if 免(a)][:40], "play": 收["play"][:40], "sale": [a for a in 收["sale"] if 料[a].get("off")][:40], "soon": [a for a in 收["soon"] if 料[a].get("soon")][:30]}
+                    "hot": [a for a in 收["hot"] if not 免(a)][:200], "free": [a for a in 收["free"] if 免(a)][:200], "play": 收["play"][:100], "sale": [a for a in 收["sale"] if 料[a].get("off")][:200], "soon": [a for a in 收["soon"] if 料[a].get("soon")][:200]}
     for k in ("week", "month", "year"):
-        out["steam"][k] = [a for a in 收[k] if not 免(a)][:50]
-        out["steam"][k + "_free"] = [a for a in 收[k] if 免(a)][:30]
+        out["steam"][k] = [a for a in 收[k] if not 免(a)][:100]
+        out["steam"][k + "_free"] = [a for a in 收[k] if 免(a)][:100]
     用 = {a for v in out["steam"].values() if isinstance(v, list) for a in v}
     out["apps"] = {str(a): 料[a] for a in 用}
 
@@ -115,7 +121,7 @@ def ios(out):
     今 = {}
     for k, 名 in (("free", "topfreeapplications"), ("paid", "toppaidapplications"), ("gross", "topgrossingapplications")):
         今[k] = []
-        for e in get_json("https://itunes.apple.com/my/rss/%s/limit=50/genre=6014/json" % 名)["feed"]["entry"]:
+        for e in get_json("https://itunes.apple.com/my/rss/%s/limit=100/genre=6014/json" % 名)["feed"]["entry"]:
             i = e["id"]["attributes"]["im:id"]
             价 = e["im:price"]["attributes"]["amount"]
             链 = e["link"][0] if isinstance(e["link"], list) else e["link"]
@@ -124,15 +130,15 @@ def ios(out):
         time.sleep(1)
         if len(今[k]) < 20:
             raise RuntimeError("iPhone 榜只有 %d 个" % len(今[k]))
-    日[d] = {k: v[:30] for k, v in 今.items()}
+    日[d] = {k: v[:100] for k, v in 今.items()}
     日 = {k: 日[k] for k in sorted(日)[-370:]}
 
     def 合(天们, k):
         分 = {}
         for t in 天们:
             for i, a in enumerate(日[t].get(k, [])):
-                分[a] = 分.get(a, 0) + 31 - (i + 1)
-        return sorted(分, key=lambda a: -分[a])[:30]
+                分[a] = 分.get(a, 0) + 101 - (i + 1)
+        return sorted(分, key=lambda a: -分[a])[:100]
     月 = [t for t in 日 if t > (now() - dt.timedelta(days=30)).strftime("%Y-%m-%d")]
     年 = [t for t in 日 if t[:4] == d[:4]]
     out["ios"] = {"since": min(日), "days": len(日), **今, **{k + "_month": 合(月, k) for k in 今}, **{k + "_year": 合(年, k) for k in 今}}

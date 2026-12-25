@@ -58,7 +58,7 @@ def apple():
     out = []
     t = get("https://www.apple.com/my/shop/buy-iphone")
     链 = sorted(set(re.findall(r"/my/shop/buy-iphone/(iphone-[a-z0-9-]+)", t)))
-    for slug in 链[:8]:
+    for slug in 链[:14]:
         try:
             h = get("https://www.apple.com/my/shop/buy-iphone/" + slug)
         except Exception:
@@ -100,7 +100,7 @@ def run():
     好 = []
     for 低, 高 in ((0, 1000), (1000, 1800), (1800, 3000), (3000, 99999)):
         c = sorted((x for x in L if not x["x"] and not x.get("used") and not x.get("pre") and 低 <= x["p"] < 高 and x["ssd"] >= (256 if 低 else 128) and (x["ram"] >= (8 if 低 else 4) or x["br"] == "iPhone")), key=lambda x: (x["p"], -x["ram"]))
-        好.append([低, 高, [x["id"] for x in c[:6]]])
+        好.append([低, 高, [x["id"] for x in c[:10]]])
     save("phone.json", {"updated": now().strftime("%Y-%m-%d %H:%M"), "shops": 店况, "list": L, "best": 好, "brands": [b for b, _ in 牌 if any(x["br"] == b for x in L)]})
     print("手机：", len(L), "台", [(a, b, len(c)) for a, b, c in 好])
 

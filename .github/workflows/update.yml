@@ -5,7 +5,7 @@ on:
   schedule:
     - cron: "20 23 * * *"
     - cron: "20 11 * * *"
-    - cron: "47 * * * *"          # 只抓 GitHub 榜和吃瓜
+    - cron: "47 * * * *"          # 只抓 GitHub 榜、吃瓜、热榜、二手
   workflow_dispatch:
     inputs:
       only:
@@ -25,7 +25,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       ONLY: ${{ inputs.only }}
       HOURLY: ${{ github.event.schedule == '47 * * * *' }}
@@ -37,14 +37,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: main            # 排队等到的那一次也要拿最新的，不然存资料会撞在一起
-      - name: 接着上一小时的 GitHub 榜和吃瓜（仓库里那份是半天前的）
+      - name: 接着上一轮的 GitHub 榜、热榜、职缺（变得太快，不存进仓库）
         uses: actions/cache/restore@v6
         with:
-          path: |
-            data/github.json
-            data/gossip.json
-          key: live-${{ github.run_id }}
-          restore-keys: live-
+          path: data/live
+          key: live2-${{ github.run_id }}
+          restore-keys: live2-
       - name: 拿翻译用的小模型（存着，不用每次下载）
         id: cache
         if: github.event_name != 'push'
@@ -68,7 +66,7 @@ jobs:
         run: |
           cd ~/llama || exit 0
           S=$(find . -name llama-server -type f | head -1)
-          LD_LIBRARY_PATH="$(dirname "$S")" nohup "$S" -m model.gguf -c 2048 --host 127.0.0.1 --port 8080 > /tmp/llama.log 2>&1 &
+          LD_LIBRARY_PATH="$(dirname "$S")" nohup "$S" -m model.gguf -c 6144 -np 3 --host 127.0.0.1 --port 8080 > /tmp/llama.log 2>&1 &
           for i in $(seq 60); do curl -fs http://127.0.0.1:8080/health > /dev/null && exit 0; sleep 2; done
           tail -5 /tmp/llama.log
       - name: 抓资料、翻译、做网页
@@ -76,9 +74,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LLAMA_URL: http://127.0.0.1:8080
-          TRANSLATE_SECONDS: ${{ github.event.schedule == '47 * * * *' && '240' || '900' }}
+          TRANSLATE_SECONDS: ${{ github.event.schedule == '47 * * * *' && '600' || '1500' }}
         run: |
-          if [ "$ONLY_BUILD" = true ]; then python3 scraper/build.py && echo "fresh=true" >> "$GITHUB_OUTPUT"
+          if [ "$ONLY_BUILD" = true ] && [ -f data/live/jobs.json ]; then python3 scraper/build.py && echo "fresh=true" >> "$GITHUB_OUTPUT"
           elif [ "$HOURLY" = true ]; then python3 scraper/run_all.py github
           else python3 scraper/run_all.py "$ONLY"; fi
           cp -R site /tmp/site            # 做好的网页另存一份再动仓库，存资料出什么事都照样发布
@@ -87,10 +85,8 @@ jobs:
         continue-on-error: true
         uses: actions/cache/save@v6
         with:
-          path: |
-            data/github.json
-            data/gossip.json
-          key: live-${{ github.run_id }}
+          path: data/live
+          key: live2-${{ github.run_id }}
       - uses: actions/configure-pages@v6
         if: steps.grab.outputs.fresh == 'true'
       - uses: actions/upload-pages-artifact@v5

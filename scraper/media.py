@@ -29,11 +29,22 @@ def 类(g):
 
 
 # ---------------------------------------------------------------- 动漫
-def anilist(参, n=50):
-    q = "{Page(perPage:%d){media(type:ANIME,isAdult:false,%s){%s}}}" % (n, 参, 片段)
-    r = json.loads(get("https://graphql.anilist.co", JSONH, data=json.dumps({"query": q}).encode()))
-    time.sleep(1.5)
-    return r["data"]["Page"]["media"]
+def anilist(参, n=150):
+    """一页最多 50 部，要更多就往下翻。"""
+    L = []
+    for 页 in range(1, (n + 49) // 50 + 1):
+        q = "{Page(page:%d,perPage:50){media(type:ANIME,isAdult:false,%s){%s}}}" % (页, 参, 片段)
+        try:
+            v = json.loads(get("https://graphql.anilist.co", JSONH, data=json.dumps({"query": q}).encode()))["data"]["Page"]["media"]
+        except Exception:
+            if not L:
+                raise
+            break                                    # 后面几页没读到，有前面的就用前面的
+        time.sleep(1.6)
+        L += v
+        if len(v) < 50:
+            break
+    return L[:n]
 
 
 def 中文名(要):
@@ -42,7 +53,7 @@ def 中文名(要):
     if now().day == 1:                                     # 每月一号把没查到的再查一次：新番的中文名常常晚一点才有
         记 = {k: v for k, v in 记.items() if v.get("cn")}
     for 名, 年 in 要:
-        if not 名 or 名 in 记 or 新 >= int(os.environ.get("BGM_MAX", "120")):
+        if not 名 or 名 in 记 or 新 >= int(os.environ.get("BGM_MAX", "250")):
             continue
         体 = json.dumps({"keyword": 名, "sort": "match", "filter": {"type": [2]}}).encode()
         try:
@@ -68,7 +79,7 @@ def 动漫(out):
     榜 = {"anime_hot": anilist("sort:TRENDING_DESC"),
          "anime_now": anilist("season:%s,seasonYear:%d,sort:POPULARITY_DESC" % (季, n.year)),
          "anime_top": anilist("sort:SCORE_DESC,popularity_greater:80000"),
-         "anime_movie": anilist("format:MOVIE,sort:SCORE_DESC,popularity_greater:40000", 40)}
+         "anime_movie": anilist("format:MOVIE,sort:SCORE_DESC,popularity_greater:40000", 100)}
     放 = json.loads(get("https://graphql.anilist.co", JSONH, data=json.dumps({"query":
         "{%s}" % " ".join("p%d:Page(page:%d,perPage:50){airingSchedules(airingAt_greater:%d,airingAt_lesser:%d,sort:TIME){airingAt episode media{isAdult %s}}}" % (
             i, i, int(n.replace(hour=0, minute=0, second=0).timestamp()), int(n.replace(hour=0, minute=0, second=0).timestamp()) + 7 * 86400, 片段) for i in (1, 2, 3, 4, 5))}).encode(), timeout=60))
@@ -215,7 +226,7 @@ def tvmaze(out):
     if len(看) < 20:
         raise RuntimeError("最近更新的剧太少：%d" % len(看))
     L = []
-    for s, e in sorted(看.values(), key=lambda a: -(a[0].get("weight") or 0))[:120]:
+    for s, e in sorted(看.values(), key=lambda a: -(a[0].get("weight") or 0))[:300]:
         台 = (s.get("webChannel") or s.get("network") or {}).get("name", "")
         语 = {"English": "欧美", "Korean": "韩剧", "Chinese": "华语", "Japanese": "日剧"}.get(s.get("language"), "其他")
         out["items"]["t%d" % s["id"]] = {k: v for k, v in {"n": s["name"], "t": 1, "s": (s.get("rating") or {}).get("average") or 0, "y": int((s.get("premiered") or "0")[:4]), "g": 类(s.get("genres")), "im": (s.get("image") or {}).get("medium", ""),

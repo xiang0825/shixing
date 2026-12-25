@@ -24,18 +24,64 @@ def 写(名, 键, 物):
 
 
 def github():
-    g, zh, 库, 榜 = load("github.json", {}), load("zh.json", {}), {}, {}
-    for k, L in g.get("lists", {}).items():
-        榜[k] = []
+    """回 (小份给首页, 热门和总榜, 分类和语言)。简介很长，分两份，点到才读。"""
+    g, zh = load("live/github.json", {}), load("zh.json", {})
+
+    def 份(键们, 多=0):
+        库, 榜 = {}, {}
+        for k in 键们:
+            榜[k], L = [], g["lists"].get(k, [])
+            if k in ("daily", "weekly", "monthly"):          # 官方总榜只有十几二十个：把 20 种语言各自的热门合进来，按涨的星排
+                合 = {x["n"]: x for q in g["lists"] if q.startswith(k + "_l_") for x in g["lists"][q]}
+                合.update({x["n"]: x for x in L})
+                L = sorted(合.values(), key=lambda x: -(x.get("u") or 0))
+            for x in L[:多 or None]:
+                r, z = 库.setdefault(x["n"], {}), zh.get(x["n"])
+                r.update({"s": x["s"], "l": x.get("l") or r.get("l", "")})
+                r["d"] = z["z"] if z else x["d"]
+                if x.get("c"):
+                    r["c"] = x["c"]
+                榜[k].append([x["n"], x.get("u") or 0])
+        return {"updated": g.get("updated", ""), "repos": 库, "lists": 榜, "cats": g.get("cats", []), "langs": g.get("langs", [])}
+    键 = list(g.get("lists", {}))
+    主 = [k for k in 键 if not k.startswith(("t_", "l_")) and "_l_" not in k]
+    return 份([k for k in ("daily",) if k in 键], 12), 份(主), 份([k for k in 键 if k not in 主])
+
+
+def 热榜们():
+    """每个地区一份，手机只读自己那一份。标题翻好了就放第六格。"""
+    热, 瓜, 译 = load("live/hot.json", {}), load("live/gossip.json", {}), load("live/titles.json", {})
+    职, 旧 = load("live/jobs.json", {"by": {}, "far": []}), load("live/used.json", {"by": {}}).get("by", {})
+    大 = {}
+
+    def 加译(L, i=0):
+        出 = []
         for x in L:
-            r, z = 库.setdefault(x["n"], {}), zh.get(x["n"])
-            r.update({"s": x["s"], "l": x.get("l") or r.get("l", "")})
-            r["d"] = z["z"] if z else x["d"]
-            for a in ("c", "k"):
-                if x.get(a):
-                    r[a] = x[a]
-            榜[k].append([x["n"], x.get("u") or 0])
-    return {"updated": g.get("updated", ""), "repos": 库, "lists": 榜, "cats": g.get("cats", [])}
+            z = 译.get(x[i]) or ""
+            出.append(x[:5] + [""] * (5 - len(x)) + [z] if z else x)
+        return 出
+    for cc, h in 热.items():
+        份 = {k: 加译(v, 3 if k == "g" else 0) if k in ("g", "news", "vi", "tt", "fb", "ig") else v for k, v in h.items() if k != "t"}
+        份["t"] = h.get("t", {})
+        份["jb"], 份["us"] = 职["by"].get(cc, [])[:8], 旧.get(cc, [])[:8]
+        大["d-hot-%s.js" % cc] = 写("d-hot-%s.js" % cc, "hot_" + cc, 份)
+    if 瓜:
+        瓜 = dict(瓜, lists={k: 加译(v) for k, v in 瓜["lists"].items()})
+    大["d-gossip.js"] = 写("d-gossip.js", "gossip", 瓜)
+    return 大
+
+
+def 职缺():
+    j = load("live/jobs.json", {})
+    if not j:
+        return {}, {}
+    大, 数 = {}, {}
+    for cc, L in j["by"].items():
+        if len(L) >= 3 and re.fullmatch("[A-Z]{2}", cc):
+            数[cc] = len(L)
+            大["d-job-%s.js" % cc] = 写("d-job-%s.js" % cc, "job_" + cc, L)
+    大["d-job-far.js"] = 写("d-job-far.js", "job_far", j["far"])
+    return 大, {"n": 数, "far": len(j["far"]), "updated": j["updated"], "times": j["times"]}
 
 
 def 电脑():
@@ -64,7 +110,7 @@ def 降(L, n):
 
 
 def run():
-    gh, pc, m = github(), 电脑(), load("models.json", {})
+    (小, 主, 分), pc, m = github(), 电脑(), load("models.json", {})
     件, ph, tv, 游, 书, 外 = (load(f, {}) for f in ("parts.json", "phone.json", "media.json", "games.json", "books.json", "gear.json"))
     for x in tv.get("items", {}).values():          # 马来西亚打不开的平台不放
         x["w"] = [a for a in x.get("w", []) if a[0] not in ("Bilibili", "Tubi")]
@@ -75,15 +121,16 @@ def run():
     A, S = 游.get("apps", {}), 游.get("steam", {})
     首 = {"cinema": 影.get("cinema", [])[:14], "week": 番, "items": 取([a[0] for a in 影.get("cinema", [])[:14]] + [a[0] for a in 番]),
          "nf": [], "steam": S.get("hot", [])[:12], "apps": {str(a): A[str(a)] for a in S.get("hot", [])[:12] if str(a) in A}, "epic": 游.get("epic", []), "drop": 降(pc["list"] + 手, 8)}
-    首["gossip"] = [x[:4] for x in load("gossip.json", {}).get("lists", {}).get("weibo", [])[:6]]
+    职大, 职况 = 职缺()
+    二 = load("live/used.json", {"by": {}, "times": {}})
     游["awards"] = load("game_awards.json", {})
-    时 = {"GitHub 榜": gh["updated"], "吃瓜": load("gossip.json", {}).get("updated", ""), **pc["shops"], **{k + "（配件）": v for k, v in 件.get("shops", {}).items()}, **{k + "（手机）": v for k, v in ph.get("shops", {}).items()}, **{k + "（外设）": v for k, v in 外.get("shops", {}).items()},
+    时 = {"GitHub 榜": 主["updated"], "吃瓜和热榜": load("live/gossip.json", {}).get("updated", ""), "找工作": 职况.get("updated", ""), **{k + "（二手）": v for k, v in 二["times"].items()}, **pc["shops"], **{k + "（配件）": v for k, v in 件.get("shops", {}).items()}, **{k + "（手机）": v for k, v in ph.get("shops", {}).items()}, **{k + "（外设）": v for k, v in 外.get("shops", {}).items()},
          **tv.get("times", {}), **游.get("times", {}), **书.get("times", {}), "本地模型": m.get("updated", "")}
-    大 = {"data.js": 写("data.js", None, {"built": now().strftime("%Y-%m-%d %H:%M"), "gh": gh, "ai": {"updated": m.get("updated", ""), "list": m.get("list", []), "picks": load("model_picks.json", [])}, "home": 首, "times": 时}),
+    大 = {"data.js": 写("data.js", None, {"built": now().strftime("%Y-%m-%d %H:%M"), "gh": 小, "ai": {"updated": m.get("updated", ""), "list": m.get("list", []), "picks": load("model_picks.json", [])}, "home": 首, "times": 时, "jobs": 职况}),
+         "d-gh.js": 写("d-gh.js", "ghm", 主), "d-ghc.js": 写("d-ghc.js", "ghc", 分), "d-used.js": 写("d-used.js", "used", 二),
          "d-pc.js": 写("d-pc.js", "pc", pc), "d-ph.js": 写("d-ph.js", "ph", {"updated": ph.get("updated", ""), "shops": ph.get("shops", {}), "list": 手, "best": ph.get("best", []), "brands": ph.get("brands", [])}),
          "d-tv.js": 写("d-tv.js", "tv", {k: tv.get(k, {}) for k in ("items", "lists", "times", "nf_week")}), "d-game.js": 写("d-game.js", "game", 游), "d-book.js": 写("d-book.js", "book", 书), "d-gear.js": 写("d-gear.js", "gear", 外)}
-    瓜 = load("gossip.json", {})
-    大["d-gossip.js"] = 写("d-gossip.js", "gossip", 瓜)
+    大.update(热榜们()); 大.update(职大)
     if 件:
         import parts
         大["parts.js"] = 写("parts.js", "parts", {"updated": 件["updated"], "shops": 件["shops"], "cats": 件["cats"], "list": [{k: v for k, v in x.items() if v} for x in 件["list"]],
@@ -99,7 +146,8 @@ def run():
     os.replace(p + ".tmp", p)
     with open(os.path.join(ROOT, "site", "version.json"), "w", encoding="utf-8") as f:
         json.dump({"v": 版}, f)
-    print("网页资料（KB）：", 大, "GitHub 项目", len(gh["repos"]), "电脑", len(pc["list"]))
+    总 = sum(大.values())
+    print("网页资料：%d 份，共 %d KB；最大的：" % (len(大), 总), dict(sorted(大.items(), key=lambda a: -a[1])[:14]), "GitHub 项目", len(主["repos"]), "+", len(分["repos"]), "电脑", len(pc["list"]))
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 __pycache__/
 *.tmp
 site/data.js
+data/live/
 site/d-*.js
 site/parts.js
 site/version.json
