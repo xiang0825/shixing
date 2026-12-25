@@ -71,7 +71,7 @@
   function 画GitHub(sub) {
     var b = 榜名.filter(function (x) { return x[0] === sub; })[0] || 榜名[0], k = b[0], 有中文 = gh.lists[k + "_zh"], out = [el("h1", {}, b[2])];
     var 中 = 有中文 && 存.get("zh", "") === "1", L = (中 ? 有中文 : gh.lists[k]) || [];
-    out.push(el("p", { class: "lead" }, "点一下打开项目。资料更新：" + (gh.updated || "—") + "（马来西亚时间）"));
+    out.push(el("p", { class: "lead" }, "点一下打开项目。每小时更新，上次：" + (gh.updated || "—") + "（马来西亚时间）"));
     if (有中文) out.push(el("div", { class: "seg" }, [["", "全部语言"], ["1", "中文项目"]].map(function (o) {
       return el("button", { class: "pill", type: "button", "aria-pressed": (中 ? "1" : "") === o[0], onclick: function () { 存.set("zh", o[0]); 画(); } }, o[1]);
     })));
@@ -181,12 +181,15 @@
     多 = 多 || {};
     var 图 = x.im ? el("img", { class: "poster", src: 外(x.im), alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer", width: 56, height: 80 }) : null;
     if (图) 图.addEventListener("error", function () { 图.replaceWith(el("span", { class: "poster none" }, svg(图标.tv))); });
-    var 整 = !(x.w && x.w.length), 去 = { href: 外(x.u), target: "_blank", rel: "noopener" };      // 没有平台按钮的，整行都点得到
+    var 台 = (x.w || []).slice();
+    // Muse Asia 是官方授权给东南亚的免费 YouTube 频道；没有现成免费来源的，给一个去频道里找的按钮
+    if (id.charAt(0) === "a" && x.en && !台.some(function (a) { return a[0] === "YouTube"; })) 台.push(["Muse 频道找", "https://www.youtube.com/@MuseAsia/search?query=" + encodeURIComponent(x.en.replace(/\s*(Season \d+|\d+(st|nd|rd|th) Season|Part \d+).*$/i, "")), 0]);
+    var 整 = !台.length, 去 = { href: 外(x.u), target: "_blank", rel: "noopener" };      // 没有平台按钮的，整行都点得到
     return el(整 ? "a" : "div", 整 ? { class: "row", href: 去.href, target: 去.target, rel: 去.rel } : { class: "row" }, 多.名次 ? el("span", { class: "rank" + (多.名次 < 4 ? " t" : "") }, 多.名次) : null, 图,
       el("div", { class: "mid" }, 整 ? el("span", { class: "name" }, x.n) : el("a", { class: "name", href: 去.href, target: 去.target, rel: 去.rel }, x.n), x.o ? el("div", { class: "orig" }, x.o) : null,
         el("div", { class: "meta" }, 多.牌 ? el("span", { class: "tag good" }, 多.牌) : null, x.s ? el("span", { class: "score" }, x.s.toFixed(1) + " 分") : null, x.y ? el("span", {}, x.y) : null, x.season > 1 ? el("span", {}, "第 " + x.season + " 季") : null,
           x.ep ? el("span", {}, "共 " + x.ep + " 集") : null, x.ch ? el("span", {}, x.ch) : null, x.e ? el("span", {}, "更到" + x.e) : null, x.pr ? el("span", {}, (x.rent ? "租 " : "买 ") + x.pr) : null, (x.g || []).length ? el("span", {}, x.g.join(" · ")) : null),
-        x.w && x.w.length ? el("div", { class: "watch" }, x.w.map(function (a) { return el("a", { class: "go" + (a[2] ? " free" : ""), href: 外(a[1]), target: "_blank", rel: "noopener", "aria-label": x.n + "，去 " + a[0] + " 看" }, a[0] + (a[2] ? " 免费" : "")); })) : null));
+        台.length ? el("div", { class: "watch" }, 台.map(function (a) { return el("a", { class: "go" + (a[2] ? " free" : ""), href: 外(a[1]), target: "_blank", rel: "noopener", "aria-label": x.n + "，去 " + a[0] + " 看" }, a[0] + (a[2] ? " 免费" : "")); })) : null));
   }
   function 免费键() {
     var 开 = 存.get("free", "") === "1";
@@ -216,13 +219,13 @@
       }));
       var 起 = 天[哪天].getTime() / 1000, 现 = Date.now() / 1000;
       var L = (tv.lists.anime_week || []).filter(function (a) { return a[1] >= 起 && a[1] < 起 + 86400 && (!免[0] || 有免费(a[0])); });
-      return [el("h1", {}, "新番什么时候更新"), el("p", { class: "lead" }, "时间是日本首播换成你手机的时间，各平台上架可能晚一点。写着免费的平台，有些集数还是要会员。"), 选, 免[1],
+      return [el("h1", {}, "新番什么时候更新"), el("p", { class: "lead" }, "时间是日本首播换成你手机的时间，各平台上架可能晚一点。写着免费的平台，有些集数还是要会员。「Muse 频道找」是官方免费的 YouTube 频道，不一定每部都有。"), 选, 免[1],
         L.length ? 列(L, function (a) { var d = new Date(a[1] * 1000); return 影行(a[0], { 牌: ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + " 第 " + a[2] + " 集" + (a[1] < 现 ? " 已播" : "") }); }, 40) : el("p", { class: "empty" }, "这一天没有，换一天看看。")];
     }
     if (k.slice(0, 5) === "anime") {
       var 说 = { anime_hot: ["最近最多人看的动漫", "按这几天的热度排。"], anime_now: ["本季新番", "这一季开播的，按追的人数排。"], anime_top: ["评分最高的动漫", "只算很多人看过的，适合补番。"], anime_movie: ["评分最高的动画电影", "一部看完，不用追。"] }[k];
       var M = (tv.lists[k] || []).filter(function (a) { return !免[0] || 有免费(a[0]); });
-      return [el("h1", {}, 说[0]), el("p", { class: "lead" }, 说[1] + "分数是 AniList 的（满分 10）。写着免费的平台，有些集数还是要会员；每个国家能看的也不一样。更新：" + (时["动漫"] || "—")), 免[1], 列(M, function (a, i) { return 影行(a[0], { 名次: i + 1 }); }, 30)];
+      return [el("h1", {}, 说[0]), el("p", { class: "lead" }, 说[1] + "分数是 AniList 的（满分 10）。写着免费的平台，有些集数还是要会员；每个国家能看的也不一样。「Muse 频道找」是官方免费的 YouTube 频道，不一定每部都有。更新：" + (时["动漫"] || "—")), 免[1], 列(M, function (a, i) { return 影行(a[0], { 名次: i + 1 }); }, 30)];
     }
     if (k === "film") return [el("h1", {}, "现在大家在看什么电影"), el("p", { class: "lead" }, "点片名或按钮，去正版平台看。"), 哪里看(),
       榜块("Netflix 马来西亚前 10", "Netflix 官方公布，" + tv.nf_week + " 那一周。", "nf_my_film", function (a) { return a[1] > 1 ? "上榜 " + a[1] + " 周" : "新上榜"; }),
@@ -276,7 +279,7 @@
   function 画关于() {
     var 店 = pc.shops || {};
     return [el("h1", {}, "关于这个网站"),
-      el("div", { class: "card" }, el("p", {}, "每天自动更新，不用登录，没有广告，不记录你是谁。"), el("p", {}, "放到手机桌面：iPhone 用 Safari 打开，点分享 → 加到主屏幕；安卓用 Chrome 打开，点右上三点 → 加到主屏幕。")),
+      el("div", { class: "card" }, el("p", {}, "GitHub 榜每小时更新，其他每天早上和晚上各更新一次。不用登录，没有广告，不记录你是谁。"), el("p", {}, "放到手机桌面：iPhone 用 Safari 打开，点分享 → 加到主屏幕；安卓用 Chrome 打开，点右上三点 → 加到主屏幕。")),
       el("h2", {}, "资料更新时间"),
       el("div", { class: "card" }, el("p", {}, "GitHub 榜：" + (gh.updated || "—")), Object.keys(店).map(function (k) { return el("p", {}, k + "：" + 店[k]); }), Object.keys(ph.shops || {}).map(function (k) { return 店[k] ? null : el("p", {}, k + "（手机）：" + ph.shops[k]); }), Object.keys(tv.times || {}).map(function (k) { return el("p", {}, k + "：" + tv.times[k]); }), el("p", {}, "本地模型：" + (ai.updated || "—"))),
       el("h2", {}, "资料从哪里来"),
@@ -314,4 +317,7 @@
   if (!window.D) { main.textContent = ""; main.appendChild(el("p", { class: "empty" }, "资料没读到，请重新整理一次页面。")); return; }
   document.querySelector(".skip").addEventListener("click", function (e) { e.preventDefault(); main.focus(); });
   window.addEventListener("hashchange", 画); 画();
+  // 放在手机桌面的网页会一直留在后台：隔了半小时以上再打开，就重新读一次最新的
+  var 开的 = Date.now();
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - 开的 > 18e5) location.reload(); });
 })();

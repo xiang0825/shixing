@@ -1,9 +1,11 @@
-# 每天自动抓资料、更新网页。马来西亚时间早上 7:20 和晚上 7:20 各一次；也可以在网页上手动点「Run workflow」。
+# GitHub 榜每小时更新一次；其他（电脑、手机、影视、模型）每天早上 7:20 和晚上 7:20 各一次（马来西亚时间）。
+# 也可以在网页上手动点「Run workflow」，那是全部更新。
 name: 更新拾星
 on:
   schedule:
     - cron: "20 23 * * *"
     - cron: "20 11 * * *"
+    - cron: "47 * * * *"          # 只抓 GitHub 榜
   workflow_dispatch:
   push:
     branches: [main]
@@ -19,6 +21,8 @@ jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      HOURLY: ${{ github.event.schedule == '47 * * * *' }}
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -51,20 +55,31 @@ jobs:
           for i in $(seq 60); do curl -fs http://127.0.0.1:8080/health > /dev/null && exit 0; sleep 2; done
           tail -5 /tmp/llama.log
       - name: 抓资料、翻译、做网页
+        id: grab
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LLAMA_URL: http://127.0.0.1:8080
-        run: python3 scraper/run_all.py
+          TRANSLATE_SECONDS: ${{ github.event.schedule == '47 * * * *' && '240' || '900' }}
+        run: if [ "$HOURLY" = true ]; then python3 scraper/run_all.py github; else python3 scraper/run_all.py; fi
       - name: 存下今天的资料（才看得出降价）
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data site/data.js
-          git diff --cached --quiet || git commit -m "资料更新 $(TZ=Asia/Kuala_Lumpur date '+%m-%d %H:%M')"
-          git pull -q --rebase && git push
+          if [ "$HOURLY" = true ]; then
+            # 每小时那次只存新翻译，别的不存：不然仓库一年会多几千次提交
+            git add data/zh.json
+            git diff --cached --quiet || { git commit -q -m "新翻译 $(TZ=Asia/Kuala_Lumpur date '+%m-%d %H:%M')" && git push || true; }
+          else
+            git add data site/data.js
+            git diff --cached --quiet || git commit -m "资料更新 $(TZ=Asia/Kuala_Lumpur date '+%m-%d %H:%M')"
+            git pull -q --rebase && git push
+          fi
       - uses: actions/configure-pages@v6
+        if: steps.grab.outputs.fresh == 'true'
       - uses: actions/upload-pages-artifact@v5
+        if: steps.grab.outputs.fresh == 'true'
         with:
           path: site
       - id: deploy
+        if: steps.grab.outputs.fresh == 'true'
         uses: actions/deploy-pages@v5

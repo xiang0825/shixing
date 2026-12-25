@@ -84,7 +84,7 @@ def 动漫(out):
                 k = 免费台.get(e["site"]) or 收费台.get(e["site"])
                 if k and k not in 看:
                     看[k] = [k, e["url"], 1 if e["site"] in 免费台 else 0]
-        x = {"n": b.get("cn") or m["title"]["english"] or m["title"]["romaji"], "o": m["title"]["native"] or "", "s": round((m["averageScore"] or 0) / 10, 1), "bs": b.get("s", 0),
+        x = {"n": b.get("cn") or m["title"]["english"] or m["title"]["romaji"], "o": m["title"]["native"] or "", "en": m["title"]["english"] or m["title"]["romaji"] or "", "s": round((m["averageScore"] or 0) / 10, 1), "bs": b.get("s", 0),
              "pop": m["popularity"], "ep": m["episodes"] or 0, "y": m["seasonYear"] or 0, "g": 类(m["genres"]), "im": m["coverImage"]["medium"], "u": m["siteUrl"],
              "w": sorted(看.values(), key=lambda a: -a[2])[:5]}
         out["items"]["a%d" % m["id"]] = {k: v for k, v in x.items() if v}

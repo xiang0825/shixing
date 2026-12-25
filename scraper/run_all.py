@@ -1,18 +1,31 @@
-"""一次抓完全部；哪一样抓不到就留着上次的，别的照常更新。"""
-import sys, traceback
+"""抓资料、翻译、做网页。哪一样抓不到就留着上次的，别的照常更新。
+python3 scraper/run_all.py          全部（每天早晚各一次）
+python3 scraper/run_all.py github   只更新 GitHub 榜（每小时一次）"""
+import os, sys, traceback
 import build, github_rank, media, models_rank, pc_price, phone_price, translate
 
-坏 = 0
-for 名, 做 in (("GitHub", github_rank.run), ("电脑价格", pc_price.run), ("手机价格", phone_price.run), ("影视", media.run), ("本地模型", models_rank.run)):
+全部 = (("GitHub", github_rank.run), ("电脑价格", pc_price.run), ("手机价格", phone_price.run), ("影视", media.run), ("本地模型", models_rank.run))
+
+
+def 主(只抓GitHub=False):
+    做的, 坏 = 全部[:1] if 只抓GitHub else 全部, 0
+    for 名, 做 in 做的:
+        try:
+            做()
+        except Exception:
+            坏 += 1
+            print("【%s】这次没更新，网页继续用上次的资料" % 名)
+            traceback.print_exc()
     try:
-        做()
+        translate.run()
     except Exception:
-        坏 += 1
-        print("【%s】这次没更新，网页继续用上次的资料" % 名)
         traceback.print_exc()
-try:
-    translate.run()
-except Exception:
-    traceback.print_exc()
-build.run()
-sys.exit(1 if 坏 == 5 else 0)
+    build.run()
+    return 坏 < len(做的)          # 一样都没抓到＝没有新东西
+
+
+if __name__ == "__main__":
+    有新的 = 主(sys.argv[1:] == ["github"])
+    if os.environ.get("GITHUB_OUTPUT"):       # 告诉后面的步骤：没有新东西就不用发布，网页停在上一次好的
+        with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+            f.write("fresh=%s\n" % ("true" if 有新的 else "false"))

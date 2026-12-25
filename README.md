@@ -1,6 +1,6 @@
 # 拾星
 
-每天自动更新的手机网页：<https://xiang0825.github.io/shixing/>
+自动更新的手机网页：<https://xiang0825.github.io/shixing/>
 
 - **GitHub**：今天、本周、本月涨星最多，总星榜，今年和本月新出的，各分类
 - **电脑、手机**：马来西亚价钱，算出每个用途、每个价位最值的，记着降价
@@ -8,7 +8,7 @@
 - **模型**：自己的电脑跑得动哪些本地 AI
 
 ## 怎么更新
-- `.github/workflows/update.yml` 每天早上 7:20 和晚上 7:20（马来西亚时间）自动抓一次，也可以在 Actions 页面手动点。
+- `.github/workflows/update.yml` 自动更新：GitHub 榜每小时一次，其他每天早上 7:20 和晚上 7:20（马来西亚时间）各一次；也可以在 Actions 页面手动点。
 - 抓资料的程序在 `scraper/`，只用 Python 自带的库：`python3 scraper/run_all.py`。哪一家抓不到，就留着上次的资料。
 - 网页在 `site/`，双击 `site/index.html` 也能看。样子的规矩在 `DESIGN.md`。
 
