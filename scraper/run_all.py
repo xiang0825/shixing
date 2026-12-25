@@ -2,18 +2,24 @@
 python3 scraper/run_all.py          全部（每天早晚各一次）
 python3 scraper/run_all.py github   只更新 GitHub 榜、吃瓜、热榜、二手（每小时一次）
 python3 scraper/run_all.py 书       只抓一样（名字看下面那张表）"""
+import datetime
 import concurrent.futures as F, os, sys, time, traceback
-import books, build, games, gear, github_rank, gossip, hot, jobs, media, models_rank, parts, parts_region, pc_price, phone_price, translate, used
+import books, build, cinema, games, gear, github_rank, gossip, hot, jobs, media, models_rank, parts, parts_region, pc_price, phone_price, tvplat, used
+from common import load, now
 
-全部 = (("GitHub", github_rank.run), ("吃瓜", gossip.run), ("热榜", hot.run), ("二手", used.run), ("找工作", jobs.run), ("电脑价格", pc_price.run), ("配件", parts.run), ("地区配件", parts_region.run), ("手机价格", phone_price.run), ("外设", gear.run), ("影视", media.run), ("游戏", games.run), ("书", books.run), ("本地模型", models_rank.run))
+全部 = (("GitHub", github_rank.run), ("吃瓜", gossip.run), ("热榜", hot.run), ("二手", used.run), ("戏院", cinema.run), ("找工作", jobs.run), ("电脑价格", pc_price.run), ("配件", parts.run), ("地区配件", parts_region.run), ("手机价格", phone_price.run), ("外设", gear.run), ("影视", media.run), ("各平台的剧", tvplat.run), ("游戏", games.run), ("书", books.run), ("本地模型", models_rank.run))
 
 
 # 同一群里的一个接一个（同一家网站不能同时读），群和群之间一起跑
-群 = (("GitHub",), ("吃瓜", "热榜"), ("二手", "找工作"), ("电脑价格", "配件", "手机价格", "外设", "书"), ("影视", "游戏", "本地模型"), ("地区配件",))
+群 = (("GitHub",), ("吃瓜", "热榜"), ("二手", "找工作"), ("戏院",), ("电脑价格", "配件", "手机价格", "外设", "书"), ("影视", "各平台的剧", "游戏", "本地模型"), ("地区配件",))
 
 
 def 主(只抓=""):
     做的 = 全部[:2] + (("热榜", lambda: hot.run(False)), 全部[3]) if 只抓 == "github" else [a for a in 全部 if a[0] == 只抓] if 只抓 else 全部
+    if 只抓 == "github":                      # 每小时那次顺便看：价钱、影视那些超过 11 个半小时没更新，就改成全部抓
+        t = load("phone.json", {}).get("updated", "")
+        if t < (now() - datetime.timedelta(hours=11, minutes=30)).strftime("%Y-%m-%d %H:%M"):
+            print("上次全部抓是", t, "，这次改成全部抓"); 做的 = 全部
     if not 做的:
         sys.exit("没有「%s」，可以写：%s" % (只抓, "、".join(a[0] for a in 全部)))
     表, 坏 = dict(做的), []
@@ -31,10 +37,6 @@ def 主(只抓=""):
                 print("【%s】这次没更新，网页继续用上次的资料\n%s" % (名, traceback.format_exc()), flush=True)
     with F.ThreadPoolExecutor(len(群)) as p:
         list(p.map(一群, 群))
-    try:
-        translate.run()
-    except Exception:
-        traceback.print_exc()
     build.run()
     return len(坏) < len(做的)          # 一样都没抓到＝没有新东西
 

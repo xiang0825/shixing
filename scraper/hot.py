@@ -69,7 +69,7 @@ def 新闻(cc, 查="", 语=0):
     return out
 
 
-空话 = re.compile(r"^(log in|facebook|instagram|tiktok|reels?|photos?|videos?|live|threads)$|settings ›|\(@[\w.]+\)|^[@#][\w.]+$|instagram photos and videos|- home$|\| facebook$", re.I)
+空话 = re.compile(r"^(log in|facebook|instagram|tiktok|reels?|photos?|videos?|live|threads)$|settings ›|\(@[\w.]+\)|^[@#][\w.]+$|instagram photos and videos|video published by|さんの投稿|님의|님$|โพสต์|memposting|kontribusi|的投稿|- threads$|on threads$|- home$|\| facebook$", re.I)
 生意 = re.compile(r"(how to|best time to post|downloader|private viewer|get followers|algorithm|marketing tips|stock price|shares|lawsuit|earnings|privacy setting)", re.I)
 
 
@@ -124,7 +124,7 @@ def run(全部=True):
         return 结
     队 = [([(c, "g", 热搜, 3) for c in 做], 0.8), ([(c, "x", X热门, 10) for c in 做 if 地区[c][1]], 1.2), ([(c, "yt", 视频, 5) for c in 做] + [(c, "sp", 串流, 20) for c in 做], 1),
          ([(c, "am", 苹果歌, 10) for c in 做], 0.6),
-         ([a for c in 做 for a in ((c, "news", 新闻, 5), (c, "vi", 疯传, 3), (c, "tt", lambda c: 贴文(c, "tiktok"), 5), (c, "ig", lambda c: 贴文(c, "instagram"), 5), (c, "fb", lambda c: 贴文(c, "facebook"), 5))], 1.2)]
+         ([a for c in 做 for a in ((c, "news", 新闻, 5), (c, "vi", 疯传, 3), (c, "tt", lambda c: 贴文(c, "tiktok"), 5), (c, "ig", lambda c: 贴文(c, "instagram"), 5), (c, "fb", lambda c: 贴文(c, "facebook"), 5), (c, "th", lambda c: 贴文(c, "threads"), 5), (c, "l8", lambda c: 贴文(c, "lemon8-app"), 5))], 1.2)]
     with F.ThreadPoolExecutor(len(队)) as p:
         for 结 in p.map(lambda a: 排队(*a), 队):
             for cc, 键, v in 结:

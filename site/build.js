@@ -136,6 +136,23 @@
     序.forEach(function (k) { var x = 选[k]; if (x) L.push(类名[k] + "：" + x.n + (k === "ram" && 选.数 > 1 ? " ×2" : "") + "  " + rm(x.p * (k === "ram" ? 选.数 || 1 : 1)) + "（" + x.s + "）"); });
     L.push("总共：" + rm(总(选))); return L.join("\n");
   }
+  /* ---------- 看成品：自己拼的立体图，零件直接用选好的 ---------- */
+  function 看钮(选) { return 选.case || 选.mb || 选.gpu ? el("a", { class: "btn main look-btn", href: "#/buy/diy/look", onclick: function () { 存选(选); } }, "看成品") : null; }
+  function 成品页(选) {
+    var 有 = 序.filter(function (k) { return 选[k]; }); if (!有.length) return [el("p", { class: "empty" }, "还没有选零件。"), el("a", { class: "btn main start", href: "#/buy/diy/cpu" }, "开始挑")];
+    var 台 = el("div", { class: "stage" }, el("p", { class: "empty" }, "正在拼起来…")), 牌 = el("p", { class: "lead pick-tip", role: "status" }, "用手指转着看，两指放大。点零件看是哪一个。"), 控 = null;
+    var 键 = function (名, 做) { var b = el("button", { class: "pill", type: "button", onclick: function () { if (控) 做(b); } }, 名); return b; };
+    var 排 = el("div", { class: "seg" }, 键("关灯", function (b) { b.textContent = 控.灯() ? "关灯" : "开灯"; }), 键("拿掉玻璃", function (b) { b.textContent = 控.侧板() ? "装回玻璃" : "拿掉玻璃"; }), 键("停下来", function (b) { b.textContent = 控.转() ? "停下来" : "自动转"; }), 选.mon ? 键("连屏幕一起看", function (b) { b.textContent = 控.屏幕() ? "只看主机" : "连屏幕一起看"; }) : null, 键("正面", function () { 控.角度(0.35); }), 键("侧面", function () { 控.角度(1.45); }));
+    import("./look.js" + (window.V ? "?v=" + window.V : "")).then(function (m) {
+      if (!document.contains(台)) return; 台.textContent = ""; 控 = m.拼(台, 选, function (名, x) { 牌.textContent = ""; 牌.appendChild(el("b", {}, 名 + "：")); 牌.appendChild(document.createTextNode(x.n + "，" + rm(x.p))); });
+    }).catch(function () { 台.textContent = ""; 台.appendChild(el("p", { class: "empty" }, "这个浏览器画不出立体图，下面看实物照片。")); });
+    var 没 = 序.filter(function (k) { return 还要(选, k); });
+    return [台, 牌, 排, 没.length ? el("p", { class: "card note" }, "还没选" + 没.map(function (k) { return 类名[k]; }).join("、") + "，这几样先不画，或用普通的代替。") : null,
+      el("h2", {}, "实物照片"), el("div", { class: "strip" }, 有.map(function (k) { var x = 选[k]; return el("button", { class: "card-p shot", type: "button", onclick: function () { 看件(x); } }, el("span", { class: "pic" }, S.图(x)), el("span", { class: "t" }, x.n), el("span", { class: "s" }, 类名[k] + "，" + rm(x.p))); })),
+      el("div", { class: "card total" }, el("p", { class: "sum" }, "总共 ", el("span", { class: "num price" }, rm(总(选)))), 成绩(选), 带走(选)),
+      el("h2", {}, "看厂家的 3D 模型"), el("p", { class: "lead" }, "上面是照尺寸和颜色画的示意图，不是厂家模型。BuildCores 有很多真的模型，可是它不让别的网站把清单带进去，只能一样一样搜。按一下会先帮你复制好名字，过去贴上就行。"),
+      el("div", { class: "chips" }, 有.map(function (k) { var 址 = { cpu: "CPU", mb: "Motherboard", ram: "RAM", gpu: "GPU", ssd: "Storage", psu: "PSU", case: "PCCase", cool: "CPUCooler", mon: "Monitor" }[k]; return el("a", { class: "pill", href: "https://www.buildcores.com/products/" + 址, target: "_blank", rel: "noopener", onclick: function () { if (navigator.clipboard) navigator.clipboard.writeText(选[k].n.replace(/（.*?）/g, "")).catch(function () { }); } }, 类名[k]); }))];
+  }
   function 带走(选) {
     var 字 = 清单字(选), 链 = location.origin + location.pathname + "#/buy/diy/=" + 序.map(function (k) { return 选[k] ? 选[k].id : ""; }).join(".") + "." + (选.数 || 1);
     return el("div", { class: "watch" }, el("button", { class: "go", type: "button", onclick: function (e) { var b = e.target; (navigator.clipboard ? navigator.clipboard.writeText(字 + "\n" + 链) : Promise.reject()).then(function () { b.textContent = "复制好了"; }, function () { window.prompt("长按复制", 字.replace(/\n/g, "；") + " " + 链); }); } }, "复制清单"),
@@ -150,6 +167,7 @@
       var a = 三.slice(1).split("."), 收 = { 数: +a[9] === 2 ? 2 : 1 }; 序.forEach(function (k, i) { if (号[a[i]]) 收[k] = 号[a[i]]; }); 存选(收); history.replaceState(null, "", "#/buy/diy"); 三 = "";
     }
     var 选 = 读选();
+    if (三 === "look") return 成品页(选);
     if (类[三]) return 挑页(选, 三);
     var 错 = 冲突(选), 警 = 提醒(选), 缺 = 序.filter(function (k) { return 还要(选, k); }), 有 = 序.some(function (k) { return 选[k]; });
     var 下 = 下一样(选, "");
@@ -163,9 +181,9 @@
       })),
       el("div", { class: "card total" }, el("p", { class: "sum" }, "总共 ", el("span", { class: "num price" }, rm(总(选)))), 成绩(选),
         选.cpu ? el("p", {}, "建议电源：" + 要多少瓦(选) + "W 以上") : null, 错.length ? el("p", { class: "bad" }, "有装不上的地方：" + 错.join("；") + "。点「换一个」换掉其中一样。") : null, 有 && 缺.length ? el("p", {}, "还差：" + 缺.map(function (k) { return 类名[k]; }).join("、")) : 有 && !错.length ? el("p", {}, "这套装得起来。") : null,
-        有 ? 带走(选) : null, 有 ? el("div", { class: "watch" }, el("button", { class: "go", type: "button", onclick: function () { if (window.confirm("全部拿掉，重新来过？")) { 存.set(仓(), "{}"); S.画(); } } }, "全部清掉")) : null),
+        看钮(选), 有 ? 带走(选) : null, 有 ? el("div", { class: "watch" }, el("button", { class: "go", type: "button", onclick: function () { if (window.confirm("全部拿掉，重新来过？")) { 存.set(仓(), "{}"); S.画(); } } }, "全部清掉")) : null),
       警.length ? el("div", { class: "card note" }, 警.map(function (t) { return el("p", {}, t); })) : null,
-      el("p", { class: "lead" }, "想看装好的 3D 样子，可以到 ", el("a", { class: "in", href: "https://buildcores.com", target: "_blank", rel: "noopener" }, "BuildCores"), " 照这张清单拼（开源配件库，英文）。")];
+      null];
   }
   function 下一样(选, 从) {      // 从这一样往后找还没挑的；处理器没核显才催显卡，没送风扇才催散热
     var 起 = 从 ? 序.indexOf(从) + 1 : 0, 要 = function (k) { return 还要(选, k); };
@@ -331,7 +349,7 @@
       出.push(el("h2", {}, "自己组"));
       if (选) {
         出.push(el("p", { class: "lead" }, "互相装得上，剩 " + rm(o.b - 总(选)) + "。" + (序.some(function (k) { return 选[k] && 选[k].x; }) ? "写着缺货的，买之前先问店家。" : "")), el("ol", { class: "list" }, 序.filter(function (k) { return 选[k]; }).map(function (k) { return el("li", {}, el("div", { class: "slot" }, el("div", { class: "slot-h" }, el("span", { class: "slot-n" }, 类名[k])), 行(选[k], null, k === "ram" ? 选.数 : 1, function () { 看件(选[k]); }))); })));
-        var 警 = 提醒(选); 出.push(el("div", { class: "card total" }, el("p", { class: "sum" }, "总共 ", el("span", { class: "num price" }, rm(总(选)))), 成绩(选), o.u === "ai" && 选.gpu && 选.gpu.vr ? el("p", {}, 选.gpu.vr + "GB 显存，大约跑得动 " + Math.round(选.gpu.vr * 0.85 / 0.6) + "B 参数以内的模型（Q4 压缩）。") : null, 带走(选), el("div", { class: "watch" }, el("button", { class: "go free", type: "button", onclick: function () { 存选(选); location.hash = "#/buy/diy"; } }, "拿去自己改"))));
+        var 警 = 提醒(选); 出.push(el("div", { class: "card total" }, el("p", { class: "sum" }, "总共 ", el("span", { class: "num price" }, rm(总(选)))), 成绩(选), o.u === "ai" && 选.gpu && 选.gpu.vr ? el("p", {}, 选.gpu.vr + "GB 显存，大约跑得动 " + Math.round(选.gpu.vr * 0.85 / 0.6) + "B 参数以内的模型（Q4 压缩）。") : null, 看钮(选), 带走(选), el("div", { class: "watch" }, el("button", { class: "go free", type: "button", onclick: function () { 存选(选); location.hash = "#/buy/diy"; } }, "拿去自己改"))));
         if (警.length) 出.push(el("div", { class: "card note" }, 警.map(function (t) { return el("p", {}, t); })));
       } else 出.push(el("p", { class: "card note" }, A.最少 ? "这个预算零买配件组不起来，最少要 " + rm(总(A.最少)) + "。先看下面现成的，或者把预算加上去。" : "这些条件凑不成一台，先看下面现成的。"));
       if (区 === "MY") 出.push(el("h2", {}, "现成整机"), M.length ? 列(M, function (x) { return S.电脑行(x, x.帧 && o.u !== "work" ? "约 " + x.帧 + " 帧（" + 档名[o.r || 0] + "）" : "16GB＋512GB 起里最便宜"); }, 6) : el("p", { class: "empty" }, "这个预算没有合适的整机。"));
@@ -340,7 +358,7 @@
     if (o.k !== "机" && 区 === "MY") 出.push(el("h2", {}, "笔记本"), N.length ? 列(N, function (x) { return S.电脑行(x, x.gpu ? x.gpu : ""); }, 6) : el("p", { class: "empty" }, "这个预算没有合适的笔记本。"), o.u !== "work" && N.length ? el("p", { class: "lead" }, "笔记本的显卡同名但比台式的弱两三成，好处是带得走、连屏幕一起。") : null);
     return 出;
   }
-  function 进(f, 头) { return function (三) { var 我 = S.位().c; 装(我 !== "MY" && window.D["parts_" + 我] ? 我 : "MY"); var L = f(三); return 头 && !(三 && 类[三] && f === 组装页) ? 地头().concat(L) : L; }; }
+  function 进(f, 头) { return function (三) { var 我 = S.位().c; 装(我 !== "MY" && window.D["parts_" + 我] ? 我 : "MY"); var L = f(三); return 头 && !(三 && (类[三] || 三 === "look") && f === 组装页) ? 地头().concat(L) : L; }; }
   装("MY");
   window.拾星组装 = { pick: 进(帮配页, 1), diy: 进(组装页, 1), parts: 进(配件页, 1), 听懂: 听懂, 配: 配, 不合: 不合, 现成: 现成 };
 })();

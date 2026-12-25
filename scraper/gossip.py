@@ -36,7 +36,10 @@ def rss(u, 出处, 带图=False, n=100):
         try:
             刻 = int(email.utils.parsedate_to_datetime(text(g("pubDate"))).timestamp())
         except Exception:
-            刻 = 0
+            try:
+                刻 = int(dt.datetime.fromisoformat(text(g("published")).replace("Z", "+00:00")).timestamp())
+            except ValueError:
+                刻 = 0
         钟 = re.search(r"-(\d{2})(\d{2})\d{5}\.html$", 链) if "news.yahoo.com" in 链 else None
         if 钟 and 刻 and dt.datetime.fromtimestamp(刻, MY).strftime("%H%M") == 钟.group(1) + 钟.group(2):
             刻 += 8 * 3600                          # Yahoo 把世界标准时间写成当地时间，慢了八小时
@@ -81,13 +84,84 @@ Y = "https://%s.news.yahoo.com/rss/%s"
       "case": ("社会案件", lambda: 多((Y % ("tw", "society"), "台湾", False), (Y % ("hk", "hong-kong"), "香港", False), ("https://news.ltn.com.tw/rss/society.xml", "自由时报", False)), 15),
       "odd": ("奇闻怪事", lambda: 多(("https://feeds.feedburner.com/ettoday/novelty", "ETtoday", False), ("https://boingboing.net/feed", "Boing Boing", False)), 10),
       "world": ("国际", lambda: 多((Y % ("hk", "world"), "国际", False), ("https://feeds.bbci.co.uk/zhongwen/simp/rss.xml", "BBC 中文", False)), 15)}
-中国 = {"weibo": ("微博", 微博, 20), "douyin": ("抖音", 抖音, 20), "bili": ("B 站", B站, 20)}      # 网页上默认不显示，要自己到「关于」里打开
+
+
+def 知乎():
+    r = get_json("https://api.zhihu.com/topstory/hot-lists/total?limit=50", 手机)["data"]
+    return [[x["target"]["title"], "https://www.zhihu.com/question/%s" % x["target"]["id"], int(float(re.sub(r"[^\d.]", "", x.get("detail_text") or "") or 0) * 1e4), ""] for x in r]
+
+
+def 贴吧():
+    r = get_json("https://60s.viki.moe/v3/tieba")
+    r = r if isinstance(r, list) else r.get("list") or r.get("data") or r.get("items") or []
+    return [[x["title"], text(x.get("url") or x.get("link") or ""), 0, (x.get("description") or "")[:140]] for x in r]
+
+
+def 蓝天():
+    r = get_json("https://public.api.bsky.app/xrpc/app.bsky.unspecced.getTrends?limit=25")["trends"]
+    return [[x["displayName"], "https://bsky.app" + x["link"], x.get("postCount") or 0, (x.get("description") or "")[:140]] for x in r]
+
+
+def 长毛象():
+    out = []
+    for n in (0, 20, 40):
+        for x in get_json("https://mastodon.social/api/v1/trends/statuses?limit=20&offset=%d" % n):
+            s = text(x["content"])
+            if s and not x["sensitive"] and x["url"].startswith("https://"):
+                out.append([s[:160], x["url"], x["reblogs_count"] + x["favourites_count"], "@" + x["account"]["acct"][:40]])
+        time.sleep(0.6)
+    return out
+
+
+def ptt():
+    """PTT 最热的几个板，新文章按时间排。"""
+    out = []
+    for b, 名 in (("Gossiping", "八卦"), ("joke", "笑话"), ("movie", "电影"), ("Lifeismoney", "省钱"), ("KoreaStar", "韩星"), ("Japan_Travel", "日本旅游"), ("BeautySalon", "美妆"), ("StupidClown", "笨板"), ("NBA", "NBA"), ("C_Chat", "动漫")):
+        try:
+            for x in rss("https://www.ptt.cc/atom/%s.xml" % b, 名, False, 20):
+                if not re.match(r"\[?(公告|协寻)", x[0]):
+                    out.append(x)
+        except Exception as e:
+            print("   PTT", b, str(e)[:40])
+        time.sleep(0.6)
+    return sorted(out, key=lambda x: -x[2])
+
+
+def 黑客新闻():
+    return [[x["title"], x.get("url") if (x.get("url") or "").startswith("https://") else "https://news.ycombinator.com/item?id=" + x["objectID"], x.get("points") or 0, "%d 条讨论" % (x.get("num_comments") or 0)] for x in get_json("https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=60")["hits"] if x.get("title")]
+
+
+def 新产品():
+    out = []
+    for e in re.findall(r"<entry>(.*?)</entry>", get("https://www.producthunt.com/feed"), re.S):
+        g = lambda k: (re.search(r"<%s[^>]*>(.*?)</%s>" % (k, k), e, re.S) or [0, ""])[1]
+        u = re.search(r'<link[^>]*href="(https://www\.producthunt\.com/[^"]+)"', e)
+        说 = text(text(g("content")).split("Discussion")[0])
+        if u and g("title"):
+            out.append([text(g("title")), u.group(1), 0, 说[:140]])
+    return out
+
+
+def 龙虾():
+    return [[x["title"], x["url"] if (x.get("url") or "").startswith("https://") else x["short_id_url"], x["score"], "%d 条讨论" % (x.get("comment_count") or 0)] for x in get_json("https://lobste.rs/hottest.json")]
+
+
+def 开发者():
+    return [[x["title"], x["url"], x["positive_reactions_count"], x["user"]["name"][:40]] for x in get_json("https://dev.to/api/articles?top=7&per_page=80")]
+
+
+def 抱脸空间():
+    return [[(x.get("cardData") or {}).get("title") or x["id"].split("/")[-1], "https://huggingface.co/spaces/" + x["id"], x.get("likes") or 0, ((x.get("cardData") or {}).get("short_description") or x["id"])[:120]] for x in get_json("https://huggingface.co/api/spaces?sort=trendingScore&limit=80&full=true") if not x.get("private")]
+
+
+平台 = {"hn": ("Hacker News", 黑客新闻, 20), "phunt": ("Product Hunt", 新产品, 15), "lobs": ("Lobsters", 龙虾, 15), "devto": ("DEV", 开发者, 15), "hfs": ("Hugging Face", 抱脸空间, 20),
+      "douyin": ("抖音", 抖音, 20), "weibo": ("微博", 微博, 20), "bili": ("B 站", B站, 20), "zhihu": ("知乎", 知乎, 10), "tieba": ("贴吧", 贴吧, 8), "bsky": ("Bluesky", 蓝天, 8), "masto": ("Mastodon", 长毛象, 10), "ptt": ("PTT", ptt, 30)}      # 不分地区的平台，在「选 App」那一页
 
 
 def run():
     旧, out, 新 = load("live/gossip.json", {}), {"lists": {}, "times": {}}, 0
     out["times"] = 旧.get("times", {})
-    for k, (名, f, 最少) in {**来源, **中国}.items():
+    for k, (名, f, 最少) in {**来源, **平台}.items():
         try:
             L = [x for x in f() if x[0] and not 不放.search(x[0] + " " + str(x[3]))]
             if len(L) < 最少:

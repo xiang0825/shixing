@@ -148,15 +148,44 @@ def ios(out):
     out["iapps"] = {k: 料[k] for k in 用 if k in 料}
 
 
+def gog(out):
+    L = []
+    for 页 in (1, 2, 3):
+        for p in get_json("https://catalog.gog.com/v1/catalog?limit=48&order=desc:trending&productType=in:game&countryCode=MY&currencyCode=USD&locale=en-US&page=%d" % 页)["products"]:
+            价 = p.get("price") or {}
+            L.append({k: v for k, v in {"n": p["title"], "p": 价.get("final", ""), "o": 价.get("base", "") if 价.get("base") != 价.get("final") else "", "off": (价.get("discount") or "").strip("-"), "s": round((p.get("reviewsRating") or 0) / 10, 1), "y": (p.get("releaseDate") or "")[:4], "im": (p.get("coverHorizontal") or "").replace("http://", "https://"), "u": p["storeLink"], "g": [g["name"] for g in (p.get("genres") or [])[:3]]}.items() if v})
+        time.sleep(1.2)
+    if len(L) < 40:
+        raise RuntimeError("GOG 只有 %d 个" % len(L))
+    out["gog"] = L
+
+
+def itch(out):
+    L = []
+    for 榜, u in (("卖得最好", "top-sellers"), ("评分最高", "top-rated"), ("新的好游戏", "new-and-popular")):
+        for i in re.findall(r"<item>(.*?)</item>", get("https://itch.io/games/%s.xml" % u), re.S):
+            g = lambda k: text((re.search(r"<%s>(.*?)</%s>" % (k, k), i, re.S) or [0, ""])[1])
+            名, 标 = g("title"), re.findall(r"\[([^\]]+)\]", g("title"))
+            if re.search(r"nsfw|adult|18\+|hentai|erotic|lewd|porn", 名 + g("description"), re.I) or not g("link").startswith("https://"):
+                continue
+            图 = re.search(r"https://img\.itch\.zone/[^\s\"<>&]+", i)
+            价 = next((x for x in 标 if x.startswith("$")), "")
+            L.append({k: v for k, v in {"n": re.sub(r"\s*\[.*$", "", 名), "p": 价 or "免费", "b": 榜, "im": g("imageurl") or (图.group(0) if 图 else ""), "u": g("link"), "g": [x for x in 标 if not re.search(r"^\$|% Off|Windows|macOS|Linux|Android|Free", x)][:2]}.items() if v})
+        time.sleep(1.5)
+    if len(L) < 20:
+        raise RuntimeError("itch.io 只有 %d 个" % len(L))
+    out["itch"] = L
+
+
 def run():
     旧, out, 新, 时 = load("games.json", {}), {}, 0, load("games.json", {}).get("times", {})
-    for 名, f, 键 in (("Steam", steam, ("steam", "apps")), ("Epic", epic, ("epic",)), ("iPhone 游戏榜", ios, ("ios", "iapps"))):
+    for 名, f, 键 in (("Steam", steam, ("steam", "apps")), ("Epic", epic, ("epic",)), ("iPhone 游戏榜", ios, ("ios", "iapps")), ("GOG", gog, ("gog",)), ("itch.io", itch, ("itch",))):
         try:
             f(out); 时[名] = now().strftime("%Y-%m-%d %H:%M"); 新 += 1
         except Exception as e:
             print(名, "没抓到，用上次的：", str(e)[:140])
             for k in 键:
-                out[k] = 旧.get(k, {} if k != "epic" else [])
+                out[k] = 旧.get(k, {} if k not in ("epic", "gog", "itch") else [])
     if not 新:
         raise RuntimeError("游戏榜这次都没抓到")
     out["awards"], out["times"], out["updated"] = load("game_awards.json", {}), 时, now().strftime("%Y-%m-%d %H:%M")

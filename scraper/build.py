@@ -38,7 +38,7 @@ def github():
             for x in L[:多 or None]:
                 r, z = 库.setdefault(x["n"], {}), zh.get(x["n"])
                 r.update({"s": x["s"] or r.get("s", 0), "l": x.get("l") or r.get("l", "")})
-                r["d"] = z["z"] if z else x["d"] or r.get("d", "")
+                r["d"] = z["z"] if z and z["z"] else x["d"] or r.get("d", "")
                 if x.get("c"):
                     r["c"] = x["c"]
                 榜[k].append([x["n"], x.get("u") or 0])
@@ -61,13 +61,33 @@ def 热榜们():
             出.append(x[:5] + [""] * (5 - len(x)) + [z] if z else x)
         return 出
     for cc, h in 热.items():
-        份 = {k: 加译(v, 3 if k == "g" else 0) if k in ("g", "news", "vi", "tt", "fb", "ig") else v for k, v in h.items() if k != "t"}
+        份 = {k: 加译(v, 3 if k == "g" else 0) if k in ("g", "news", "vi", "tt", "fb", "ig", "th", "l8", "yt", "mv") else v for k, v in h.items() if k != "t"}
         份["t"] = h.get("t", {})
         份["jb"], 份["us"] = 职["by"].get(cc, [])[:8], 旧.get(cc, [])[:8]
         大["d-hot-%s.js" % cc] = 写("d-hot-%s.js" % cc, "hot_" + cc, 份)
     if 瓜:
-        瓜 = dict(瓜, lists={k: 加译(v) for k, v in 瓜["lists"].items()})
+        瓜 = dict(瓜, lists={k: 加译(v, 3 if k in ("phunt", "hfs") else 0) for k, v in 瓜["lists"].items()})
     大["d-gossip.js"] = 写("d-gossip.js", "gossip", 瓜)
+    return 大
+
+
+def 戏院们():
+    c, 译, tv = load("live/cinema.json", {}), load("live/titles.json", {}), load("media.json", {}).get("items", {})
+    大, my = {}, c.get("my") or {}
+    if my:
+        名 = {re.sub(r"\W", "", (x.get("o") or x["n"]).lower()): x for k, x in tv.items() if k[0] == "c"}      # GSC 那边查到的中文名和海报，补上
+        for f in list(my["films"].values()) + my["soon"]:
+            g = 名.get(re.sub(r"\W", "", f["n"].lower()))
+            if g and g.get("o") and not f.get("zh"):
+                f["zh"] = g["n"]
+            if g and g.get("im") and not f.get("im"):
+                f["im"] = g["im"]
+            f["s"] = 译.get(f.get("s", "")) or f.get("s", "")
+        import cinema
+        大["d-cine-MY.js"] = 写("d-cine-MY.js", "cine_MY", dict(my, site=cinema.官网, at=c["times"].get("马来西亚场次", "")))
+    for cc, L in (c.get("osm") or {}).items():
+        if cc != "MY":
+            大["d-cine-%s.js" % cc] = 写("d-cine-%s.js" % cc, "cine_" + cc, {"cinemas": L})
     return 大
 
 
@@ -123,14 +143,25 @@ def run():
          "nf": [], "steam": S.get("hot", [])[:12], "apps": {str(a): A[str(a)] for a in S.get("hot", [])[:12] if str(a) in A}, "epic": 游.get("epic", []), "drop": 降(pc["list"] + 手, 8)}
     职大, 职况 = 职缺()
     二 = load("live/used.json", {"by": {}, "times": {}})
+    my, 几 = load("live/cinema.json", {}).get("my") or {}, {}
+    for S in (my.get("show") or {}).values():
+        for k in S:
+            几[k] = 几.get(k, 0) + 1
+    首["cine"] = [[k, my["films"][k].get("zh") or my["films"][k]["n"], my["films"][k].get("im", ""), "%d 家戏院在放" % n] for k, n in sorted(几.items(), key=lambda a: -a[1])[:16]]
     游["awards"] = load("game_awards.json", {})
     时 = {"GitHub 榜": 主["updated"], "吃瓜和热榜": load("live/gossip.json", {}).get("updated", ""), "找工作": 职况.get("updated", ""), **{k + "（二手）": v for k, v in 二["times"].items()}, **pc["shops"], **{k + "（配件）": v for k, v in 件.get("shops", {}).items()}, **{k + "（手机）": v for k, v in ph.get("shops", {}).items()}, **{k + "（外设）": v for k, v in 外.get("shops", {}).items()},
          **tv.get("times", {}), **游.get("times", {}), **书.get("times", {}), "本地模型": m.get("updated", "")}
-    大 = {"data.js": 写("data.js", None, {"built": now().strftime("%Y-%m-%d %H:%M"), "gh": 小, "ai": {"updated": m.get("updated", ""), "list": m.get("list", []), "picks": load("model_picks.json", [])}, "home": 首, "times": 时, "jobs": 职况, "partcc": [c for c, v in load("live/parts_region.json", {}).items() if c != "MY" and len(v["list"]) > 150]}),
+    大 = {"data.js": 写("data.js", None, {"built": now().strftime("%Y-%m-%d %H:%M"), "gh": 小, "ai": {"updated": m.get("updated", ""), "list": m.get("list", []), "picks": load("model_picks.json", [])}, "home": 首, "times": 时, "jobs": 职况, "cinecc": [c for c, L in (load("live/cinema.json", {}).get("osm") or {}).items() if L], "partcc": [c for c, v in load("live/parts_region.json", {}).items() if c != "MY" and len(v["list"]) > 150]}),
          "d-gh.js": 写("d-gh.js", "ghm", 主), "d-ghc.js": 写("d-ghc.js", "ghc", 分), "d-used.js": 写("d-used.js", "used", 二),
          "d-pc.js": 写("d-pc.js", "pc", pc), "d-ph.js": 写("d-ph.js", "ph", {"updated": ph.get("updated", ""), "shops": ph.get("shops", {}), "list": 手, "best": ph.get("best", []), "brands": ph.get("brands", [])}),
          "d-tv.js": 写("d-tv.js", "tv", {k: tv.get(k, {}) for k in ("items", "lists", "times", "nf_week")}), "d-game.js": 写("d-game.js", "game", 游), "d-book.js": 写("d-book.js", "book", 书), "d-gear.js": 写("d-gear.js", "gear", 外)}
     大.update(热榜们()); 大.update(职大)
+    台 = {}
+    for x in load("live/tvplat.json", {}).get("list", []):
+        台.setdefault(x["p"], []).append({k: v for k, v in x.items() if k not in ("p", "w")})
+    大["d-tvp.js"] = 写("d-tvp.js", "tvp", dict(sorted(台.items(), key=lambda a: -len(a[1]))))
+    影大 = 戏院们()
+    大.update(影大)
     if 件:
         import parts
         区件 = load("live/parts_region.json", {})

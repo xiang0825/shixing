@@ -28,7 +28,7 @@ def lowyat(页=8):
             图 = re.search(r'id="forum_topic_thumb"><img src="(https://[^"]+)"', 块)
             标 = [text(x) for x in re.findall(r'<a class="label[^"]*"[^>]*>(.*?)</a>', 块)]
             刻 = re.search(r'id="forum_topic_lastaction">.*?<br />\s*(.*?)\s*</span>', 块, re.S)
-            if 开 and time.time() - 开 > 400 * 86400 or "Vouchers" in 标:              # 置顶的老帖、卖账号卖序号的不要
+            if 开 and time.time() - 开 > 400 * 86400 or "Vouchers" in 标 or re.search(r"premium|account|subscription|\btoken|netflix|spotify|chatgpt|gemini|claude|canva|licen[cs]e key|office 365|\bvpn\b|apple one|software", 名, re.I):              # 置顶的老帖、卖账号卖序号的不要
                 continue
             全 = 名 + " " + text(说.group(1) if 说 else "")
             价 = re.search(r"\bRM\s?(\d[\d,]{1,6})", 全, re.I)

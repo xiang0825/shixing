@@ -1,15 +1,16 @@
-# GitHub 榜每小时更新一次；其他（电脑、手机、影视、模型）每天早上 7:20 和晚上 7:20 各一次（马来西亚时间）。
-# 也可以在网页上手动点「Run workflow」，那是全部更新。
+# 热榜、吃瓜、GitHub、二手每小时一次；其他每天早上 7:20 和晚上 7:20 各一次（马来西亚时间）。
+# GitHub 自己的定时常常迟到甚至不来，所以每次更新完会叫 tick.yml 倒数 55 分钟，时间到没有别的更新就再来一次。
+# 也可以在网页上手动点「Run workflow」：空着是全部更新，填「书」「戏院」这种就只抓一样。
 name: 更新拾星
 on:
   schedule:
     - cron: "20 23 * * *"
     - cron: "20 11 * * *"
-    - cron: "47 * * * *"          # 只抓 GitHub 榜、吃瓜、热榜、二手
+    - cron: "47 * * * *"
   workflow_dispatch:
     inputs:
       only:
-        description: 只抓一样（例如：书、配件、影视），空着就全部抓
+        description: 只抓一样（书、配件、影视、戏院…），github＝每小时那一套，空着就全部抓
         required: false
         default: ""
   push:
@@ -19,17 +20,20 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  actions: write
 concurrency:
   group: update
   cancel-in-progress: false
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     env:
       ONLY: ${{ inputs.only }}
-      HOURLY: ${{ github.event.schedule == '47 * * * *' }}
+      HOURLY: ${{ github.event.schedule == '47 * * * *' || inputs.only == 'github' }}
       ONLY_BUILD: ${{ github.event_name == 'push' }}      # 推上来的改动只重新合成，不重抓，一分钟就上线
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -43,38 +47,8 @@ jobs:
           path: data/live
           key: live2-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: live2-
-      - name: 拿翻译用的小模型（存着，不用每次下载）
-        id: cache
-        if: github.event_name != 'push'
-        uses: actions/cache@v6
-        with:
-          path: ~/llama
-          key: llama-b13710-qwen35-4b-q4km
-      - name: 第一次才下载
-        if: github.event_name != 'push' && steps.cache.outputs.cache-hit != 'true'
-        continue-on-error: true
-        run: |
-          rm -rf /tmp/l ~/llama && mkdir -p /tmp/l && cd /tmp/l      # 全部好了才搬过去，下载到一半的不会被存起来
-          curl -fsSL --retry 3 --connect-timeout 20 --speed-time 30 --speed-limit 10240 --max-time 180 -o l.tgz https://github.com/ggml-org/llama.cpp/releases/download/b13710/llama-b13710-bin-ubuntu-x64.tar.gz
-          curl -fsSL --retry 3 --connect-timeout 20 --speed-time 30 --speed-limit 10240 --max-time 600 -o model.gguf https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf
-          echo "6ba5cdcfdaba4168a839c376a87619314eaa0fa2722d8e2653572556d8387c1c  l.tgz
-          00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4  model.gguf" | sed 's/^ *//' | sha256sum -c -
-          tar xzf l.tgz --strip-components=1 && rm l.tgz && mv /tmp/l ~/llama
-      - name: 开翻译
-        if: github.event_name != 'push'
-        continue-on-error: true
-        run: |
-          cd ~/llama || exit 0
-          S=$(find . -name llama-server -type f | head -1)
-          LD_LIBRARY_PATH="$(dirname "$S")" nohup "$S" -m model.gguf -c 6144 -np 3 --host 127.0.0.1 --port 8080 > /tmp/llama.log 2>&1 &
-          for i in $(seq 60); do curl -fs http://127.0.0.1:8080/health > /dev/null && exit 0; sleep 2; done
-          tail -5 /tmp/llama.log
-      - name: 抓资料、翻译、做网页
+      - name: 抓资料、做网页
         id: grab
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          LLAMA_URL: http://127.0.0.1:8080
-          TRANSLATE_SECONDS: '600'
         run: |
           FULL=1; for f in github gossip hot used jobs; do [ -f data/live/$f.json ] || FULL=0; done
           if [ $FULL = 0 ]; then python3 scraper/run_all.py          # 上一轮的不见了：不管是哪一种都全部抓，不发布缺一半的网页
@@ -82,7 +56,7 @@ jobs:
           elif [ "$HOURLY" = true ]; then python3 scraper/run_all.py github
           else python3 scraper/run_all.py "$ONLY"; fi
           cp -R site /tmp/site            # 做好的网页另存一份再动仓库，存资料出什么事都照样发布
-      - name: 留给下一小时接着用
+      - name: 留给下一轮接着用
         if: steps.grab.outputs.fresh == 'true'
         continue-on-error: true
         uses: actions/cache/save@v6
@@ -98,18 +72,19 @@ jobs:
       - id: deploy
         if: steps.grab.outputs.fresh == 'true'
         uses: actions/deploy-pages@v5
+      - name: 叫人翻译，再倒数一小时
+        if: always()
+        continue-on-error: true
+        run: |
+          gh workflow run tick.yml --ref main
+          if [ "$(python3 scraper/translate.py 数 || echo 0)" -gt 0 ]; then gh workflow run translate.yml --ref main; fi
       - name: 存下今天的资料（才看得出降价；放最后，存不成会亮红灯，网页已经先发布了）
         if: github.event_name != 'push' && steps.grab.outputs.fresh == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ "$HOURLY" = true ]; then
-            # 每小时那次只存新翻译，别的不存：不然仓库一年会多几千次提交
-            git add data/zh.json; MSG=新翻译
-          else
-            git add data; MSG=资料更新
-          fi
+          git add data
           git diff --cached --quiet && exit 0
-          git commit -q -m "$MSG $(TZ=Asia/Kuala_Lumpur date '+%m-%d %H:%M')"
+          git commit -q -m "资料更新 $(TZ=Asia/Kuala_Lumpur date '+%m-%d %H:%M')"
           git reset -q --hard                               # 合成时改到的 index.html 不存，不然拉不下来
           git pull -q --rebase -X theirs && git push        # 撞上别的改动时，以刚抓到的资料为准

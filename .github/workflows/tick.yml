@@ -1,0 +1,19 @@
+# 备用闹钟：environment「hourly」会先等 55 分钟（不占机器），时间到就叫下一次更新。
+# 每次有更新跑完都会重新叫它，旧的那个自动取消，所以一直只有一个在倒数。
+name: 闹钟
+on:
+  workflow_dispatch:
+permissions:
+  actions: write
+concurrency:
+  group: tick
+  cancel-in-progress: true
+jobs:
+  next:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: hourly
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - run: gh workflow run update.yml -R "$GITHUB_REPOSITORY" --ref main -f only=github

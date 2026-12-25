@@ -1,0 +1,111 @@
+# 四台机器同时翻译，翻好并在一起再发布一次。更新跑完、还有没翻的才会叫它。
+name: 翻译
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+  actions: write
+concurrency:
+  group: translate
+  cancel-in-progress: false
+jobs:
+  part:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/cache/restore@v6
+        with:
+          path: data/live
+          key: live2-none
+          restore-keys: live2-
+      - name: 拿翻译模型（存着，不用每次下载）
+        id: cache
+        uses: actions/cache@v6
+        with:
+          path: ~/llama
+          key: llama-b13710-hymt3-18b-q4km
+      - name: 第一次才下载
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          rm -rf /tmp/l ~/llama && mkdir -p /tmp/l && cd /tmp/l      # 全部好了才搬过去，下载到一半的不会被存起来
+          curl -fsSL --retry 3 --connect-timeout 20 --speed-time 30 --speed-limit 10240 --max-time 180 -o l.tgz https://github.com/ggml-org/llama.cpp/releases/download/b13710/llama-b13710-bin-ubuntu-x64.tar.gz
+          curl -fsSL --retry 3 --connect-timeout 20 --speed-time 30 --speed-limit 10240 --max-time 600 -o model.gguf https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/resolve/main/Hy-MT3-1.8B-Q4_K_M.gguf
+          echo "6ba5cdcfdaba4168a839c376a87619314eaa0fa2722d8e2653572556d8387c1c  l.tgz
+          bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942  model.gguf" | sed 's/^ *//' | sha256sum -c -
+          tar xzf l.tgz --strip-components=1 && rm l.tgz && mv /tmp/l ~/llama
+      - name: 翻
+        env:
+          TRANSLATE_SECONDS: "720"
+        run: |
+          S=$(find ~/llama -name llama-server -type f | head -1)
+          LD_LIBRARY_PATH="$(dirname "$S")" nohup "$S" -m ~/llama/model.gguf -c 6144 -np 4 --jinja --host 127.0.0.1 --port 8080 > /tmp/llama.log 2>&1 &
+          for i in $(seq 60); do curl -fs http://127.0.0.1:8080/health > /dev/null && break; sleep 2; done
+          python3 scraper/translate.py 分 ${{ matrix.n }} 4 /tmp/out-${{ matrix.n }}.json || { tail -5 /tmp/llama.log; exit 1; }
+      - uses: actions/upload-artifact@v5
+        with:
+          name: tr-${{ matrix.n }}
+          path: /tmp/out-${{ matrix.n }}.json
+          retention-days: 1
+  publish:
+    needs: part
+    if: always() && needs.part.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: update            # 跟更新排队，不会同时发布
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/cache/restore@v6
+        with:
+          path: data/live
+          key: live2-none
+          restore-keys: live2-
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: tr-*
+          path: /tmp/tr
+      - name: 并进来、做网页
+        run: |
+          python3 scraper/translate.py 合 /tmp/tr
+          python3 scraper/build.py
+          cp -R site /tmp/site
+      - uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: data/live
+          key: live2-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: /tmp/site
+      - id: deploy
+        uses: actions/deploy-pages@v5
+      - name: 存下翻好的；还剩很多就再来一轮
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          LEFT=$(python3 scraper/translate.py 数 || echo 0)
+          git add data/zh.json
+          if ! git diff --cached --quiet; then
+            git commit -q -m "新翻译 $(TZ=Asia/Kuala_Lumpur date '+%m-%d %H:%M')"
+            git reset -q --hard
+            git pull -q --rebase -X theirs && git push
+          fi
+          if [ "$LEFT" -gt 400 ]; then gh workflow run translate.yml --ref main; fi
