@@ -171,6 +171,13 @@ def 电玩():
     return 大, {**店.get("times", {}), "我的世界": m.get("updated", "")}
 
 
+def 看的():
+    """漫画小说每天更新的。日文、英文书名有翻好的就附上。"""
+    r, 译 = load("live/reads.json", {}), load("tr/titles.json", {})
+    加 = lambda L, i: [x + [""] * (i - len(x)) + [译.get(x[0]) or ""] if 译.get(x[0]) else x for x in L]
+    return {"d-read.js": 写("d-read.js", "read", {"times": r.get("times", {}), "wt": r.get("wt", {}), "mirror": r.get("mirror", {}), "syo": 加(r.get("syo", []), 5), "se": r.get("se", [])})}, r.get("times", {})
+
+
 def 降(L, n):
     def 幅(x):
         真 = (x["b"] - x["p"]) / x["b"] if x.get("b", 0) > x["p"] else 0
@@ -198,6 +205,7 @@ def run():
          "nf": [], "steam": S.get("hot", [])[:12], "apps": {str(a): A[str(a)] for a in S.get("hot", [])[:12] if str(a) in A}, "epic": 游.get("epic", []), "drop": 降(pc["list"] + 手, 8)}
     职大, 职况 = 职缺()
     玩大, 玩时 = 电玩()
+    读大, 读时 = 看的()
     热大, 台数 = 热榜们()                                    # 每个 App 有几条：没有的就不给点进去看空白页
     二 = load("live/used.json", {"by": {}, "times": {}})
     my, 几 = load("live/cinema.json", {}).get("my") or {}, {}
@@ -209,12 +217,12 @@ def run():
     首["cine"] = [[k, my["films"][k].get("zh") or my["films"][k]["n"], my["films"][k].get("im", ""), "%d 家戏院在放" % n] for k, n in sorted(几.items(), key=lambda a: -a[1])[:16]]
     游["awards"] = load("game_awards.json", {})
     时 = {"GitHub 榜": 主["updated"], "吃瓜和热榜": load("live/gossip.json", {}).get("updated", ""), "找工作": 职况.get("updated", ""), **{k + "（二手）": v for k, v in 二["times"].items()}, **pc["shops"], **{k + "（配件）": v for k, v in 件.get("shops", {}).items()}, **{k + "（手机）": v for k, v in ph.get("shops", {}).items()}, **{k + "（外设）": v for k, v in 外.get("shops", {}).items()},
-         **tv.get("times", {}), **游.get("times", {}), **玩时, **书.get("times", {}), "本地模型": m.get("updated", "")}
+         **tv.get("times", {}), **游.get("times", {}), **玩时, **读时, **书.get("times", {}), "本地模型": m.get("updated", "")}
     大 = {"data.js": 写("data.js", None, {"built": now().strftime("%Y-%m-%d %H:%M"), "gh": 小, "ai": {"updated": m.get("updated", ""), "list": m.get("list", []), "picks": load("model_picks.json", [])}, "home": 首, "appn": 台数, "papern": {cc: sum(1 for x in L if (load("live/papers.json", {}).get("by", {}).get(cc) or {}).get(x[0])) for cc, L in load("papers.json", {}).items() if not cc.startswith("STAR")}, "times": 时, "jobs": 职况, "cinecc": sorted({c for c, L in (load("live/cinema.json", {}).get("osm") or {}).items() if L} | ({"MY"} if load("live/cinema.json", {}).get("my") else set())), "partcc": [c for c, v in load("live/parts_region.json", {}).items() if c != "MY" and len(v["list"]) > 150]}),
          "d-gh.js": 写("d-gh.js", "ghm", 主), "d-ghc.js": 写("d-ghc.js", "ghc", 分), "d-used.js": 写("d-used.js", "used", 二),
          "d-pc.js": 写("d-pc.js", "pc", pc), "d-ph.js": 写("d-ph.js", "ph", {"updated": ph.get("updated", ""), "shops": ph.get("shops", {}), "list": 手, "best": ph.get("best", []), "brands": ph.get("brands", [])}),
          "d-tv.js": 写("d-tv.js", "tv", {k: tv.get(k, {}) for k in ("items", "lists", "times", "nf_week")}), "d-game.js": 写("d-game.js", "game", 游), "d-book.js": 写("d-book.js", "book", 书), "d-gear.js": 写("d-gear.js", "gear", 外)}
-    大.update(热大); 大.update(职大); 大.update(玩大)
+    大.update(热大); 大.update(职大); 大.update(玩大); 大.update(读大)
     台 = {}
     for x in load("live/tvplat.json", {}).get("list", []):
         台.setdefault(x["p"], []).append({k: v for k, v in x.items() if k not in ("p", "w")})
@@ -248,7 +256,7 @@ def run():
                 大["parts-%s.js" % cc] = 写("parts-%s.js" % cc, "parts_" + cc, v)
         大["parts.js"] = 写("parts.js", "parts", {"updated": 件["updated"], "shops": 件["shops"], "cats": 件["cats"], "list": [{k: v for k, v in x.items() if v} for x in 件["list"]],
                                               "gpu": {k: list(v) for k, v in parts.显卡表.items()}, "cpu": {k: list(v[:2]) for k, v in parts.处理器表.items()}})
-    少 = {"data.js": 15, "d-gh.js": 100, "d-gossip.js": 60, "d-news-MY.js": 60, "d-news-WW.js": 40, "d-hot-MY.js": 60, "d-xhs.js": 30, "d-cine-MY.js": 25, "d-tv.js": 60, "d-tvp.js": 80, "d-game.js": 120, "d-steam.js": 40, "d-shop.js": 30, "d-xbox.js": 60, "d-mc.js": 40, "d-pc.js": 100, "d-ph.js": 40, "d-gear.js": 100, "parts.js": 120, "d-book.js": 80, "d-used.js": 5, "d-job-MY.js": 60}
+    少 = {"data.js": 15, "d-gh.js": 100, "d-gossip.js": 60, "d-news-MY.js": 60, "d-news-WW.js": 40, "d-hot-MY.js": 60, "d-xhs.js": 30, "d-cine-MY.js": 25, "d-tv.js": 60, "d-tvp.js": 80, "d-game.js": 120, "d-steam.js": 40, "d-shop.js": 30, "d-xbox.js": 60, "d-mc.js": 40, "d-read.js": 40, "d-pc.js": 100, "d-ph.js": 40, "d-gear.js": 100, "parts.js": 120, "d-book.js": 80, "d-used.js": 5, "d-job-MY.js": 60}
     空 = ["%s 只有 %s KB" % (k, 大.get(k, 0)) for k, n in 少.items() if (大.get(k) or 0) < n]
     if 空:                                          # 点进去会是空白的，宁可不发布，网站停在上一个好的
         raise RuntimeError("资料不齐，这次不发布：" + "；".join(空))

@@ -115,7 +115,7 @@ def 排队():
                     标(L, False, 5 if n else None)
         if n:
             项(["new_year", "top"]); 标(瓜.get("masto"))
-            项([k for k in 榜 if k.startswith(("daily_l", "weekly_l", "monthly_l"))])
+            标(load("live/reads.json", {}).get("syo")); 项([k for k in 榜 if k.startswith(("daily_l", "weekly_l", "monthly_l"))])
     游项(900, None); 项(list(榜))
     return 出
 

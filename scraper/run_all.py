@@ -4,16 +4,16 @@ python3 scraper/run_all.py github   只更新 GitHub 榜、吃瓜、热榜、二
 python3 scraper/run_all.py 书       只抓一样（名字看下面那张表）"""
 import datetime
 import concurrent.futures as F, os, shutil, sys, threading, time, traceback
-import books, build, cinema, games, gear, github_rank, gossip, hot, jobs, mc, media, models_rank, papers, parts, parts_region, pc_price, pcshop, phone_price, social, steamsale, tvplat, used
+import books, build, cinema, games, gear, github_rank, gossip, hot, jobs, mc, media, models_rank, papers, parts, parts_region, pc_price, pcshop, phone_price, reads, social, steamsale, tvplat, used
 from common import DATA, load, now, save
 
-补 = {"戏院": "cinema.json", "各平台的剧": "tvplat.json", "地区配件": "parts_region.json", "Steam 折扣": "steam.json", "电脑平台": "pcshop.json", "我的世界": "mc.json", "小红书和 Lemon8": "social.json", "媒体": "papers.json"}
+补 = {"戏院": "cinema.json", "各平台的剧": "tvplat.json", "地区配件": "parts_region.json", "Steam 折扣": "steam.json", "电脑平台": "pcshop.json", "我的世界": "mc.json", "小红书和 Lemon8": "social.json", "媒体": "papers.json", "漫画小说": "reads.json"}
 
-全部 = (("GitHub", github_rank.run), ("吃瓜", gossip.run), ("热榜", hot.run), ("二手", used.run), ("戏院", cinema.run), ("找工作", jobs.run), ("电脑价格", pc_price.run), ("配件", parts.run), ("地区配件", parts_region.run), ("手机价格", phone_price.run), ("外设", gear.run), ("影视", media.run), ("各平台的剧", tvplat.run), ("游戏", games.run), ("Steam 折扣", steamsale.run), ("电脑平台", pcshop.run), ("我的世界", mc.run), ("小红书和 Lemon8", social.run), ("媒体", papers.run), ("书", books.run), ("本地模型", models_rank.run))
+全部 = (("GitHub", github_rank.run), ("吃瓜", gossip.run), ("热榜", hot.run), ("二手", used.run), ("戏院", cinema.run), ("找工作", jobs.run), ("电脑价格", pc_price.run), ("配件", parts.run), ("地区配件", parts_region.run), ("手机价格", phone_price.run), ("外设", gear.run), ("影视", media.run), ("各平台的剧", tvplat.run), ("游戏", games.run), ("Steam 折扣", steamsale.run), ("电脑平台", pcshop.run), ("我的世界", mc.run), ("小红书和 Lemon8", social.run), ("媒体", papers.run), ("漫画小说", reads.run), ("书", books.run), ("本地模型", models_rank.run))
 
 
 # 同一群里的一个接一个（同一家网站不能同时读），群和群之间一起跑
-群 = (("GitHub",), ("吃瓜", "热榜"), ("二手", "找工作"), ("戏院",), ("电脑价格", "配件", "手机价格", "外设", "书"), ("影视", "游戏", "Steam 折扣", "电脑平台", "本地模型"), ("我的世界",), ("小红书和 Lemon8",), ("媒体",), ("各平台的剧",), ("地区配件",))
+群 = (("GitHub",), ("吃瓜", "热榜"), ("二手", "找工作"), ("戏院",), ("电脑价格", "配件", "手机价格", "外设", "书"), ("影视", "游戏", "Steam 折扣", "电脑平台", "本地模型"), ("我的世界",), ("小红书和 Lemon8",), ("媒体", "漫画小说"), ("各平台的剧",), ("地区配件",))
 
 
 最多秒 = int(os.environ.get("GRAB_SECONDS", "1560"))
@@ -56,7 +56,7 @@ def 主(只抓=""):
         save("last_full.json", {"t": now().strftime("%Y-%m-%d %H:%M"), "bad": 坏})
     if 全抓:                                       # 仓库里留一份备份，七天换一次（天天换仓库会太大）
         日 = load("keep/when.json", {})
-        for f in ("cinema", "mc", "parts_region", "pcshop", "social", "steam", "tvplat", "gossip", "papers"):
+        for f in ("cinema", "mc", "parts_region", "pcshop", "social", "steam", "tvplat", "gossip", "papers", "reads"):
             新的 = os.path.join(DATA, "live", f + ".json")
             if os.path.exists(新的) and 日.get(f, "") < (now() - datetime.timedelta(days=7)).strftime("%Y-%m-%d"):
                 shutil.copy(新的, os.path.join(DATA, "keep", f + ".json")); 日[f] = now().strftime("%Y-%m-%d")
