@@ -5,7 +5,7 @@ import parts
 from common import *
 
 店们 = {"PH": (("DynaQuest", "dynaquestpc.com", 16), ("PCX", "pcx.com.ph", 13), ("EasyPC", "easypc.com.ph", 31)), "IN": (("EliteHubs", "elitehubs.com", 45),), "MY": (("All IT", "www.allithypermarket.com.my", 8),)}
-钱名 = {"PH": "菲律宾比索", "IN": "印度卢比", "MY": "马来西亚令吉"}
+钱名 = {"TW": "新台币", "PH": "菲律宾比索", "IN": "印度卢比", "MY": "马来西亚令吉"}
 倍 = {"PH": 14, "IN": 21, "MY": 1}
 种 = (("cpu", r"^processor|^proce$"), ("mb", r"^motherboards?$|^mothe$"), ("ram", r"^ram$|^memory$|^udimm$"), ("gpu", r"^graphics? cards?$|^vga$"), ("ssd", r"^ssd|^hdd ssd$|solid state|^hard disk$|^hdd internal$|^hddint3|^hdd$"),
       ("psu", r"^psu$|power suppl"), ("case", r"^chassis$|^pc ca(?:se|binet)$"), ("cool", r"cpu cooling|liquid cooler|air cooler|pc cooler|cooling solutions|cooling parts|^coole$"), ("mon", r"^display$|monitor|^lcd$"))
@@ -117,6 +117,16 @@ def run():
             一 += v
             time.sleep(3)
         出[cc] = {"updated": now().strftime("%Y-%m-%d %H:%M"), "cur": 钱名[cc], "shops": 店况, "list": 一}
+    try:
+        import coolpc
+        v = coolpc.全部()
+        if len(v) < 800:
+            raise ValueError("只认出 %d 件" % len(v))
+        出["TW"] = {"updated": now().strftime("%Y-%m-%d %H:%M"), "cur": 钱名["TW"], "shops": {"原价屋": now().strftime("%Y-%m-%d %H:%M")}, "list": v}; 好 += 1
+    except Exception as e:
+        print("地区配件 原价屋没抓到，用上次的：", str(e)[:100])
+        if 旧.get("TW"):
+            出["TW"] = 旧["TW"]
     if not 好:
         raise RuntimeError("其他地区的配件这次都没抓到")
     save("live/parts_region.json", 出)

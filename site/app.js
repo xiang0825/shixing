@@ -274,6 +274,30 @@ var 看着 = [];
       el("span", { class: "meta" }, el("span", {}, x.s), x.x ? el("span", { class: "tag warn" }, "缺货") : null, x.pre ? el("span", { class: "tag warn" }, "预购") : null, x.used || x.us ? el("span", { class: "tag warn" }, "二手或样品") : null, x.alt && x.alt[0] < x.p ? el("span", { class: "down" }, x.alt[1] + " 只要 " + rm(x.alt[0])) : null)));
     行.东 = { k: "buy", t: x.s, n: x.n, im: x.im, u: x.u, p: x.p, id: x.id }; return 行;
   }
+  /* ---------- 手机：点开看规格、别家价钱，放进来比 ---------- */
+  function 比们() { try { return (JSON.parse(存.get("cmp", "[]")) || []).filter(function (i) { return 机[i]; }); } catch (e) { return []; } }
+  function 比入(x) { var L = 比们(), i = L.indexOf(x.id); if (i >= 0) L.splice(i, 1); else { if (L.length >= 4) { 说("最多比四台，先拿掉一台"); return; } L.push(x.id); } 存.set("cmp", JSON.stringify(L)); 说(i >= 0 ? "拿掉了" : L.length < 2 ? "放进来了，再选一台就能比" : "放进来了，可以比了"); 画(true); }
+  function 机名(x) { return x.n + (x.ram ? " " + x.ram + "GB" : "") + (x.ssd ? "＋" + 量(x.ssd) : ""); }
+  function 规字(x) { var s = x.sp || {}; return [s.chip, s.scr && s.scr + (s.hz ? " " + s.hz + "Hz" : ""), s.cam && "相机 " + s.cam, s.bat && "电池 " + s.bat.toLocaleString("en") + "mAh", s.chg && s.chg + "W 快充", s.ip && s.ip + " 防水", s.wt && s.wt + " 克"].filter(Boolean); }
+  function 开机(x) {
+    var 别 = ph.list.filter(function (y) { return y.id !== x.id && y.ty && y.ty === x.ty && y.ssd === x.ssd && (!x.ram || !y.ram || y.ram === x.ram) && !y.x; }).sort(function (a, b) { return a.p - b.p; }), 在 = 比们().indexOf(x.id) >= 0, 搜 = encodeURIComponent(x.n + " review");
+    弹({ n: 机名(x), im: x.im, 买: x.p, 类: x.s, 行: [rm(x.p) + (x.o ? "（原价 " + rm(x.o) + "）" : ""), x.s + (x.x ? "，缺货" : ""), x.used ? "二手或样品" : ""], 标: 规字(x), 体: 别.length ? el("div", { class: "where-list" }, el("h4", {}, "别家的价钱"), el("ol", { class: "list" }, 别.slice(0, 6).map(function (y) { return el("li", {}, el("a", { class: "row", href: 外(y.u), target: "_blank", rel: "noopener" }, el("span", { class: "mid" }, el("span", { class: "name" }, y.s)), el("span", { class: "end" }, el("span", { class: "num price" }, rm(y.p))))); }))) : null,
+      钮: [["去 " + x.s + " 买", x.u], [在 ? "从比较里拿掉" : "放进来比较", function () { 比入(x); }], ["看评测影片", "https://www.youtube.com/results?search_query=" + 搜], ["GSMArena 查评分", "https://www.gsmarena.com/res.php3?sSearch=" + encodeURIComponent(x.n)], ["去 " + x.s + " 买 ", x.u]].slice(0, 4).concat([]) });
+  }
+  function 手机行(x, 牌) {
+    var 行 = 电脑行(x, 牌), 新 = el("button", { class: "row", type: "button", onclick: function () { 开机(x); } }); while (行.firstChild) 新.appendChild(行.firstChild); 新.东 = 行.东;
+    var s = x.sp || {}, 短 = [s.chip, s.bat && s.bat.toLocaleString("en") + "mAh", s.cam && s.cam.split("＋")[0].replace(/ .*/, "") + "MP"].filter(Boolean); if (短.length) 新.querySelector(".mid").appendChild(el("span", { class: "meta" }, 短.map(function (a) { return el("span", {}, a); }))); return 新;
+  }
+  function 比条() { var L = 比们(); return L.length ? el("div", { class: "cmpbar" }, el("span", {}, "已选 " + L.length + " 台"), L.length > 1 ? el("a", { class: "pill big", href: "#/buy/phone/cmp" }, "比一比") : el("span", { class: "sub" }, "再选一台"), el("button", { class: "go", type: "button", onclick: function () { 存.set("cmp", "[]"); 画(true); } }, "清掉")) : null; }
+  function 画比较() {
+    var L = 比们().map(function (i) { return 机[i]; }); if (L.length < 2) return [el("p", { class: "empty" }, "先选两台以上：点开一台手机，按「放进来比较」。"), el("a", { class: "btn main", href: "#/buy/phone" }, "去选手机")];
+    var 数 = function (f, 小) { var v = L.map(f), 有 = v.filter(function (n) { return n > 0; }); if (有.length < 2) return function () { return false; }; var 好 = 小 ? Math.min.apply(null, 有) : Math.max.apply(null, 有), 坏 = 小 ? Math.max.apply(null, 有) : Math.min.apply(null, 有); return function (x) { return 好 !== 坏 && f(x) === 好; }; };
+    var S = function (k) { return function (x) { return (x.sp || {})[k]; }; }, 行 = [["价钱", function (x) { return rm(x.p); }, 数(function (x) { return x.p; }, 1)], ["内存", function (x) { return x.ram ? x.ram + "GB" : ""; }, 数(function (x) { return x.ram; })], ["容量", function (x) { return x.ssd ? 量(x.ssd) : ""; }, 数(function (x) { return x.ssd; })], ["处理器", S("chip")], ["屏幕", S("scr")], ["刷新率", function (x) { var h = S("hz")(x); return h ? h + "Hz" : ""; }, 数(S("hz"))], ["后相机", S("cam")], ["自拍", function (x) { var h = S("sel")(x); return h ? h + " 百万像素" : ""; }, 数(S("sel"))],
+      ["电池", function (x) { var h = S("bat")(x); return h ? h.toLocaleString("en") + "mAh" : ""; }, 数(S("bat"))], ["充电", function (x) { var h = S("chg")(x); return h ? h + "W" : ""; }, 数(S("chg"))], ["防水", S("ip")], ["重量", function (x) { var h = S("wt")(x); return h ? h + " 克" : ""; }, 数(S("wt"), 1)]];
+    var 表 = el("table", { class: "cmp" }, el("thead", {}, el("tr", {}, el("th", {}, ""), L.map(function (x) { return el("th", { scope: "col" }, 照(x.im, "cmpimg"), el("span", {}, x.n), el("button", { class: "go", type: "button", onclick: function () { 比入(x); } }, "拿掉")); }))), el("tbody", {}, 行.map(function (r) { var v = L.map(r[1]); if (!v.some(Boolean)) return null; return el("tr", {}, el("th", { scope: "row" }, r[0]), L.map(function (x, i) { return el("td", { class: r[2] && r[2](x) ? "win" : null }, v[i] || "没写"); })); }),
+      el("tr", {}, el("th", { scope: "row" }, "评测"), L.map(function (x) { return el("td", {}, el("a", { class: "in", href: "https://www.youtube.com/results?search_query=" + encodeURIComponent(x.n + " review"), target: "_blank", rel: "noopener" }, "看影片")); })), el("tr", {}, el("th", { scope: "row" }, "哪里买"), L.map(function (x) { return el("td", {}, el("a", { class: "in", href: 外(x.u), target: "_blank", rel: "noopener" }, x.s)); }))));
+    return [el("div", { class: "cmpwrap" }, 表), el("p", { class: "lead" }, "绿色是那一项比较好的。处理器和拍照好不好，数字看不出来，看一下评测影片最准。"), L.length < 4 ? el("a", { class: "btn", href: "#/buy/phone" }, "再加一台") : null, 注("规格是从店家的商品说明里读出来的，没写的就写「没写」。买之前再跟店家确认。")];
+  }
   function 价头(d) { return 注((d.cur || "马来西亚令吉") + "。价钱来自 " + Object.keys(d.shops || {}).join("、") + "，更新：" + (d.updated || "—") + "。买之前点进去再确认一次。划掉的原价是店家自己写的，可能写高了；「降了」是这里每天自己记录比出来的，最可信。"); }
   function 组(标题, 键, 牌, 坏, 说) {
     var L = (pc.best[键] || []).filter(function (a) { return 号[a[0]]; }); if (!L.length) return null;
@@ -318,9 +342,9 @@ var 看着 = [];
       return [c[1]].concat(找页(L, 态(k + c[0]), "找：asus、rtx 5060…", 本价, 电脑行, null, "台"), 价头(pc));
     }
     if (k === "phone") {
-      if (!要(["d-ph.js"])) return 等(); 收资料(); var p = 切(k, [["good", "推荐"], ["android", "安卓"], ["iphone", "iPhone"]]);
-      if (p[0] === "good") return [p[1]].concat(ph.best.map(function (b) { var L = b[2].map(function (i) { return 机[i]; }).filter(Boolean); return L.length ? el("section", {}, el("h2", {}, b[1] > 9e4 ? rm(b[0]) + " 以上" : b[0] ? rm(b[0]) + "～" + b[1].toLocaleString("en") : rm(b[1]) + " 以下"), 列(L, function (x) { return 电脑行(x); }, 6)) : null; }), 注("只看全新、有货、256GB 容量起、内存 8GB 起的（一千以下放宽到 128GB、4GB），从最便宜的排。处理器和拍照好不好这里比不出来，看中了再去查评测。"), 价头(ph));
-      return [p[1]].concat(找页(ph.list.filter(function (x) { return (x.br === "iPhone") === (p[0] === "iphone"); }), 态("ph" + p[0]), "找：galaxy s26、512gb…", [["0-800", "800 以下"], ["800-1500", "800～1,500"], ["1500-3000", "1,500～3,000"], ["3000-99999", "3,000 以上"]], 电脑行, p[0] === "iphone" ? null : ph.brands.filter(function (b) { return b !== "iPhone"; }), "台"), 价头(ph));
+      if (!要(["d-ph.js"])) return 等(); 收资料(); if (三 === "cmp") return 画比较(); var p = 切(k, [["good", "推荐"], ["android", "安卓"], ["iphone", "iPhone"]]);
+      if (p[0] === "good") return [p[1], 比条()].concat(ph.best.map(function (b) { var L = b[2].map(function (i) { return 机[i]; }).filter(Boolean); return L.length ? el("section", {}, el("h2", {}, b[1] > 9e4 ? rm(b[0]) + " 以上" : b[0] ? rm(b[0]) + "～" + b[1].toLocaleString("en") : rm(b[1]) + " 以下"), 列(L, function (x) { return 手机行(x); }, 6)) : null; }), 注("只看全新、有货、256GB 容量起、内存 8GB 起的（一千以下放宽到 128GB、4GB），从最便宜的排。处理器和拍照好不好这里比不出来，看中了再去查评测。"), 价头(ph));
+      return [p[1], 比条()].concat(找页(ph.list.filter(function (x) { return (x.br === "iPhone") === (p[0] === "iphone"); }), 态("ph" + p[0]), "找：galaxy s26、512gb…", [["0-800", "800 以下"], ["800-1500", "800～1,500"], ["1500-3000", "1,500～3,000"], ["3000-99999", "3,000 以上"]], 手机行, p[0] === "iphone" ? null : ph.brands.filter(function (b) { return b !== "iPhone"; }), "台"), 价头(ph));
     }
     if (k === "gear" || k === "mob") {
       if (!要(["d-gear.js"])) return 等(); 收资料(); var 类们 = k === "gear" ? 外设.gcats : 外设.mcats, 全 = k === "gear" ? 外设.gear : 外设.mob, 现 = 面[k] || 类们[0][0], M = 全.filter(function (x) { return x.c === 现 && !x.us; }), 牌 = {};
@@ -744,7 +768,7 @@ var 看着 = [];
           况.textContent = 等着的 ? "正在找…已经有 " + 总 + " 个" : 总 ? "一共 " + 总.toLocaleString("en") + " 个" : "这里没有。换个字，或者按上面的到别处找。"; });
       }
       var 头等 = function (x) { return x.n.toLowerCase().replace(/^(apple|samsung|xiaomi)\s+/, "").indexOf(词[0]) === 0 ? 0 : 1; }, 近价 = function (a, b) { return 头等(a) - 头等(b) || a.p - b.p; };      // 名字就是这个东西的排前面，配件排后面
-      组("新货", ["d-pc.js", "d-ph.js", "d-gear.js", "parts.js"], function () { 收资料(); return [].concat(pc.list, ph.list, (D.parts || {}).list || [], 外设.gear, 外设.mob).filter(function (x) { return !x.us && !x.used && !x.x && 中(x.n, x.br, x.cpu, x.gpu, x.s, x.g); }).sort(近价); }, function (x) { return 电脑行(x); });
+      组("新货", ["d-pc.js", "d-ph.js", "d-gear.js", "parts.js"], function () { 收资料(); return [].concat(pc.list, ph.list, (D.parts || {}).list || [], 外设.gear, 外设.mob).filter(function (x) { return !x.us && !x.used && !x.x && 中(x.n, x.br, x.cpu, x.gpu, x.s, x.g); }).sort(近价); }, function (x) { return 机[x.id] ? 手机行(x) : 电脑行(x); });
       组("二手", ["d-used.js", "d-pc.js", "d-ph.js", "d-gear.js", "parts.js"], function () { return (((D.used || {}).by || {})[位.c] || []).filter(function (x) { return 中(x.n, x.d, (x.g || []).join(" ")); }).concat(位.c === "MY" ? [].concat(pc.list, ph.list, (D.parts || {}).list || [], 外设.gear, 外设.mob).filter(function (x) { return (x.us || x.used) && !x.x && 中(x.n, x.br); }) : []); }, function (x) { return x.s === "Lowyat" || x.s === "PTT" ? 二行(x) : 电脑行(x); });
       组("戏院", 位.c === "MY" ? ["d-cine-MY.js"] : [], function () { var C = D.cine_MY || {}; return Object.keys(C.films || {}).filter(function (k) { var f = C.films[k]; return 中(f.n, f.zh, f.lang, (f.g || []).join(" ")); }); }, function (k) { var C = D.cine_MY; return 片卡(C, k, 哪里放(C, k).length); }, 1);
       组("动漫、电影、剧", ["d-tv.js", "d-tvp.js"], function () { tv = D.tv || tv; var L = Object.keys(tv.items).filter(function (k) { var x = tv.items[k]; return k.charAt(0) !== "c" && 中(x.n, x.o, x.en, (x.g || []).join(" ")); }).map(function (k) { return [k]; }), P = D.tvp || {}, 见 = {}; Object.keys(P).forEach(function (p) { P[p].forEach(function (x) { if (!见[x.u] && 中(x.n, x.o, p, (x.g || []).join(" "))) { 见[x.u] = 1; L.push([null, p, x]); } }); }); return L; }, function (a, i) { return a[0] ? 影卡(a[0]) : Object.assign(剧卡(a[1])(a[2], i), { 名次: 0 }); }, 1);
@@ -852,8 +876,8 @@ var 看着 = [];
     走时.splice(0).forEach(function (f) { try { f(); } catch (e) { } });
     等着 = null;      // 换了页，之前在等的那几份读好了也不用动现在这一页
     var p = 位置(), 区 = p[0], 签们 = { gh: Object.keys(GH页).map(function (k) { return [k, GH页[k]]; }), see: 看签, play: 玩签, gossip: 瓜签, box: 盒签, job: 职签 }[区] || [], 现 = 签们.some(function (x) { return x[0] === p[1]; }) ? p[1] : 签们.length ? 签们[0][0] : p[1];
-    var 挑 = 区 === "buy" && 现 === "diy" && p[2] && p[2].charAt(0) !== "=", 回 = 区 === "buy" ? (挑 ? "buy/diy" : "buy") : 区 === "see" ? "see/" + 现 : 区 === "gossip" ? "gossip/hot" : "home";
-    var 子 = 区 === "me" ? "关于" : 区 === "find" ? "搜全部" : 区 === "today" ? "今天" : 区 === "buy" && 买页[现] ? (挑 ? (p[2] === "look" ? "看成品" : "选配件") : 买页[现][0]) : 区 === "see" && p[2] ? (p[2] === "week" ? "动漫更新时间" : (全部页[p[2]] || [""])[0]) : 区 === "gossip" && p[2] ? 热单[p[2]] || "" : "";
+    var 挑 = 区 === "buy" && (现 === "diy" && p[2] && p[2].charAt(0) !== "=" || 现 === "phone" && p[2] === "cmp"), 回 = 区 === "buy" ? (挑 ? "buy/" + 现 : "buy") : 区 === "see" ? "see/" + 现 : 区 === "gossip" ? "gossip/hot" : "home";
+    var 子 = 区 === "me" ? "关于" : 区 === "find" ? "搜全部" : 区 === "today" ? "今天" : 区 === "buy" && 买页[现] ? (挑 ? (p[2] === "look" ? "看成品" : p[2] === "cmp" ? "比手机" : "选配件") : 买页[现][0]) : 区 === "see" && p[2] ? (p[2] === "week" ? "动漫更新时间" : (全部页[p[2]] || [""])[0]) : 区 === "gossip" && p[2] ? 热单[p[2]] || "" : "";
     var 址 = p.join("/"), 顶 = 址 !== 上次, 高 = window.scrollY;
     // 顶栏：分区首页放名字，里面一层放返回和标题
     bar.textContent = "";

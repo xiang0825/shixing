@@ -14,6 +14,46 @@ def 容量(s):
     return next((x for x in 数 if x <= 24), 0), next((x for x in 数 if x in (32, 64, 128, 256, 512, 1000, 2000)), 0)
 
 
+def 规格(d):
+    """从商品说明里拆出处理器、屏幕、相机、电池、充电、重量、防水。拆不出来的就空着，不猜。"""
+    d = re.sub(r"[®™]", "", d)
+    出 = {}
+    m = re.search(r"(Snapdragon\s+(?:X?\d\w*|\d)(?:\s?s)?(?:\s+(?:Elite|Extreme|Plus|\+|Gen\s?\d+|for Galaxy))*|(?:MediaTek\s+)?Dimensity\s+\d{4}(?:[- ](?:Turbo|Ultra|Ultimate|Max|Energy|Elite|s|e))*\+?|(?:MediaTek\s+)?Helio\s+\w+(?:\s(?:Ultra|Ultimate|Max))?|Exynos\s+\d{4}|Kirin\s+\w+|Tensor\s+G\d|Unisoc\s+\w+|\bA\d{2}(?:\s(?:Pro|Bionic))?(?=\s+chip)|XRING\s+\w+)", d, re.I)
+    if m:
+        出["chip"] = re.sub(r"\s+", " ", m.group(1)).replace("MediaTek ", "").strip()[:40]
+    m = re.search(r"\b([4-8]\.\d{1,2})[- ]?(?:inch|\"|''|”|″)", d, re.I)
+    if m:
+        后 = d[m.start():m.start() + 170]
+        料 = re.search(r"(LTPO\s*)?(AMOLED|OLED|P-?OLED|IPS|LCD|TFT|Super Retina)", 后, re.I)
+        出["scr"] = m.group(1) + " 寸" + (" " + re.sub(r"\s+", " ", 料.group(0)).upper().replace("SUPER RETINA", "OLED") if 料 else "")
+    m = [int(x) for x in re.findall(r"\b(60|90|120|144|165|185)\s?Hz\b", d)]
+    if m:
+        出["hz"] = max(m)
+    m = re.search(r"\b(\d[,.]?\d{3})\s?mAh", d)
+    if m:
+        出["bat"] = int(re.sub(r"\D", "", m.group(1)))
+    m = [int(x) for x in re.findall(r"\b(\d{2,3})\s?W\b(?=[^.]{0,30}(?:charg|flash|super|turbo|wired|adapter))", d, re.I)]
+    if m:
+        出["chg"] = max(m)
+    后 = re.search(r"Rear Camera(?:s| System)?[^:]{0,40}:(.{0,420}?)(?:Front|Selfie|Battery|$)", d, re.I)
+    镜 = [int(x) for x in re.findall(r"\b(\d{1,3})\s?MP", 后.group(1))] if 后 else []
+    if not 镜:
+        m = re.search(r"((?:\d{2,3}MP[^+.]{0,28}\+\s*){1,3}\d{1,3}MP)", d)
+        镜 = [int(x) for x in re.findall(r"(\d{1,3})MP", m.group(1))] if m else [int(x) for x in re.findall(r"\b(\d{2,3})\s?MP\b[^.]{0,20}(?:main|rear|camera|fusion)", d, re.I)[:1]]
+    if 镜 and not (len(镜) > 1 and max(镜) <= 12):               # 只抓到前镜头的不写
+        出["cam"] = "＋".join(str(x) for x in 镜[:4]) + " 百万像素"
+    m = re.search(r"(?:Front|Selfie)[^.:]{0,30}:?\s*(\d{1,3})\s?MP|(\d{1,3})\s?MP[^.+]{0,20}(?:front|selfie)", d, re.I)
+    if m:
+        出["sel"] = int(m.group(1) or m.group(2))
+    m = re.search(r"\bIP(6[4-9]K?)\b", d)
+    if m:
+        出["ip"] = "IP" + max(re.findall(r"\bIP(6[4-9])", d))
+    m = re.search(r"\b(1[4-9]\d|2[0-9]\d)(?:\.\d+)?\s?(?:g|grams)\b", d)
+    if m:
+        出["wt"] = int(m.group(1))
+    return 出
+
+
 def 收(P, 店, 域, 头):
     """Shopify 的商品 → 手机。同一款不同容量分开列，不同颜色只留最便宜的。"""
     out = []
@@ -39,12 +79,13 @@ def 收(P, 店, 域, 头):
             y = (0 if x["available"] else 1, 价, 原 if 原 > 价 else 0, x["id"], 1 if re.search(r"pre-?order", x["title"], re.I) else 0)
             if k not in 档 or y < 档[k]:
                 档[k] = y
+        规 = 规格(text(p.get("body_html") or "")[:9000])
         for (ram, rom), (缺, 价, 原, vid, 预) in 档.items():
             短 = re.sub(r"\s*[\[(][^\])]*(?:GB|TB)[^\])]*[\])]", "", t)
             im = p["images"][0]["src"] if p["images"] else ""
             out.append({"id": "%s%d-%d-%d" % (头, p["id"], ram, rom), "n": re.sub(r"\s+", " ", 短).strip(" -|"), "br": 名, "p": 价, "o": 原, "x": 缺, "s": 店,
                         "u": "https://%s/products/%s?variant=%d" % (域, p["handle"], vid), "im": im + ("&" if "?" in im else "?") + "width=200" if im else "",
-                        "ram": ram, "ssd": rom, "pre": 预, "used": 1 if re.search(r"pre-?owned|refurb|used|second ?hand", t, re.I) else 0, "c": p["published_at"][:10] if p.get("published_at") else ""})
+                        "ram": ram, "ssd": rom, "pre": 预, "used": 1 if re.search(r"pre-?owned|refurb|used|second ?hand", t, re.I) else 0, "c": p["published_at"][:10] if p.get("published_at") else "", "sp": 规})
     return out
 
 
@@ -126,6 +167,14 @@ def run():
         L += v
     if not 新 or len(L) < 40:
         raise RuntimeError("手机价钱这次没抓到")
+    同 = {}                                                      # 有的店没写规格：同一款借别家写的
+    型 = lambda x: re.sub(r"\b(5g|4g|lte|apple|new|galaxy|samsung|xiaomi|vivo|oppo|honor|realme|dual sim|nfc)\b|[^a-z0-9+]", "", re.sub(r"\(.*?\)|\d+\s?(gb|tb)", "", x["n"].lower()))
+    for x in L:
+        if len(x.get("sp") or {}) > len(同.get(型(x), {})):
+            同[型(x)] = x["sp"]
+    for x in L:
+        x["sp"] = dict(同.get(型(x), {}), **(x.get("sp") or {}))
+        x["ty"] = 型(x)[:40]
     记价(L, "phone_history.json")
     # 每个价位里：8GB＋256GB 起（一千以下放宽到 4GB＋128GB），最便宜的先列（规则简单、看得懂）
     好 = []

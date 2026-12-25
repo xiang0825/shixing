@@ -1,0 +1,31 @@
+# 一个月一次：从 OpenStreetMap 的马来西亚、新加坡资料整理出「附近」。更新流程看到超过 30 天就会叫它。
+name: 附近
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: near
+jobs:
+  near:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      - name: 下载和挑出要的
+        run: |
+          curl -fsSL --retry 3 -o /tmp/m.pbf https://download.geofabrik.de/asia/malaysia-singapore-brunei-latest.osm.pbf
+          osmium tags-filter /tmp/m.pbf nwr/amenity=restaurant,cafe,food_court,fast_food,ice_cream,bar,pub,marketplace,hospital,clinic,doctors,pharmacy,fuel nwr/tourism=attraction,viewpoint,museum,gallery,theme_park,zoo,aquarium,hotel,hostel,guest_house,motel,resort,chalet nwr/leisure=water_park,amusement_arcade,bowling_alley,escape_game,trampoline_park,nature_reserve,park,fitness_centre nwr/shop=mall,department_store,bakery,pastry,confectionery,dessert,laundry nwr/natural=beach,peak,cave_entrance nwr/waterway=waterfall -o /tmp/f.pbf
+          osmium export /tmp/f.pbf -f geojsonseq -o /tmp/f.geojsonseq
+          python3 scraper/near.py /tmp/f.geojsonseq
+      - name: 存进仓库
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/near
+          git diff --cached --quiet && exit 0
+          git commit -q -m "附近的地方更新 [skip ci]"
+          git pull -q --rebase && git push

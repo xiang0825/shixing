@@ -4,7 +4,7 @@
   var S = window.拾星, el = S.el, 列 = S.列, 量 = S.量, 存 = S.存;
   var 单 = { b: 5000, u: "game", r: 0, m: false, k: "", 货: false }, 句 = "", 出过 = false, 懂了 = "";
   /* 每个地区一份配件：[钱的符号, 1 令吉大约等于多少（只用来换算预算和门槛，不拿来标价）] */
-  var 币们 = { MY: ["RM ", 1], PH: ["₱", 14], SG: ["S$", 0.31], IN: ["₹", 21] };
+  var 币们 = { MY: ["RM ", 1], PH: ["₱", 14], SG: ["S$", 0.31], IN: ["₹", 21], TW: ["NT$", 8] };
   var P, 全, 号, 类, 类名, 区 = "", 币 = 币们.MY, 率 = 1, 行情;
   function rm(n) { return 区 === "MY" ? S.rm(n) : 币[0] + (n % 1 ? n.toFixed(2) : n.toLocaleString("en")); }
   function 装(c) {      // 换地区＝换一份配件
@@ -274,7 +274,7 @@
           if (!GB) return;
           var r = 内存们(m.dd, GB), s = 最便宜("ssd", function (x) { return x.t === "NVMe" && x.gb >= 盘; }) || 最便宜("ssd", function (x) { return x.gb >= 盘 && x.t !== "HDD"; }); if (!r || !s) return;
           var 选 = { cpu: c, mb: m, ram: r.x, 数: r.n, gpu: g || undefined, ssd: s };
-          if (!c.fan) { 选.cool = 最便宜("cool", function (x) { return (c.sk.charAt(0) === "A" ? x.a : x.i) && x.p >= 40 * 率 && (c.w <= 160 ? x.t === "风冷" : x.tw || x.rad >= 240); }); if (!选.cool) return; }
+          if (!c.fan) { 选.cool = 最便宜("cool", function (x) { return (c.sk.charAt(0) === "A" ? x.a : x.i) && x.p >= 40 * 率 && (c.w <= 160 ? x.t === "风冷" && (c.w <= 95 || !x.h || x.h >= 120) : x.tw || x.rad >= 240); }); if (!选.cool) return; }
           选.psu = 最便宜("psu", function (x) { return x.w >= Math.max(550, 要多少瓦(选)) && x.ef && !x.sfx; });
           var 箱 = function (x) { return x.p >= 60 * 率 && !不合(选, x); }; 选.case = (白 && 最便宜("case", function (x) { return 箱(x) && 白.test(x.n); })) || 最便宜("case", 箱); if (!选.psu || !选.case) return;
           var 钱 = 总(选); if (!最少 || 钱 < 总(最少)) 最少 = 选; if (钱 > 剩) return;
